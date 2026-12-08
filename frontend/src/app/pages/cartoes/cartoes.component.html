@@ -312,7 +312,7 @@
           <label class="gf-form-label">Cor</label>
           <div class="ct-color-grid">
             @for (c of palette; track c) {
-              <button type="button" class="ct-color-swatch"
+              <button type="button" class="ct-color-swatch" [attr.aria-label]="'Cor ' + c"
                       [class.ct-color-swatch--active]="cardForm.color === c"
                       [style.background]="c"
                       (click)="cardForm.color = c"

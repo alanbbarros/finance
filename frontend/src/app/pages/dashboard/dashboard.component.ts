@@ -619,7 +619,8 @@ export class DashboardComponent {
       this.periodMode.set('month');
       this.calendar.selectedMonth.set(this.today.slice(0, 7));
     }
-    delta > 0 ? this.calendar.nextMonth() : this.calendar.prevMonth();
+    if (delta > 0) this.calendar.nextMonth();
+    else this.calendar.prevMonth();
   }
 
   toggleRolling(): void {

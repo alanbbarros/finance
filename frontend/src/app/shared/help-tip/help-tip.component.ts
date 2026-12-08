@@ -62,7 +62,8 @@ export class HelpTipComponent {
   }
 
   toggle(): void {
-    this.open() ? this.hide() : this.show();
+    if (this.open()) this.hide();
+    else this.show();
   }
 
   @HostListener('document:keydown.escape')

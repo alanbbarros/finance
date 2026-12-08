@@ -151,7 +151,10 @@ export class CaixaChartComponent {
     let maxIn = 0, maxOut = 0;
     for (const day of days) {
       let income = 0, expense = 0;
-      for (const event of day.events) event.amount > 0 ? income += event.amount : expense -= event.amount;
+      for (const event of day.events) {
+        if (event.amount > 0) income += event.amount;
+        else expense -= event.amount;
+      }
       maxIn = Math.max(maxIn, income);
       maxOut = Math.max(maxOut, expense);
     }

@@ -179,7 +179,7 @@ export interface SpendSeries {
 
 export function spendingSeries(items: SpendItem[], range: TimelineRange, today: string): SpendSeries {
   const length = daysBetween(range.start, range.end) + 1;
-  const buckets = Array.from({ length }, (_, i) => [] as SpendItem[]);
+  const buckets = Array.from({ length }, () => [] as SpendItem[]);
   for (const item of items) buckets[item.index - 1]?.push(item);
 
   let running = 0, realized = 0, pending = 0;
@@ -246,7 +246,7 @@ export interface Commitment {
   event: CashEvent | null;
 }
 
-const INSTALLMENT_SUFFIX = /\s*[(\[]?\d+\s*\/\s*\d+[)\]]?\s*$/;
+const INSTALLMENT_SUFFIX = /\s*[([]?\d+\s*\/\s*\d+[)\]]?\s*$/;
 
 function eventStatus(event: CashEvent, today: string): CommitmentStatus {
   if (event.status === 'done') return 'paid';
