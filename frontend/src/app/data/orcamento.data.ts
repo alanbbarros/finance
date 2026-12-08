@@ -56,17 +56,19 @@ export interface CategoryCatalogItem {
 }
 
 export function categoryColorForTone(tone: string): string {
-  return {
-    positive: 'var(--positive)',
-    food: 'oklch(0.62 0.14 72)',
-    transport: 'oklch(0.58 0.14 38)',
-    home: 'oklch(0.55 0.08 240)',
-    health: 'oklch(0.58 0.12 342)',
-    leisure: 'oklch(0.55 0.14 298)',
-    card: 'oklch(0.50 0.10 250)',
-    debt: 'oklch(0.50 0.12 30)',
-    misc: 'var(--muted)',
-  }[tone] ?? 'var(--muted)';
+  return (
+    {
+      positive: 'var(--positive)',
+      food: 'oklch(0.62 0.14 72)',
+      transport: 'oklch(0.58 0.14 38)',
+      home: 'oklch(0.55 0.08 240)',
+      health: 'oklch(0.58 0.12 342)',
+      leisure: 'oklch(0.55 0.14 298)',
+      card: 'oklch(0.50 0.10 250)',
+      debt: 'oklch(0.50 0.12 30)',
+      misc: 'var(--muted)',
+    }[tone] ?? 'var(--muted)'
+  );
 }
 
 /** Prioridade sugerida ao criar um envelope novo, pelo tom da categoria. */
@@ -78,8 +80,8 @@ export function defaultPriorityForTone(tone: string): EnvelopePriority {
 
 export function budgetCategoriesFromCatalog(categories: CategoryCatalogItem[]): Categoria[] {
   return categories
-    .filter(c => c.kind === 'expense' && !c.archived)
-    .map(c => ({
+    .filter((c) => c.kind === 'expense' && !c.archived)
+    .map((c) => ({
       id: c.slug,
       label: c.label,
       amount: 0,

@@ -50,7 +50,7 @@ describe('debt insights', () => {
 
     const selection = lastPendingInstallments(debt, 2);
 
-    expect(selection.installments.map(i => i.sequenceNo)).toEqual([3, 4]);
+    expect(selection.installments.map((i) => i.sequenceNo)).toEqual([3, 4]);
     expect(selection.plannedAmount).toBe(1400);
   });
 });

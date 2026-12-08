@@ -30,9 +30,10 @@
   overflow-wrap: anywhere;
 }
 
-.bp-row, .bp-table-head {
+.bp-row,
+.bp-table-head {
   display: grid;
-  grid-template-columns: minmax(125px, 1fr) minmax(115px, .8fr) minmax(108px, .65fr) minmax(232px, 1.7fr);
+  grid-template-columns: minmax(125px, 1fr) minmax(115px, 0.8fr) minmax(108px, 0.65fr) minmax(232px, 1.7fr);
   gap: 16px;
   align-items: center;
   padding: 11px 10px;
@@ -61,7 +62,8 @@
   overflow-wrap: anywhere;
 }
 
-.bp-priority, .bp-amount {
+.bp-priority,
+.bp-amount {
   min-width: 0;
   padding: 7px 10px;
 }
@@ -71,7 +73,8 @@
   appearance: textfield;
 }
 
-.bp-amount::-webkit-inner-spin-button, .bp-amount::-webkit-outer-spin-button {
+.bp-amount::-webkit-inner-spin-button,
+.bp-amount::-webkit-outer-spin-button {
   appearance: none;
   margin: 0;
 }
@@ -99,21 +102,40 @@
   background: var(--positive);
 }
 
-.bp-fill--near { background: var(--warning); }
-.bp-fill--over { background: var(--negative); }
+.bp-fill--near {
+  background: var(--warning);
+}
+.bp-fill--over {
+  background: var(--negative);
+}
 
 @media (max-width: 780px) {
-  .bp-row, .bp-table-head { grid-template-columns: minmax(0, 1fr) minmax(90px, 120px) minmax(85px, 100px); gap: 8px; }
-  .bp-table-head span:last-child { display: none; }
-  .bp-usage { grid-column: 1 / -1; }
+  .bp-row,
+  .bp-table-head {
+    grid-template-columns: minmax(0, 1fr) minmax(90px, 120px) minmax(85px, 100px);
+    gap: 8px;
+  }
+  .bp-table-head span:last-child {
+    display: none;
+  }
+  .bp-usage {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 520px) {
-  .bp-row, .bp-table-head {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, .85fr);
+  .bp-row,
+  .bp-table-head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 0.85fr);
     padding-inline: 0;
   }
-  .bp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bp-metrics > div:nth-child(3) { border-left: 0; }
-  .bp-metrics > div:nth-child(n + 3) { border-top: 1px solid var(--hairline); }
+  .bp-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bp-metrics > div:nth-child(3) {
+    border-left: 0;
+  }
+  .bp-metrics > div:nth-child(n + 3) {
+    border-top: 1px solid var(--hairline);
+  }
 }

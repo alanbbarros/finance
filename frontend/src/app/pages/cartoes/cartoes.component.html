@@ -6,10 +6,15 @@
   <!-- KPI tiles -->
   <div class="ct-kpis">
     <div class="ct-kpi cm-panel">
-      <div class="gf-eyebrow dv-label">Em aberto
+      <div class="gf-eyebrow dv-label">
+        Em aberto
         <app-help-tip text="Soma das faturas já fechadas que ainda não foram marcadas como pagas." />
       </div>
-      <div class="num ct-kpi-val" [class.ct-kpi-val--warn]="summary().openTotal > 0" [class.ct-kpi-val--pos]="summary().openTotal === 0">
+      <div
+        class="num ct-kpi-val"
+        [class.ct-kpi-val--warn]="summary().openTotal > 0"
+        [class.ct-kpi-val--pos]="summary().openTotal === 0"
+      >
         {{ fmtBRL(summary().openTotal) }}
       </div>
       <div class="ct-kpi-sub">
@@ -31,9 +36,11 @@
       <div class="gf-eyebrow">Mais urgente</div>
       @let urgent = summary().urgent;
       @if (urgent) {
-        <div class="num ct-kpi-val"
-             [class.ct-kpi-val--neg]="urgent.status === 'vencida'"
-             [class.ct-kpi-val--warn]="urgent.status !== 'vencida'">
+        <div
+          class="num ct-kpi-val"
+          [class.ct-kpi-val--neg]="urgent.status === 'vencida'"
+          [class.ct-kpi-val--warn]="urgent.status !== 'vencida'"
+        >
           {{ fmtBRL(urgent.value) }}
         </div>
         <div class="ct-kpi-sub">{{ urgent.name }} · {{ urgentDiffText(urgent.diffDays) }}</div>
@@ -88,50 +95,90 @@
             } @else if (effStatus === 'aberta') {
               <span class="gf-chip gf-chip--warn">em aberto</span>
             }
-            <button class="gf-btn gf-btn--ghost gf-btn--icon" [gfTip]="'Editar cartão'" [disabled]="isCardBusy(card.id)" (click)="openEditCard(card)">✎</button>
+            <button
+              class="gf-btn gf-btn--ghost gf-btn--icon"
+              [gfTip]="'Editar cartão'"
+              [disabled]="isCardBusy(card.id)"
+              (click)="openEditCard(card)"
+            >
+              ✎
+            </button>
           </div>
         </div>
 
         <!-- Invoice navigator -->
         <div class="ct-nav">
-          <button class="ct-nav-arrow" [disabled]="idx === 0" (click)="prevInvoice(card, windows)" aria-label="Fatura anterior">&#8249;</button>
+          <button
+            class="ct-nav-arrow"
+            [disabled]="idx === 0"
+            (click)="prevInvoice(card, windows)"
+            aria-label="Fatura anterior"
+          >
+            &#8249;
+          </button>
           <div class="ct-nav-center">
-            <div class="ct-nav-month">{{ win.label }} {{ win.closeDate.slice(0,4) }}</div>
+            <div class="ct-nav-month">{{ win.label }} {{ win.closeDate.slice(0, 4) }}</div>
             <div class="ct-nav-period num">{{ win.period }}</div>
           </div>
-          <button class="ct-nav-arrow" [disabled]="!canNavigateNext(card, win)" (click)="nextInvoice(card, windows)" aria-label="Próxima fatura">&#8250;</button>
+          <button
+            class="ct-nav-arrow"
+            [disabled]="!canNavigateNext(card, win)"
+            (click)="nextInvoice(card, windows)"
+            aria-label="Próxima fatura"
+          >
+            &#8250;
+          </button>
         </div>
 
         <!-- Body -->
         <div class="ct-body">
           <div class="ct-value-block">
             <div class="gf-label">
-              @if (effStatus === 'atual') { Fatura aberta · parcial }
-              @else if (effStatus === 'proxima') { Fatura prevista }
-              @else { Fatura fechada }
+              @if (effStatus === 'atual') {
+                Fatura aberta · parcial
+              } @else if (effStatus === 'proxima') {
+                Fatura prevista
+              } @else {
+                Fatura fechada
+              }
             </div>
             <div class="num ct-value">
-              @if (amount !== null) { {{ fmtBRL(amount) }} } @else { — }
+              @if (amount !== null) {
+                {{ fmtBRL(amount) }}
+              } @else {
+                —
+              }
             </div>
           </div>
 
           <div class="ct-meta-block">
             <div class="ct-meta-row">
-              <span class="gf-label dv-label">{{ effStatus === 'atual' || effStatus === 'proxima' ? 'Fecha em' : 'Vencimento' }}
-                <app-help-tip text="Fechamento: dia em que a fatura fecha e para de receber compras. Vencimento: dia de pagar a fatura já fechada." />
+              <span class="gf-label dv-label"
+                >{{ effStatus === 'atual' || effStatus === 'proxima' ? 'Fecha em' : 'Vencimento' }}
+                <app-help-tip
+                  text="Fechamento: dia em que a fatura fecha e para de receber compras. Vencimento: dia de pagar a fatura já fechada."
+                />
               </span>
-              <span class="num ct-meta-val">{{ effStatus === 'atual' || effStatus === 'proxima' ? win.displayClose : win.displayDue }}</span>
+              <span class="num ct-meta-val">{{
+                effStatus === 'atual' || effStatus === 'proxima' ? win.displayClose : win.displayDue
+              }}</span>
             </div>
             <div class="ct-meta-row">
               <span class="gf-label">Status</span>
-              <span class="ct-status-line"
-                    [class.ct-status-line--neg]="effStatus === 'vencida'"
-                    [class.ct-status-line--pos]="effStatus === 'paga'">
+              <span
+                class="ct-status-line"
+                [class.ct-status-line--neg]="effStatus === 'vencida'"
+                [class.ct-status-line--pos]="effStatus === 'paga'"
+              >
                 {{ dueText(win, effStatus) }}
               </span>
             </div>
             @if (effStatus === 'aberta' || effStatus === 'vencida') {
-              <button class="gf-btn gf-btn--primary ct-pay-btn" [disabled]="isCardBusy(card.id)" (click)="markPaidForCard(card, win)">
+              <button
+                class="gf-btn gf-btn--primary ct-pay-btn"
+                [disabled]="isCardBusy(card.id)"
+                (click)="markPaidForCard(card, win)"
+              >
                 {{ isCardBusy(card.id) ? 'Processando...' : '✓ Marcar como paga' }}
               </button>
             }
@@ -150,12 +197,21 @@
             </div>
             <div class="ct-limit-track">
               @if (limitParcelado(card) > 0) {
-                <span class="ct-limit-seg" [style.width.%]="limitParceladoWidth(card)"
-                      [style.background]="card.color" [gfTip]="'Parcelado'"></span>
+                <span
+                  class="ct-limit-seg"
+                  [style.width.%]="limitParceladoWidth(card)"
+                  [style.background]="card.color"
+                  [gfTip]="'Parcelado'"
+                ></span>
               }
               @if (limitAVista(card) > 0) {
-                <span class="ct-limit-seg" [style.width.%]="limitAVistaWidth(card)"
-                      [style.background]="card.color" style="opacity:0.4" [gfTip]="'Em uso'"></span>
+                <span
+                  class="ct-limit-seg"
+                  [style.width.%]="limitAVistaWidth(card)"
+                  [style.background]="card.color"
+                  style="opacity: 0.4"
+                  [gfTip]="'Em uso'"
+                ></span>
               }
             </div>
             <div class="ct-limit-legend">
@@ -167,7 +223,7 @@
               }
               @if (limitAVista(card) > 0) {
                 <span class="ct-leg">
-                  <span class="gf-dot" [style.background]="card.color" style="opacity:0.4"></span>
+                  <span class="gf-dot" [style.background]="card.color" style="opacity: 0.4"></span>
                   Em uso <b class="num">{{ fmtBRL(limitAVista(card)) }}</b>
                 </span>
               }
@@ -183,14 +239,21 @@
         <div class="ct-actions">
           <button class="ct-action" [class.ct-action--active]="expanded" (click)="toggleItems(card, windows)">
             {{ expanded ? 'Ocultar fatura' : 'Ver fatura' }}
-            @if (isLoadingInvoice(ck)) { <span class="ct-loading-dot">…</span> }
-            @else if (cached !== undefined && cached !== null) {
+            @if (isLoadingInvoice(ck)) {
+              <span class="ct-loading-dot">…</span>
+            } @else if (cached !== undefined && cached !== null) {
               <span class="ct-action-count num">{{ cached.transactions.length + cached.installments.length }}</span>
             }
           </button>
-          <button class="ct-action" [disabled]="isCardBusy(card.id)" (click)="openAddPurchase(card.id)">+ Adicionar compra</button>
+          <button class="ct-action" [disabled]="isCardBusy(card.id)" (click)="openAddPurchase(card.id)">
+            + Adicionar compra
+          </button>
           <span class="gf-spacer"></span>
-          <button class="ct-action ct-action--danger" [disabled]="isCardBusy(card.id) || card.canChangeCycle === false" (click)="deleteCard(card)">
+          <button
+            class="ct-action ct-action--danger"
+            [disabled]="isCardBusy(card.id) || card.canChangeCycle === false"
+            (click)="deleteCard(card)"
+          >
             {{ isCardBusy(card.id) ? 'Processando...' : 'Excluir' }}
           </button>
         </div>
@@ -216,7 +279,9 @@
                     <span class="ct-item-date num">{{ formatTxDate(tx.date) }}</span>
                     <span class="ct-item-label">
                       {{ tx.label }}
-                      @if (tx.thirdParty) { <span class="gf-chip gf-chip--warn">do pai</span> }
+                      @if (tx.thirdParty) {
+                        <span class="gf-chip gf-chip--warn">do pai</span>
+                      }
                     </span>
                     <span class="ct-item-cat">{{ getCategoryLabel(tx.category) }}</span>
                     <span class="ct-item-amt num">{{ fmtBRL(tx.amount < 0 ? -tx.amount : tx.amount) }}</span>
@@ -247,139 +312,198 @@
   <!-- Modal: card form (create/edit) -->
   @if (cardFormOpen()) {
     <div class="modal-backdrop" (click)="closeCardForm()">
-    <div class="modal-panel modal-panel--md" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <div class="drawer-head">
-        <span class="drawer-title">{{ editingCardId() ? 'Editar cartão' : 'Novo cartão' }}</span>
-        <button class="gf-btn gf-btn--ghost gf-btn--icon" [disabled]="cardFormSaving()" (click)="closeCardForm()">✕</button>
+      <div class="modal-panel modal-panel--md" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <div class="drawer-head">
+          <span class="drawer-title">{{ editingCardId() ? 'Editar cartão' : 'Novo cartão' }}</span>
+          <button class="gf-btn gf-btn--ghost gf-btn--icon" [disabled]="cardFormSaving()" (click)="closeCardForm()">
+            ✕
+          </button>
+        </div>
+        <div class="drawer-body">
+          @if (cardFormError()) {
+            <div class="ct-form-error">{{ cardFormError() }}</div>
+          }
+          <div class="gf-form-group">
+            <label class="gf-form-label">Nome</label>
+            <input
+              class="gf-input"
+              type="text"
+              placeholder="Ex: Nubank, Inter, Itaú..."
+              [(ngModel)]="cardForm.name"
+              name="name"
+            />
+          </div>
+          <div class="gf-form-group">
+            <label class="gf-form-label">Bandeira</label>
+            <div class="ct-chip-group">
+              @for (b of brands; track b.value) {
+                <button
+                  type="button"
+                  class="ct-chip"
+                  [class.ct-chip--active]="cardForm.brand === b.value"
+                  (click)="cardForm.brand = b.value"
+                >
+                  {{ b.label }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label">Final do cartão</label>
+              <input
+                class="gf-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="4"
+                placeholder="1234"
+                [(ngModel)]="cardForm.last4"
+                name="last4"
+              />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label">Limite (opcional)</label>
+              <input
+                class="gf-input"
+                appCurrencyInput
+                inputmode="numeric"
+                [(ngModel)]="cardForm.creditLimit"
+                name="creditLimit"
+              />
+            </div>
+          </div>
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label dv-label"
+                >Fechamento da fatura
+                <app-help-tip
+                  text="Dia em que a fatura fecha. Compras feitas nesse dia entram na fatura que fecha; a partir do dia seguinte já contam para a próxima."
+                />
+              </label>
+              <input
+                class="gf-input"
+                type="number"
+                min="1"
+                max="31"
+                [disabled]="cycleLocked()"
+                [(ngModel)]="cardForm.closeDay"
+                name="closeDay"
+              />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label dv-label"
+                >Vencimento da fatura
+                <app-help-tip
+                  text="Dia de pagar a fatura já fechada. Se o vencimento for menor ou igual ao fechamento, a fatura vence no mês seguinte."
+                />
+              </label>
+              <input
+                class="gf-input"
+                type="number"
+                min="1"
+                max="31"
+                [disabled]="cycleLocked()"
+                [(ngModel)]="cardForm.invoiceDue"
+                name="invoiceDue"
+              />
+            </div>
+          </div>
+          @if (cycleLocked()) {
+            <div class="ct-period-hint">Fechamento e vencimento preservados para manter o histórico de faturas.</div>
+          } @else if (periodPreview()) {
+            <div class="ct-period-hint">{{ periodPreview() }}</div>
+          }
+          <div class="gf-form-group">
+            <label class="gf-form-label">Cor</label>
+            <div class="ct-color-grid">
+              @for (c of palette; track c) {
+                <button
+                  type="button"
+                  class="ct-color-swatch"
+                  [attr.aria-label]="'Cor ' + c"
+                  [class.ct-color-swatch--active]="cardForm.color === c"
+                  [style.background]="c"
+                  (click)="cardForm.color = c"
+                  [gfTip]="c"
+                ></button>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="drawer-footer">
+          <button class="gf-btn gf-btn--ghost" [disabled]="cardFormSaving()" (click)="closeCardForm()">Cancelar</button>
+          <button class="gf-btn gf-btn--primary" [disabled]="cardFormSaving()" (click)="saveCardForm()">
+            {{ cardFormSaving() ? 'Salvando...' : editingCardId() ? 'Salvar alterações' : 'Cadastrar cartão' }}
+          </button>
+        </div>
       </div>
-      <div class="drawer-body">
-        @if (cardFormError()) {
-          <div class="ct-form-error">{{ cardFormError() }}</div>
-        }
-        <div class="gf-form-group">
-          <label class="gf-form-label">Nome</label>
-          <input class="gf-input" type="text" placeholder="Ex: Nubank, Inter, Itaú..."
-                 [(ngModel)]="cardForm.name" name="name" />
-        </div>
-        <div class="gf-form-group">
-          <label class="gf-form-label">Bandeira</label>
-          <div class="ct-chip-group">
-            @for (b of brands; track b.value) {
-              <button type="button" class="ct-chip"
-                      [class.ct-chip--active]="cardForm.brand === b.value"
-                      (click)="cardForm.brand = b.value">
-                {{ b.label }}
-              </button>
-            }
-          </div>
-        </div>
-        <div class="gf-form-row gf-form-row--2">
-          <div class="gf-form-group">
-            <label class="gf-form-label">Final do cartão</label>
-            <input class="gf-input" type="text" inputmode="numeric" maxlength="4" placeholder="1234"
-                   [(ngModel)]="cardForm.last4" name="last4" />
-          </div>
-          <div class="gf-form-group">
-            <label class="gf-form-label">Limite (opcional)</label>
-            <input class="gf-input" appCurrencyInput inputmode="numeric"
-                   [(ngModel)]="cardForm.creditLimit" name="creditLimit" />
-          </div>
-        </div>
-        <div class="gf-form-row gf-form-row--2">
-          <div class="gf-form-group">
-            <label class="gf-form-label dv-label">Fechamento da fatura
-              <app-help-tip text="Dia em que a fatura fecha. Compras feitas nesse dia entram na fatura que fecha; a partir do dia seguinte já contam para a próxima." />
-            </label>
-            <input class="gf-input" type="number" min="1" max="31"
-                   [disabled]="cycleLocked()"
-                   [(ngModel)]="cardForm.closeDay" name="closeDay" />
-          </div>
-          <div class="gf-form-group">
-            <label class="gf-form-label dv-label">Vencimento da fatura
-              <app-help-tip text="Dia de pagar a fatura já fechada. Se o vencimento for menor ou igual ao fechamento, a fatura vence no mês seguinte." />
-            </label>
-            <input class="gf-input" type="number" min="1" max="31"
-                   [disabled]="cycleLocked()"
-                   [(ngModel)]="cardForm.invoiceDue" name="invoiceDue" />
-          </div>
-        </div>
-        @if (cycleLocked()) {
-          <div class="ct-period-hint">Fechamento e vencimento preservados para manter o histórico de faturas.</div>
-        } @else if (periodPreview()) {
-          <div class="ct-period-hint">{{ periodPreview() }}</div>
-        }
-        <div class="gf-form-group">
-          <label class="gf-form-label">Cor</label>
-          <div class="ct-color-grid">
-            @for (c of palette; track c) {
-              <button type="button" class="ct-color-swatch" [attr.aria-label]="'Cor ' + c"
-                      [class.ct-color-swatch--active]="cardForm.color === c"
-                      [style.background]="c"
-                      (click)="cardForm.color = c"
-                      [gfTip]="c"></button>
-            }
-          </div>
-        </div>
-      </div>
-      <div class="drawer-footer">
-        <button class="gf-btn gf-btn--ghost" [disabled]="cardFormSaving()" (click)="closeCardForm()">Cancelar</button>
-        <button class="gf-btn gf-btn--primary" [disabled]="cardFormSaving()" (click)="saveCardForm()">
-          {{ cardFormSaving() ? 'Salvando...' : (editingCardId() ? 'Salvar alterações' : 'Cadastrar cartão') }}
-        </button>
-      </div>
-    </div>
     </div>
   }
 
   <!-- Modal: add purchase -->
   @if (purchaseOpen()) {
     <div class="modal-backdrop" (click)="closePurchase()">
-    <div class="modal-panel modal-panel--sm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <div class="drawer-head">
-        <div>
-          <div class="drawer-title">Adicionar compra</div>
-          @if (selectedCard()) {
-            <div class="ct-drawer-card-name">{{ selectedCard()!.name }} •• {{ selectedCard()!.last4 }}</div>
+      <div class="modal-panel modal-panel--sm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <div class="drawer-head">
+          <div>
+            <div class="drawer-title">Adicionar compra</div>
+            @if (selectedCard()) {
+              <div class="ct-drawer-card-name">{{ selectedCard()!.name }} •• {{ selectedCard()!.last4 }}</div>
+            }
+          </div>
+          <button class="gf-btn gf-btn--ghost gf-btn--icon" [disabled]="isPurchaseSaving()" (click)="closePurchase()">
+            ✕
+          </button>
+        </div>
+        <div class="drawer-body">
+          @if (purchaseFormError()) {
+            <div class="ct-form-error">{{ purchaseFormError() }}</div>
+          }
+
+          <div class="gf-form-group">
+            <label class="gf-form-label">Descrição</label>
+            <input
+              class="gf-input"
+              type="text"
+              placeholder="Ex: Notebook, Tênis..."
+              [(ngModel)]="addForm.label"
+              name="label"
+            />
+          </div>
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label">Valor total</label>
+              <input class="gf-input" appCurrencyInput inputmode="numeric" [(ngModel)]="addForm.total" name="total" />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label">Parcelas</label>
+              <input
+                class="gf-input"
+                type="number"
+                min="1"
+                max="48"
+                placeholder="1"
+                [(ngModel)]="addForm.installments"
+                name="installments"
+              />
+            </div>
+          </div>
+          @if (addForm.total > 0 && addForm.installments > 0) {
+            <div class="ct-monthly-preview">
+              <span class="gf-label">Valor por parcela</span>
+              <span class="ct-monthly-val num">{{ fmtBRL(addForm.total / addForm.installments) }}/mês</span>
+            </div>
           }
         </div>
-        <button class="gf-btn gf-btn--ghost gf-btn--icon" [disabled]="isPurchaseSaving()" (click)="closePurchase()">✕</button>
-      </div>
-      <div class="drawer-body">
-        @if (purchaseFormError()) {
-          <div class="ct-form-error">{{ purchaseFormError() }}</div>
-        }
-
-        <div class="gf-form-group">
-          <label class="gf-form-label">Descrição</label>
-          <input class="gf-input" type="text" placeholder="Ex: Notebook, Tênis..."
-                 [(ngModel)]="addForm.label" name="label" />
+        <div class="drawer-footer">
+          <button class="gf-btn gf-btn--ghost" [disabled]="isPurchaseSaving()" (click)="closePurchase()">
+            Cancelar
+          </button>
+          <button class="gf-btn gf-btn--primary" [disabled]="isPurchaseSaving()" (click)="saveAddPurchase()">
+            {{ isPurchaseSaving() ? 'Salvando...' : 'Salvar' }}
+          </button>
         </div>
-        <div class="gf-form-row gf-form-row--2">
-          <div class="gf-form-group">
-            <label class="gf-form-label">Valor total</label>
-            <input class="gf-input" appCurrencyInput inputmode="numeric"
-                   [(ngModel)]="addForm.total" name="total" />
-          </div>
-          <div class="gf-form-group">
-            <label class="gf-form-label">Parcelas</label>
-            <input class="gf-input" type="number" min="1" max="48" placeholder="1"
-                   [(ngModel)]="addForm.installments" name="installments" />
-          </div>
-        </div>
-        @if (addForm.total > 0 && addForm.installments > 0) {
-          <div class="ct-monthly-preview">
-            <span class="gf-label">Valor por parcela</span>
-            <span class="ct-monthly-val num">{{ fmtBRL(addForm.total / addForm.installments) }}/mês</span>
-          </div>
-        }
       </div>
-      <div class="drawer-footer">
-        <button class="gf-btn gf-btn--ghost" [disabled]="isPurchaseSaving()" (click)="closePurchase()">Cancelar</button>
-        <button class="gf-btn gf-btn--primary" [disabled]="isPurchaseSaving()" (click)="saveAddPurchase()">
-          {{ isPurchaseSaving() ? 'Salvando...' : 'Salvar' }}
-        </button>
-      </div>
-    </div>
     </div>
   }
 </div>

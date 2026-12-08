@@ -6,7 +6,9 @@
 }
 
 @media (max-width: 900px) {
-  .ac-columns { grid-template-columns: 1fr; }
+  .ac-columns {
+    grid-template-columns: 1fr;
+  }
 }
 
 .ac-status {
@@ -32,7 +34,9 @@
   font-size: 13px;
 }
 
-.ac-row:last-child { border-bottom: none; }
+.ac-row:last-child {
+  border-bottom: none;
+}
 
 .ac-row-date {
   color: var(--muted);

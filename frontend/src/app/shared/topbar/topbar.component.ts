@@ -7,11 +7,11 @@ import { CalendarService } from '../../services/calendar.service';
 
 const PAGE_NAMES: Record<string, string> = {
   '': 'Visão geral',
-  'orcamento': 'Orçamento',
-  'lancamentos': 'Lançamentos',
-  'cartoes': 'Cartões',
-  'dividas': 'Dívidas',
-  'acerto': 'Acerto',
+  orcamento: 'Orçamento',
+  lancamentos: 'Lançamentos',
+  cartoes: 'Cartões',
+  dividas: 'Dívidas',
+  acerto: 'Acerto',
 };
 
 @Component({
@@ -23,8 +23,8 @@ const PAGE_NAMES: Record<string, string> = {
       <div class="cm-topbar-left">
         <div class="cm-brand-mark">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-            <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/>
-            <path d="M10 4V10L14 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5" />
+            <path d="M10 4V10L14 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
         </div>
         <div class="cm-brand-stack">
@@ -38,7 +38,14 @@ const PAGE_NAMES: Record<string, string> = {
       </div>
 
       <div class="cm-topbar-tabs">
-        <button class="cm-tab" routerLink="/" routerLinkActive="cm-tab--active" [routerLinkActiveOptions]="{ exact: true }">Visão</button>
+        <button
+          class="cm-tab"
+          routerLink="/"
+          routerLinkActive="cm-tab--active"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          Visão
+        </button>
         <button class="cm-tab" routerLink="/orcamento" routerLinkActive="cm-tab--active">Orçamento</button>
         <button class="cm-tab" routerLink="/lancamentos" routerLinkActive="cm-tab--active">Lançamentos</button>
         <button class="cm-tab" routerLink="/cartoes" routerLinkActive="cm-tab--active">Cartões</button>
@@ -48,9 +55,11 @@ const PAGE_NAMES: Record<string, string> = {
 
       <div class="cm-topbar-right">
         <ng-content />
-        <button class="gf-btn gf-btn--ghost gf-btn--icon"
-                (click)="theme.toggleTheme()"
-                [title]="theme.theme() === 'light' ? 'Tema escuro' : 'Tema claro'">
+        <button
+          class="gf-btn gf-btn--ghost gf-btn--icon"
+          (click)="theme.toggleTheme()"
+          [title]="theme.theme() === 'light' ? 'Tema escuro' : 'Tema claro'"
+        >
           {{ theme.theme() === 'light' ? '◑' : '◐' }}
         </button>
         @if (showMonthStepper()) {
@@ -80,7 +89,7 @@ export class TopbarComponent {
   constructor() {
     const url = toSignal(
       this.router.events.pipe(
-        filter(e => e instanceof NavigationEnd),
+        filter((e) => e instanceof NavigationEnd),
         map(() => this.router.url),
         startWith(this.router.url),
       ),

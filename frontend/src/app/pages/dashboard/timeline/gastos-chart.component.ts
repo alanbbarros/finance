@@ -47,7 +47,7 @@ export class GastosChartComponent {
 
   private readonly todayIndex = computed(() => {
     const days = this.days();
-    const index = days.findIndex(day => day.isToday);
+    const index = days.findIndex((day) => day.isToday);
     if (index >= 0) return index + 1;
     return days[0]?.isPlanned ? 0 : days.length;
   });
@@ -68,7 +68,11 @@ export class GastosChartComponent {
     const days = this.series().days;
     const prev = this.previous().days;
     if (!g.width || !days.length) return null;
-    const values = [0, ...days.map(day => day.cumulative), ...prev.slice(0, days.length).map(day => day.cumulative)];
+    const values = [
+      0,
+      ...days.map((day) => day.cumulative),
+      ...prev.slice(0, days.length).map((day) => day.cumulative),
+    ];
     const scale = valueScale(values, l.cumTop, l.cumBottom, { zeroBased: true });
     const y = scale.y;
     const cut = this.todayIndex();
@@ -84,7 +88,7 @@ export class GastosChartComponent {
       return d;
     };
 
-    const all = days.map(day => ({ day: day.index, v: day.cumulative }));
+    const all = days.map((day) => ({ day: day.index, v: day.cumulative }));
     const realized = all.slice(0, cut);
     const actualD = realized.length ? step(realized, g.left) + ` H ${cut >= days.length ? g.right : g.cx(cut)}` : '';
     const actualArea = actualD ? `${actualD} V ${l.cumBottom} H ${g.left} Z` : '';
@@ -102,11 +106,16 @@ export class GastosChartComponent {
     }
 
     const ghostPoints = prev.slice(0, days.length).map((day, i) => ({ day: i + 1, v: day.cumulative }));
-    const ghostD = ghostPoints.some(p => p.v) ? step(ghostPoints, g.left) + ` H ${g.right}` : '';
+    const ghostD = ghostPoints.some((p) => p.v) ? step(ghostPoints, g.left) + ` H ${g.right}` : '';
     const ghostEnd = ghostPoints[ghostPoints.length - 1]?.v ?? 0;
 
     return {
-      y, ticks: scale.ticks, actualD, actualArea, plannedD, ghostD,
+      y,
+      ticks: scale.ticks,
+      actualD,
+      actualArea,
+      plannedD,
+      ghostD,
       ghostLabel: ghostD ? { x: g.right, y: y(ghostEnd), value: ghostEnd } : null,
     };
   });
@@ -115,11 +124,11 @@ export class GastosChartComponent {
     const g = this.frame();
     const l = this.lanes();
     const days = this.series().days;
-    const max = Math.max(0, ...days.map(day => day.total));
+    const max = Math.max(0, ...days.map((day) => day.total));
     const scale = max ? (l.barBottom - l.barTop - 6) / max : 0;
     const barW = Math.max(5, Math.min(30, g.colW * 0.5));
     const tone = this.categoryTone();
-    const columns = days.map(day => {
+    const columns = days.map((day) => {
       let up = 0;
       const segments = day.segments.map((segment, i) => {
         const h = Math.max(2, segment.amount * scale);
@@ -154,7 +163,9 @@ export class GastosChartComponent {
     const x = g.cx(day.index);
     const y = cum.y(day.cumulative);
     return {
-      x, value: day.cumulative, y,
+      x,
+      value: day.cumulative,
+      y,
       align: x > g.right - 70 ? '-100%' : x < g.left + 70 ? '0%' : '-50%',
       below: y - 42 < g.top,
     };
@@ -177,7 +188,10 @@ export class GastosChartComponent {
       total: day.total,
       count: day.items.length,
       categories: categories.slice(0, 4).map(([category, amount]) => ({
-        category, amount, label: this.categoryLabel()(category), tone: this.categoryTone()(category),
+        category,
+        amount,
+        label: this.categoryLabel()(category),
+        tone: this.categoryTone()(category),
       })),
       more: Math.max(0, categories.length - 4),
       cumulative: day.cumulative,
@@ -188,7 +202,11 @@ export class GastosChartComponent {
   readonly ariaLabel = (frameDay: FrameDay): string => {
     const day = this.series().days[frameDay.day - 1];
     const parts = [`${ddmm(frameDay.date)}`];
-    parts.push(day?.total ? `gasto ${fmtBRL(day.total)} em ${day.items.length} ${day.items.length === 1 ? 'compra' : 'compras'}` : 'sem gastos');
+    parts.push(
+      day?.total
+        ? `gasto ${fmtBRL(day.total)} em ${day.items.length} ${day.items.length === 1 ? 'compra' : 'compras'}`
+        : 'sem gastos',
+    );
     if (day) parts.push(`acumulado ${fmtBRL(day.cumulative)}`);
     return parts.join(', ');
   };

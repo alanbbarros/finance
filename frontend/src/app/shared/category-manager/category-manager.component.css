@@ -1,6 +1,12 @@
-.cm-body { display: flex; flex-direction: column; gap: 16px; }
+.cm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 
-.cm-new-btn { align-self: flex-start; }
+.cm-new-btn {
+  align-self: flex-start;
+}
 
 .cm-form-card {
   background: var(--surface-2);
@@ -36,10 +42,17 @@
   font: inherit;
   font-size: 12px;
   color: var(--ink);
-  transition: border-color 100ms, background 100ms;
+  transition:
+    border-color 100ms,
+    background 100ms;
 }
-.cm-tone-btn:hover { border-color: var(--accent); }
-.cm-tone-btn--active { border-color: var(--accent); background: var(--accent-soft); }
+.cm-tone-btn:hover {
+  border-color: var(--accent);
+}
+.cm-tone-btn--active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
 
 .cm-tone-swatch {
   width: 14px;
@@ -48,7 +61,9 @@
   flex-shrink: 0;
 }
 
-.cm-tone-label { font-size: 11.5px; }
+.cm-tone-label {
+  font-size: 11.5px;
+}
 
 .cm-list {
   list-style: none;
@@ -104,4 +119,6 @@
   gap: 2px;
 }
 
-.cm-row-archive:hover { color: var(--negative); }
+.cm-row-archive:hover {
+  color: var(--negative);
+}

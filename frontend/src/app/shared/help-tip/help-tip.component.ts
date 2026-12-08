@@ -1,6 +1,4 @@
-import {
-  Component, ElementRef, HostListener, input, signal, viewChild,
-} from '@angular/core';
+import { Component, ElementRef, HostListener, input, signal, viewChild } from '@angular/core';
 
 type TipPlacement = 'top' | 'bottom';
 
@@ -17,26 +15,43 @@ let helpTipSeq = 0;
   standalone: true,
   template: `
     <span class="gf-help-wrap">
-      <button #trigger type="button" class="gf-help"
-              [attr.aria-label]="label()"
-              [attr.aria-describedby]="tipId"
-              [attr.aria-expanded]="open()"
-              (mouseenter)="show()"
-              (mouseleave)="hide()"
-              (focus)="show()"
-              (blur)="hide()"
-              (click)="toggle()">?</button>
+      <button
+        #trigger
+        type="button"
+        class="gf-help"
+        [attr.aria-label]="label()"
+        [attr.aria-describedby]="tipId"
+        [attr.aria-expanded]="open()"
+        (mouseenter)="show()"
+        (mouseleave)="hide()"
+        (focus)="show()"
+        (blur)="hide()"
+        (click)="toggle()"
+      >
+        ?
+      </button>
 
-      <span #tip class="gf-tip" role="tooltip" [id]="tipId"
-            [style.visibility]="open() ? 'visible' : 'hidden'"
-            [style.left.px]="pos().left"
-            [style.top.px]="pos().top">
-        @if (text()) { {{ text() }} } @else { <ng-content /> }
+      <span
+        #tip
+        class="gf-tip"
+        role="tooltip"
+        [id]="tipId"
+        [style.visibility]="open() ? 'visible' : 'hidden'"
+        [style.left.px]="pos().left"
+        [style.top.px]="pos().top"
+      >
+        @if (text()) {
+          {{ text() }}
+        } @else {
+          <ng-content />
+        }
       </span>
-      <span class="gf-tip-arrow"
-            [style.visibility]="open() ? 'visible' : 'hidden'"
-            [style.left.px]="pos().arrowLeft"
-            [style.top.px]="pos().arrowTop"></span>
+      <span
+        class="gf-tip-arrow"
+        [style.visibility]="open() ? 'visible' : 'hidden'"
+        [style.left.px]="pos().arrowLeft"
+        [style.top.px]="pos().arrowTop"
+      ></span>
     </span>
   `,
 })

@@ -16,8 +16,7 @@
   padding: 26px 28px;
   color: var(--accent-ink);
   background:
-    radial-gradient(circle at 92% 0%, color-mix(in oklab, white 13%, transparent), transparent 44%),
-    var(--accent);
+    radial-gradient(circle at 92% 0%, color-mix(in oklab, white 13%, transparent), transparent 44%), var(--accent);
 }
 
 .dv-hero-value {

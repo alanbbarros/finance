@@ -58,17 +58,29 @@
   animation: uf-bar-shrink linear forwards;
 }
 
-.uf-toast--success .uf-bar { background: color-mix(in oklab, var(--positive) 55%, transparent); }
-.uf-toast--error .uf-bar   { background: color-mix(in oklab, var(--negative) 55%, transparent); }
-.uf-toast--warning .uf-bar { background: color-mix(in oklab, var(--warning) 55%, transparent); }
+.uf-toast--success .uf-bar {
+  background: color-mix(in oklab, var(--positive) 55%, transparent);
+}
+.uf-toast--error .uf-bar {
+  background: color-mix(in oklab, var(--negative) 55%, transparent);
+}
+.uf-toast--warning .uf-bar {
+  background: color-mix(in oklab, var(--warning) 55%, transparent);
+}
 
 @keyframes uf-bar-shrink {
-  from { transform: scaleX(1); }
-  to { transform: scaleX(0); }
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .uf-bar { display: none; }
+  .uf-bar {
+    display: none;
+  }
 }
 
 .uf-icon {
@@ -134,14 +146,26 @@
 }
 
 @keyframes uf-in {
-  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes uf-load {
-  0% { transform: translateX(-110%); }
-  55% { transform: translateX(130%); }
-  100% { transform: translateX(280%); }
+  0% {
+    transform: translateX(-110%);
+  }
+  55% {
+    transform: translateX(130%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
 }
 
 @media (max-width: 640px) {

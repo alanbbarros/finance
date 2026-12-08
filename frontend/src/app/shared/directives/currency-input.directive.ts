@@ -34,8 +34,12 @@ export class CurrencyInputDirective implements ControlValueAccessor {
     this.render();
   }
 
-  registerOnChange(fn: (value: number) => void): void { this.onChange = fn; }
-  registerOnTouched(fn: () => void): void { this.onTouched = fn; }
+  registerOnChange(fn: (value: number) => void): void {
+    this.onChange = fn;
+  }
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
 
   setDisabledState(disabled: boolean): void {
     this.host.nativeElement.disabled = disabled;
@@ -52,7 +56,9 @@ export class CurrencyInputDirective implements ControlValueAccessor {
   }
 
   @HostListener('blur')
-  onBlur(): void { this.onTouched(); }
+  onBlur(): void {
+    this.onTouched();
+  }
 
   @HostListener('keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {

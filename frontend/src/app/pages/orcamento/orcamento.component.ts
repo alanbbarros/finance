@@ -4,7 +4,11 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { budgetMonthCash, pendingCashInstallments } from '../../data/budget-cash';
 import {
-  EnvelopePriority, PRIORITY_META, PRIORITY_ORDER, budgetCategoryActivity, categoryLimitBalance,
+  EnvelopePriority,
+  PRIORITY_META,
+  PRIORITY_ORDER,
+  budgetCategoryActivity,
+  categoryLimitBalance,
 } from '../../data/budget-plan';
 import { CashBalanceReference, CashEvent } from '../../data/cash-timeline';
 import { fmtBRL } from '../../data/finance.data';
@@ -22,7 +26,7 @@ import { TopbarComponent } from '../../shared/topbar/topbar.component';
 const MONTH_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const round = (value: number) => Math.round(value * 100) / 100;
 const sum = (values: number[]) => round(values.reduce((total, value) => total + value, 0));
-const planIncome = (plan: BudgetPlan | null) => sum(plan?.receitas.map(income => income.amount) ?? []);
+const planIncome = (plan: BudgetPlan | null) => sum(plan?.receitas.map((income) => income.amount) ?? []);
 
 @Component({
   selector: 'app-orcamento',
@@ -48,10 +52,12 @@ export class OrcamentoComponent {
   readonly future = computed(() => this.monthKey() > this.currentMonth);
   readonly year = computed(() => Number(this.monthKey().slice(0, 4)));
   private readonly plans = signal<BudgetPlan[]>([]);
-  readonly yearMonths = computed(() => MONTH_SHORT.map((short, index) => {
-    const key = `${this.year()}-${String(index + 1).padStart(2, '0')}`;
-    return { key, short, hasPlan: this.plans().some(plan => plan.monthKey === key) };
-  }));
+  readonly yearMonths = computed(() =>
+    MONTH_SHORT.map((short, index) => {
+      const key = `${this.year()}-${String(index + 1).padStart(2, '0')}`;
+      return { key, short, hasPlan: this.plans().some((plan) => plan.monthKey === key) };
+    }),
+  );
 
   private readonly reference = signal<CashBalanceReference | null>(null);
   readonly referenceLoading = signal(true);
@@ -73,9 +79,12 @@ export class OrcamentoComponent {
 
   readonly dirty = computed(() => {
     const saved = this.savedPlan();
-    const serialize = (categories: Categoria[]) => JSON.stringify(categories.map(({ id, amount, priority }) => [id, amount, priority]));
-    return this.manualIncome() !== planIncome(saved)
-      || serialize(this.envelopes()) !== serialize(this.mergeCatalog(saved?.categorias ?? []));
+    const serialize = (categories: Categoria[]) =>
+      JSON.stringify(categories.map(({ id, amount, priority }) => [id, amount, priority]));
+    return (
+      this.manualIncome() !== planIncome(saved) ||
+      serialize(this.envelopes()) !== serialize(this.mergeCatalog(saved?.categorias ?? []))
+    );
   });
   readonly canSave = computed(() => this.editable() && this.dirty());
 
@@ -89,14 +98,21 @@ export class OrcamentoComponent {
   });
   readonly carriedReserve = computed(() => {
     if (!this.future()) return 0;
-    const prior = this.plans().filter(plan => plan.monthKey >= this.currentMonth && plan.monthKey < this.monthKey());
-    return sum(prior.flatMap(plan => {
-      const activity = budgetCategoryActivity(this.store.transactions(), this.store.debts(), plan.monthKey, this.today);
-      return plan.categorias.map(({ id, amount }) => {
-        const { spent, pending } = activity.get(id) ?? { spent: 0, pending: 0 };
-        return Math.max(0, categoryLimitBalance(amount, spent, pending));
-      });
-    }));
+    const prior = this.plans().filter((plan) => plan.monthKey >= this.currentMonth && plan.monthKey < this.monthKey());
+    return sum(
+      prior.flatMap((plan) => {
+        const activity = budgetCategoryActivity(
+          this.store.transactions(),
+          this.store.debts(),
+          plan.monthKey,
+          this.today,
+        );
+        return plan.categorias.map(({ id, amount }) => {
+          const { spent, pending } = activity.get(id) ?? { spent: 0, pending: 0 };
+          return Math.max(0, categoryLimitBalance(amount, spent, pending));
+        });
+      }),
+    );
   });
   readonly cash = computed(() => {
     const reference = this.dataFailed() || this.dataLoading() ? null : this.reference();
@@ -107,30 +123,37 @@ export class OrcamentoComponent {
   readonly usingManualIncome = computed(() => !this.past() && this.cash().received + this.cash().expected === 0);
 
   readonly activity = computed(() =>
-    budgetCategoryActivity(this.store.transactions(), this.store.debts(), this.monthKey(), this.today)
+    budgetCategoryActivity(this.store.transactions(), this.store.debts(), this.monthKey(), this.today),
   );
 
   readonly priorities = PRIORITY_ORDER;
   readonly priorityMeta = PRIORITY_META;
-  readonly rows = computed(() => this.envelopes().map(envelope => {
-    const { spent, pending } = this.activity().get(envelope.id) ?? { spent: 0, pending: 0 };
-    const used = round(spent + pending);
-    const remaining = categoryLimitBalance(envelope.amount, spent, pending);
-    return {
-      ...envelope, spent, pending, used, remaining,
-      percent: envelope.amount > 0 ? Math.min(100, (used / envelope.amount) * 100) : 0,
-    };
-  }));
-  readonly totalLimits = computed(() => sum(this.rows().map(row => row.amount)));
-  readonly remainingLimits = computed(() => sum(this.rows().map(row => Math.max(0, row.remaining))));
+  readonly rows = computed(() =>
+    this.envelopes().map((envelope) => {
+      const { spent, pending } = this.activity().get(envelope.id) ?? { spent: 0, pending: 0 };
+      const used = round(spent + pending);
+      const remaining = categoryLimitBalance(envelope.amount, spent, pending);
+      return {
+        ...envelope,
+        spent,
+        pending,
+        used,
+        remaining,
+        percent: envelope.amount > 0 ? Math.min(100, (used / envelope.amount) * 100) : 0,
+      };
+    }),
+  );
+  readonly totalLimits = computed(() => sum(this.rows().map((row) => row.amount)));
+  readonly remainingLimits = computed(() => sum(this.rows().map((row) => Math.max(0, row.remaining))));
   readonly spending = computed(() => ({
-    spent: sum([...this.activity().values()].map(item => item.spent)),
-    pending: sum([...this.activity().values()].map(item => item.pending)),
+    spent: sum([...this.activity().values()].map((item) => item.spent)),
+    pending: sum([...this.activity().values()].map((item) => item.pending)),
   }));
   readonly outside = computed(() => {
-    const active = new Set(this.rows().map(row => row.id));
-    const names = new Map(this.store.categories().map(category => [category.slug, category.label]));
-    return [...this.activity()].filter(([slug]) => !active.has(slug))
+    const active = new Set(this.rows().map((row) => row.id));
+    const names = new Map(this.store.categories().map((category) => [category.slug, category.label]));
+    return [...this.activity()]
+      .filter(([slug]) => !active.has(slug))
       .map(([slug, item]) => ({ slug, label: names.get(slug) ?? slug, ...item }));
   });
 
@@ -145,24 +168,32 @@ export class OrcamentoComponent {
   readonly prevPlan = computed(() => {
     const [year, month] = this.monthKey().split('-').map(Number);
     const prevKey = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`;
-    return this.plans().find(plan => plan.monthKey === prevKey && plan.categorias.some(category => category.amount > 0));
+    return this.plans().find(
+      (plan) => plan.monthKey === prevKey && plan.categorias.some((category) => category.amount > 0),
+    );
   });
 
   constructor() {
-    this.referenceApi.get().pipe(finalize(() => this.referenceLoading.set(false))).subscribe({
-      next: reference => this.reference.set(reference),
-      error: () => this.referenceFailed.set(true),
-    });
-    this.feedback.track('budget:list', this.budgetApi.list(), {
-      error: 'Não foi possível carregar os planos de orçamento.',
-    }).subscribe({
-      next: plans => this.plans.update(current => [
-        ...plans.filter(plan => !current.some(item => item.monthKey === plan.monthKey)),
-        ...current,
-      ]),
-      error: () => {},
-    });
-    effect(onCleanup => {
+    this.referenceApi
+      .get()
+      .pipe(finalize(() => this.referenceLoading.set(false)))
+      .subscribe({
+        next: (reference) => this.reference.set(reference),
+        error: () => this.referenceFailed.set(true),
+      });
+    this.feedback
+      .track('budget:list', this.budgetApi.list(), {
+        error: 'Não foi possível carregar os planos de orçamento.',
+      })
+      .subscribe({
+        next: (plans) =>
+          this.plans.update((current) => [
+            ...plans.filter((plan) => !current.some((item) => item.monthKey === plan.monthKey)),
+            ...current,
+          ]),
+        error: () => {},
+      });
+    effect((onCleanup) => {
       const month = this.monthKey();
       const request = untracked(() => this.fetchPlan(month));
       onCleanup(() => request.unsubscribe());
@@ -174,24 +205,32 @@ export class OrcamentoComponent {
     this.savedPlan.set(null);
     this.discard();
     this.loadingPlan.set(true);
-    return this.budgetApi.get(month).pipe(finalize(() => this.loadingPlan.set(false))).subscribe({
-      next: plan => {
-        this.savedPlan.set(plan);
-        this.discard();
-        this.loadedMonth.set(month);
-      },
-      error: error => {
-        if (error.status === 404) this.loadedMonth.set(month);
-        else this.feedback.error('Não foi possível carregar o plano do mês.', this.feedback.errorMessage(error));
-      },
-    });
+    return this.budgetApi
+      .get(month)
+      .pipe(finalize(() => this.loadingPlan.set(false)))
+      .subscribe({
+        next: (plan) => {
+          this.savedPlan.set(plan);
+          this.discard();
+          this.loadedMonth.set(month);
+        },
+        error: (error) => {
+          if (error.status === 404) this.loadedMonth.set(month);
+          else this.feedback.error('Não foi possível carregar o plano do mês.', this.feedback.errorMessage(error));
+        },
+      });
   }
 
   private mergeCatalog(limits: Categoria[]): Categoria[] {
-    const bySlug = new Map(this.catalog().map(category => [category.id, category]));
+    const bySlug = new Map(this.catalog().map((category) => [category.id, category]));
     for (const category of limits) {
       const catalog = bySlug.get(category.id);
-      if (catalog) bySlug.set(category.id, { ...catalog, amount: category.amount, priority: category.priority ?? catalog.priority });
+      if (catalog)
+        bySlug.set(category.id, {
+          ...catalog,
+          amount: category.amount,
+          priority: category.priority ?? catalog.priority,
+        });
       else if (category.amount > 0) bySlug.set(category.id, { ...category, priority: category.priority ?? 'flexivel' });
     }
     return [...bySlug.values()];
@@ -203,26 +242,33 @@ export class OrcamentoComponent {
     const saved = this.savedPlan();
     const manual = this.manualIncome();
     const body: BudgetState = {
-      receitas: manual === planIncome(saved) ? saved?.receitas ?? []
-        : manual > 0 ? [{ id: 1, label: 'Entrada prevista', amount: manual, day: 1, recurrent: false }] : [],
+      receitas:
+        manual === planIncome(saved)
+          ? (saved?.receitas ?? [])
+          : manual > 0
+            ? [{ id: 1, label: 'Entrada prevista', amount: manual, day: 1, recurrent: false }]
+            : [],
       fixos: saved?.fixos ?? [],
       metas: saved?.metas ?? [],
       categorias: this.envelopes(),
     };
     this.saving.set(true);
-    this.feedback.track('budget:save', this.budgetApi.save(month, body), {
-      success: 'Orçamento salvo.',
-      error: 'Não foi possível salvar o orçamento.',
-    }).pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: plan => {
-        this.plans.update(list => [...list.filter(item => item.monthKey !== month), plan]);
-        if (this.loadedMonth() === month && this.monthKey() === month) {
-          this.savedPlan.set(plan);
-          this.discard();
-        }
-      },
-      error: () => {},
-    });
+    this.feedback
+      .track('budget:save', this.budgetApi.save(month, body), {
+        success: 'Orçamento salvo.',
+        error: 'Não foi possível salvar o orçamento.',
+      })
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: (plan) => {
+          this.plans.update((list) => [...list.filter((item) => item.monthKey !== month), plan]);
+          if (this.loadedMonth() === month && this.monthKey() === month) {
+            this.savedPlan.set(plan);
+            this.discard();
+          }
+        },
+        error: () => {},
+      });
   }
 
   discard(): void {
@@ -233,11 +279,15 @@ export class OrcamentoComponent {
 
   async selectMonth(month: string): Promise<void> {
     if (month === this.monthKey() || this.saving()) return;
-    if (this.dirty() && !await this.confirm.ask({
-      title: 'Trocar de mês?',
-      message: 'As alterações deste orçamento serão descartadas.',
-      confirmLabel: 'Trocar de mês',
-    })) return;
+    if (
+      this.dirty() &&
+      !(await this.confirm.ask({
+        title: 'Trocar de mês?',
+        message: 'As alterações deste orçamento serão descartadas.',
+        confirmLabel: 'Trocar de mês',
+      }))
+    )
+      return;
     this.calendar.selectedMonth.set(month);
   }
 
@@ -250,12 +300,16 @@ export class OrcamentoComponent {
   copyFromPrev(): void {
     const prev = this.prevPlan();
     if (this.editable() && prev && this.totalLimits() === 0) {
-      const active = new Set(this.catalog().map(category => category.id));
-      const source = new Map(prev.categorias.map(category => [category.id, category]));
-      this.limits.set(this.envelopes().map(category => {
-        const prior = source.get(category.id);
-        return active.has(category.id) && prior ? { ...category, amount: prior.amount, priority: prior.priority } : category;
-      }));
+      const active = new Set(this.catalog().map((category) => category.id));
+      const source = new Map(prev.categorias.map((category) => [category.id, category]));
+      this.limits.set(
+        this.envelopes().map((category) => {
+          const prior = source.get(category.id);
+          return active.has(category.id) && prior
+            ? { ...category, amount: prior.amount, priority: prior.priority }
+            : category;
+        }),
+      );
     }
   }
 
@@ -273,7 +327,7 @@ export class OrcamentoComponent {
 
   private updateLimit(category: Categoria): void {
     if (!this.editable()) return;
-    this.limits.update(limits => [...limits.filter(item => item.id !== category.id), category]);
+    this.limits.update((limits) => [...limits.filter((item) => item.id !== category.id), category]);
   }
 
   private money(value: number | null): number {

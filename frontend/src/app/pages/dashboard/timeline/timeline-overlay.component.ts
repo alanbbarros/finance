@@ -34,7 +34,7 @@ export class TimelineOverlayComponent {
   readonly days = input.required<FrameDay[]>();
   readonly selectedDay = input.required<number>();
   readonly hoveredDay = input<number | null>(null);
-  readonly ariaLabel = input<(day: FrameDay) => string>(day => day.date);
+  readonly ariaLabel = input<(day: FrameDay) => string>((day) => day.date);
 
   readonly daySelect = output<number>();
   readonly dayHover = output<number | null>();
@@ -46,7 +46,7 @@ export class TimelineOverlayComponent {
   readonly bandHeight = computed(() => this.frame().bottom - this.bandTop() + AXIS_H - 2);
 
   readonly todayX = computed(() => {
-    const today = this.days().find(day => day.isToday);
+    const today = this.days().find((day) => day.isToday);
     return today ? this.frame().cx(today.day) : null;
   });
 
@@ -55,8 +55,8 @@ export class TimelineOverlayComponent {
     const g = this.frame();
     const todayX = this.todayX();
     return this.days()
-      .filter(day => day.day > 1 && day.date.endsWith('-01'))
-      .map(day => {
+      .filter((day) => day.day > 1 && day.date.endsWith('-01'))
+      .map((day) => {
         const x = g.left + (day.day - 1) * g.colW;
         // Keep the month name clear of the "Hoje" pill when today sits right before it.
         const shift = todayX !== null && x >= todayX && x - todayX < 34 ? 34 - (x - todayX) : 0;
@@ -69,7 +69,7 @@ export class TimelineOverlayComponent {
     const selected = this.selectedDay();
     const roomy = g.colW >= 38;
     const every = g.colW >= 17 ? 1 : g.colW >= 11 ? 2 : g.colW >= 7 ? 5 : 7;
-    const labels = this.days().map(day => {
+    const labels = this.days().map((day) => {
       const dom = Number(day.date.slice(8, 10));
       const date = new Date(day.date + 'T12:00:00');
       const weekday = date.getDay();
@@ -93,11 +93,11 @@ export class TimelineOverlayComponent {
 
     // Tight columns: place labels by priority and drop whatever would collide.
     const placed: [number, number][] = [];
-    const order = [...labels].filter(label => label.show)
-      .sort((a, b) => b.priority - a.priority || a.day - b.day);
+    const order = [...labels].filter((label) => label.show).sort((a, b) => b.priority - a.priority || a.day - b.day);
     const fits = (x: number, width: number) => {
-      const from = x - width / 2 - 1, to = x + width / 2 + 1;
-      return placed.some(([a, b]) => from < b && to > a) ? null : [from, to] as [number, number];
+      const from = x - width / 2 - 1,
+        to = x + width / 2 + 1;
+      return placed.some(([a, b]) => from < b && to > a) ? null : ([from, to] as [number, number]);
     };
     for (const label of order) {
       let box = fits(label.x, label.full ? 34 : 15);
@@ -106,7 +106,10 @@ export class TimelineOverlayComponent {
         box = fits(label.x, 15);
         if (box) label.full = false;
       }
-      if (!box) { label.show = false; continue; }
+      if (!box) {
+        label.show = false;
+        continue;
+      }
       placed.push(box);
     }
     return labels;
@@ -117,10 +120,16 @@ export class TimelineOverlayComponent {
   onKey(event: KeyboardEvent): void {
     const last = this.days().length;
     const current = this.selectedDay();
-    const next = event.key === 'ArrowLeft' ? current - 1
-      : event.key === 'ArrowRight' ? current + 1
-      : event.key === 'Home' ? 1
-      : event.key === 'End' ? last : null;
+    const next =
+      event.key === 'ArrowLeft'
+        ? current - 1
+        : event.key === 'ArrowRight'
+          ? current + 1
+          : event.key === 'Home'
+            ? 1
+            : event.key === 'End'
+              ? last
+              : null;
     if (next === null) return;
     event.preventDefault();
     const day = Math.min(last, Math.max(1, next));

@@ -14,7 +14,9 @@
 .tl-band--selected {
   background: linear-gradient(180deg, var(--accent-soft), color-mix(in oklab, var(--accent) 9%, transparent));
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 14%, transparent);
-  transition: transform 440ms var(--tl-ease), width 200ms;
+  transition:
+    transform 440ms var(--tl-ease),
+    width 200ms;
 }
 .tl-band--hover {
   background: color-mix(in oklab, var(--ink) 4%, transparent);
@@ -59,7 +61,11 @@
 }
 
 /* ─── Date axis ─────────────────────────────────────────── */
-.tl-axis { position: absolute; left: 0; right: 0; }
+.tl-axis {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
 .tl-day {
   position: absolute;
   top: 7px;
@@ -77,21 +83,54 @@
   border-radius: 6px;
   font-size: 11px;
   line-height: 1.35;
-  transition: background 220ms, color 220ms;
+  transition:
+    background 220ms,
+    color 220ms;
 }
-.tl-day-date b { font-weight: 500; }
-.tl-day-date small { font-size: 9.5px; color: var(--muted); }
-.tl-day-week { font-family: var(--font-sans); font-size: 9.5px; color: var(--muted); }
-.tl-day--weekend .tl-day-date b { color: var(--muted); }
-.tl-day--hovered .tl-day-date { background: color-mix(in oklab, var(--ink) 6%, transparent); }
-.tl-day--today .tl-day-date b { color: var(--ink); font-weight: 700; }
-.tl-day--selected .tl-day-date { background: var(--ink); color: var(--surface); }
-.tl-day--selected .tl-day-date b { color: var(--surface); font-weight: 700; }
-.tl-day--selected .tl-day-date small { color: color-mix(in oklab, var(--surface) 70%, transparent); }
-.tl-day--selected .tl-day-week { color: var(--ink); font-weight: 600; }
+.tl-day-date b {
+  font-weight: 500;
+}
+.tl-day-date small {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+.tl-day-week {
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  color: var(--muted);
+}
+.tl-day--weekend .tl-day-date b {
+  color: var(--muted);
+}
+.tl-day--hovered .tl-day-date {
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+}
+.tl-day--today .tl-day-date b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tl-day--selected .tl-day-date {
+  background: var(--ink);
+  color: var(--surface);
+}
+.tl-day--selected .tl-day-date b {
+  color: var(--surface);
+  font-weight: 700;
+}
+.tl-day--selected .tl-day-date small {
+  color: color-mix(in oklab, var(--surface) 70%, transparent);
+}
+.tl-day--selected .tl-day-week {
+  color: var(--ink);
+  font-weight: 600;
+}
 
 /* ─── Hit targets ───────────────────────────────────────── */
-.tl-hits { position: absolute; inset: 0; pointer-events: none; }
+.tl-hits {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .tl-hit {
   position: absolute;
   padding: 0;
@@ -101,8 +140,15 @@
   cursor: pointer;
   pointer-events: auto;
 }
-.tl-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tl-hit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .tl-band, .tl-day, .tl-day-date { transition: none; }
+  .tl-band,
+  .tl-day,
+  .tl-day-date {
+    transition: none;
+  }
 }

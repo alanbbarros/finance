@@ -13,9 +13,17 @@ export type EnvelopePriority = 'essencial' | 'flexivel' | 'superfluo';
 export const PRIORITY_ORDER: EnvelopePriority[] = ['essencial', 'flexivel', 'superfluo'];
 
 export const PRIORITY_META: Record<EnvelopePriority, { label: string; hint: string; short: string }> = {
-  essencial: { label: 'Essencial',  short: 'ess',  hint: 'Nao da para cortar: mercado, remedio, transporte para trabalhar.' },
-  flexivel:  { label: 'Flexível',   short: 'flex', hint: 'Da para apertar se o mes pedir: pode encolher sem drama.' },
-  superfluo: { label: 'Supérfluo',  short: 'sup',  hint: 'Respiro consciente: melhor um teto pequeno do que fingir que nao existe.' },
+  essencial: {
+    label: 'Essencial',
+    short: 'ess',
+    hint: 'Nao da para cortar: mercado, remedio, transporte para trabalhar.',
+  },
+  flexivel: { label: 'Flexível', short: 'flex', hint: 'Da para apertar se o mes pedir: pode encolher sem drama.' },
+  superfluo: {
+    label: 'Supérfluo',
+    short: 'sup',
+    hint: 'Respiro consciente: melhor um teto pequeno do que fingir que nao existe.',
+  },
 };
 
 export interface TxLike extends Transaction {
@@ -81,15 +89,16 @@ export function deriveMonthBase(transactions: TxLike[], debts: Debt[], monthKey:
   const inMonth = (t: Transaction) => txDateKey(t, monthKey).startsWith(monthKey);
 
   const incomes: DerivedIncome[] = transactions
-    .filter(t => inMonth(t) && t.amount > 0 && t.status !== 'projected'
-      && (t.type ?? 'regular') === 'regular' && !t.thirdParty)
-    .map(t => ({ label: t.label, day: t.day, amount: t.amount, realized: t.status === 'done' }))
+    .filter(
+      (t) =>
+        inMonth(t) && t.amount > 0 && t.status !== 'projected' && (t.type ?? 'regular') === 'regular' && !t.thirdParty,
+    )
+    .map((t) => ({ label: t.label, day: t.day, amount: t.amount, realized: t.status === 'done' }))
     .sort((a, b) => a.day - b.day);
 
   const fixos: DerivedCommitment[] = transactions
-    .filter(t => inMonth(t) && t.amount < 0 && t.status !== 'projected'
-      && !!t.recurringId && !t.thirdParty)
-    .map(t => ({
+    .filter((t) => inMonth(t) && t.amount < 0 && t.status !== 'projected' && !!t.recurringId && !t.thirdParty)
+    .map((t) => ({
       label: t.label,
       day: t.day,
       amount: -t.amount,
@@ -123,10 +132,14 @@ export function deriveMonthBase(transactions: TxLike[], debts: Debt[], monthKey:
   const committedTotal = fixosTotal + dividasTotal;
 
   return {
-    incomes, incomeTotal,
-    fixos, fixosTotal,
-    dividas, dividasTotal,
-    payroll, payrollTotal: sum(payroll),
+    incomes,
+    incomeTotal,
+    fixos,
+    fixosTotal,
+    dividas,
+    dividasTotal,
+    payroll,
+    payrollTotal: sum(payroll),
     committedTotal,
     available: incomeTotal - committedTotal,
   };
@@ -139,18 +152,28 @@ export function deriveMonthBase(transactions: TxLike[], debts: Debt[], monthKey:
  */
 export function envelopeActivity(transactions: TxLike[], debts: Debt[], monthKey: string): TxLike[] {
   const debtTx = debtTransactionIds(debts);
-  return transactions.filter(t => txDateKey(t, monthKey).startsWith(monthKey)
-    && t.amount < 0 && !t.thirdParty && (t.type ?? 'regular') === 'regular'
-    && !t.recurringId && !(t.id && debtTx.has(t.id))
-    // Saldo importado da fatura, sem compra ou categoria associada.
-    && !(t.cardId && t.status === 'projected' && !t.category));
+  return transactions.filter(
+    (t) =>
+      txDateKey(t, monthKey).startsWith(monthKey) &&
+      t.amount < 0 &&
+      !t.thirdParty &&
+      (t.type ?? 'regular') === 'regular' &&
+      !t.recurringId &&
+      !(t.id && debtTx.has(t.id)) &&
+      // Saldo importado da fatura, sem compra ou categoria associada.
+      !(t.cardId && t.status === 'projected' && !t.category),
+  );
 }
 
-export function envelopeSpentByCategory(transactions: TxLike[], debts: Debt[], monthKey: string): Record<string, number> {
+export function envelopeSpentByCategory(
+  transactions: TxLike[],
+  debts: Debt[],
+  monthKey: string,
+): Record<string, number> {
   const out: Record<string, number> = {};
   for (const t of envelopeActivity(transactions, debts, monthKey)) {
     if (t.status === 'projected') continue;
-    out[t.category] = (out[t.category] ?? 0) + (-t.amount);
+    out[t.category] = (out[t.category] ?? 0) + -t.amount;
   }
   return out;
 }
@@ -181,8 +204,7 @@ export interface MonthProgress {
 export function monthProgress(monthKey: string, todayIso: string): MonthProgress {
   const total = daysInMonth(monthKey);
   const currentMonth = todayIso.slice(0, 7);
-  const elapsed = monthKey < currentMonth ? total
-    : monthKey > currentMonth ? 0
-    : Math.min(total, Number(todayIso.slice(8, 10)));
+  const elapsed =
+    monthKey < currentMonth ? total : monthKey > currentMonth ? 0 : Math.min(total, Number(todayIso.slice(8, 10)));
   return { elapsed, total, pct: Math.min(100, (elapsed / total) * 100) };
 }

@@ -1,13 +1,13 @@
 // @ts-check
-const eslint = require("@eslint/js");
-const { defineConfig } = require("eslint/config");
-const tseslint = require("typescript-eslint");
-const angular = require("angular-eslint");
-const prettier = require("eslint-config-prettier/flat");
+const eslint = require('@eslint/js');
+const { defineConfig } = require('eslint/config');
+const tseslint = require('typescript-eslint');
+const angular = require('angular-eslint');
+const prettier = require('eslint-config-prettier/flat');
 
 module.exports = defineConfig([
   {
-    files: ["**/*.ts"],
+    files: ['**/*.ts'],
     extends: [
       eslint.configs.recommended,
       tseslint.configs.recommended,
@@ -19,39 +19,36 @@ module.exports = defineConfig([
     rules: {
       // Chamadas HTTP com `error: () => {}` silenciam falhas de propósito; o
       // tratamento global de 401/403 entra na Fase 3 (interceptor).
-      "@typescript-eslint/no-empty-function": ["error", { allow: ["arrowFunctions"] }],
-      "@angular-eslint/directive-selector": [
-        "error",
+      '@typescript-eslint/no-empty-function': ['error', { allow: ['arrowFunctions'] }],
+      '@angular-eslint/directive-selector': [
+        'error',
         {
-          type: "attribute",
+          type: 'attribute',
           // "gf" é o prefixo histórico das diretivas compartilhadas (gfTip...).
-          prefix: ["app", "gf"],
-          style: "camelCase",
+          prefix: ['app', 'gf'],
+          style: 'camelCase',
         },
       ],
-      "@angular-eslint/component-selector": [
-        "error",
+      '@angular-eslint/component-selector': [
+        'error',
         {
-          type: "element",
-          prefix: "app",
-          style: "kebab-case",
+          type: 'element',
+          prefix: 'app',
+          style: 'kebab-case',
         },
       ],
     },
   },
   {
-    files: ["**/*.html"],
-    extends: [
-      angular.configs.templateRecommended,
-      angular.configs.templateAccessibility,
-    ],
+    files: ['**/*.html'],
+    extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     // Dívida técnica conhecida (64 ocorrências em dez/2026): ficam como aviso
     // para não bloquear o CI, e não podem aumentar. Corrigir é mudança de UI
     // (labels associados, foco e teclado em elementos clicáveis).
     rules: {
-      "@angular-eslint/template/click-events-have-key-events": "warn",
-      "@angular-eslint/template/interactive-supports-focus": "warn",
-      "@angular-eslint/template/label-has-associated-control": "warn",
+      '@angular-eslint/template/click-events-have-key-events': 'warn',
+      '@angular-eslint/template/interactive-supports-focus': 'warn',
+      '@angular-eslint/template/label-has-associated-control': 'warn',
     },
-  }
+  },
 ]);

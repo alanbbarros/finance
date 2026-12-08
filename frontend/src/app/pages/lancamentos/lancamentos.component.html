@@ -2,10 +2,14 @@
 
 <div class="cm-root la-root">
   <app-topbar [monthLabel]="monthLabel()" [showMonthStepper]="false">
-    <button class="gf-btn la-salary-btn" (click)="salaryOpen.set(true)" [gfTip]="'Salário, descontos e as entradas do dia 15 e do fim do mês'">
+    <button
+      class="gf-btn la-salary-btn"
+      (click)="salaryOpen.set(true)"
+      [gfTip]="'Salário, descontos e as entradas do dia 15 e do fim do mês'"
+    >
       <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-        <rect x="2.5" y="4" width="13" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/>
-        <circle cx="9" cy="9" r="2" stroke="currentColor" stroke-width="1.5"/>
+        <rect x="2.5" y="4" width="13" height="10" rx="2" stroke="currentColor" stroke-width="1.5" />
+        <circle cx="9" cy="9" r="2" stroke="currentColor" stroke-width="1.5" />
       </svg>
       Salário
     </button>
@@ -26,9 +30,11 @@
     </div>
     <div class="pg-summary-cell">
       <div class="pg-summary-label">Saldo do período</div>
-      <div class="pg-summary-val num"
-           [class.cm-val-pos]="summary().balance >= 0"
-           [class.cm-val-neg]="summary().balance < 0">
+      <div
+        class="pg-summary-val num"
+        [class.cm-val-pos]="summary().balance >= 0"
+        [class.cm-val-neg]="summary().balance < 0"
+      >
         {{ fmtBRL(summary().balance) }}
       </div>
     </div>
@@ -47,20 +53,32 @@
       </div>
 
       <div class="filter-group la-mode-tabs">
-        <button class="filter-btn" [class.filter-btn--active]="listMode() === 'transactions'"
-                (click)="listMode.set('transactions')">Lançamentos</button>
-        <button class="filter-btn" [class.filter-btn--active]="listMode() === 'recurring'"
-                (click)="listMode.set('recurring')">Recorrentes</button>
+        <button
+          class="filter-btn"
+          [class.filter-btn--active]="listMode() === 'transactions'"
+          (click)="listMode.set('transactions')"
+        >
+          Lançamentos
+        </button>
+        <button
+          class="filter-btn"
+          [class.filter-btn--active]="listMode() === 'recurring'"
+          (click)="listMode.set('recurring')"
+        >
+          Recorrentes
+        </button>
       </div>
     </div>
 
     <div class="la-account-strip" aria-label="Filtro por conta ou cartao">
       @for (chip of accountChips(); track chip.id) {
-        <button class="la-account-chip"
-                type="button"
-                [class.la-account-chip--active]="filterAccount() === chip.id"
-                [style.--chip-color]="chip.color"
-                (click)="selectAccount(chip.id)">
+        <button
+          class="la-account-chip"
+          type="button"
+          [class.la-account-chip--active]="filterAccount() === chip.id"
+          [style.--chip-color]="chip.color"
+          (click)="selectAccount(chip.id)"
+        >
           <span class="la-account-badge">{{ chip.badge }}</span>
           <span class="la-account-text">
             <span class="la-account-name">{{ chip.label }}</span>
@@ -73,27 +91,37 @@
     <div class="la-filter-row">
       <label class="la-search-wrap">
         <svg class="la-search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
-          <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" />
+          <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>
-        <input class="gf-input la-search"
-               type="search"
-               placeholder="Buscar lançamento..."
-               [value]="searchText()"
-               (input)="searchText.set($any($event.target).value)" />
+        <input
+          class="gf-input la-search"
+          type="search"
+          placeholder="Buscar lançamento..."
+          [value]="searchText()"
+          (input)="searchText.set($any($event.target).value)"
+        />
       </label>
 
       <div class="la-filter-block">
         <span class="la-filter-label">Status</span>
         <div class="filter-group">
-          @for (s of [
-            {v:'all',       l:'Todos'     },
-            {v:'done',      l:'Realizado' },
-            {v:'scheduled', l:'Agendado'  },
-            {v:'projected', l:'Previsto'  }
-          ]; track s.v) {
-            <button class="filter-btn" [class.filter-btn--active]="filterStatus() === s.v"
-                    (click)="filterStatus.set($any(s.v))">{{ s.l }}</button>
+          @for (
+            s of [
+              { v: 'all', l: 'Todos' },
+              { v: 'done', l: 'Realizado' },
+              { v: 'scheduled', l: 'Agendado' },
+              { v: 'projected', l: 'Previsto' },
+            ];
+            track s.v
+          ) {
+            <button
+              class="filter-btn"
+              [class.filter-btn--active]="filterStatus() === s.v"
+              (click)="filterStatus.set($any(s.v))"
+            >
+              {{ s.l }}
+            </button>
           }
         </div>
       </div>
@@ -101,22 +129,32 @@
       <div class="la-filter-block">
         <span class="la-filter-label">Tipo</span>
         <div class="filter-group">
-          @for (t of [
-            {v:'all',     l:'Todos'  },
-            {v:'entrada', l:'Entrada'},
-            {v:'saida',   l:'Saída'  }
-          ]; track t.v) {
-            <button class="filter-btn" [class.filter-btn--active]="filterType() === t.v"
-                    (click)="filterType.set($any(t.v))">{{ t.l }}</button>
+          @for (
+            t of [
+              { v: 'all', l: 'Todos' },
+              { v: 'entrada', l: 'Entrada' },
+              { v: 'saida', l: 'Saída' },
+            ];
+            track t.v
+          ) {
+            <button
+              class="filter-btn"
+              [class.filter-btn--active]="filterType() === t.v"
+              (click)="filterType.set($any(t.v))"
+            >
+              {{ t.l }}
+            </button>
           }
         </div>
       </div>
 
       <div class="la-filter-block la-filter-block--select">
         <span class="la-filter-label">Categoria</span>
-        <select class="gf-select la-cat-select"
-                [value]="filterCat()"
-                (change)="filterCat.set($any($event.target).value)">
+        <select
+          class="gf-select la-cat-select"
+          [value]="filterCat()"
+          (change)="filterCat.set($any($event.target).value)"
+        >
           <option value="all">Todas as categorias</option>
           @for (c of categoryEntries(); track c.slug) {
             <option [value]="c.slug">{{ c.label }}</option>
@@ -146,24 +184,26 @@
       @for (g of groups(); track g.date) {
         <article class="la-day-card" [class.la-day-card--collapsed]="isDayCollapsed(g.date)">
           <header class="la-day-header">
-            <button class="la-day-toggle"
-                    type="button"
-                    [attr.aria-label]="isDayCollapsed(g.date) ? 'Expandir dia' : 'Recolher dia'"
-                    (click)="toggleDay(g.date)">
+            <button
+              class="la-day-toggle"
+              type="button"
+              [attr.aria-label]="isDayCollapsed(g.date) ? 'Expandir dia' : 'Recolher dia'"
+              (click)="toggleDay(g.date)"
+            >
               ‹
             </button>
             <div class="la-day-title">
               <span class="num">{{ dayDateLabel(g.date) }}</span>
               <span class="la-weekday">{{ weekdayLabel(g.day, g.date) }}</span>
             </div>
-            <div class="la-day-net num"
-                 [class.cm-val-pos]="g.net >= 0"
-                 [class.cm-val-neg]="g.net < 0">
+            <div class="la-day-net num" [class.cm-val-pos]="g.net >= 0" [class.cm-val-neg]="g.net < 0">
               {{ fmtBRL(g.net, { sign: true }) }}
             </div>
             <div class="la-day-spacer"></div>
             <span class="la-day-count">{{ g.count }} {{ g.count === 1 ? 'lançamento' : 'lançamentos' }}</span>
-            <button class="cm-link la-day-add" type="button" (click)="transactionModal.openAdd(g.date)">+ adicionar</button>
+            <button class="cm-link la-day-add" type="button" (click)="transactionModal.openAdd(g.date)">
+              + adicionar
+            </button>
           </header>
 
           @if (!isDayCollapsed(g.date)) {
@@ -181,33 +221,60 @@
                           {{ tx.cardName }}
                         </span>
                       }
-                      @if (tx.status === 'scheduled') { <span class="gf-chip gf-chip--warn">agendado</span> }
-                      @if (tx.status === 'projected')  { <span class="gf-chip gf-chip--info">previsto</span> }
-                      @if (tx.status === 'done')       { <span class="gf-chip gf-chip--pos">realizado</span> }
-                      @if (tx.recurringId)             { <span class="gf-chip gf-chip--info">↻</span> }
-                      @if (tx.thirdParty)              { <span class="gf-chip gf-chip--warn">do pai{{ tx.settled ? ' · acertado' : '' }}</span> }
-                      @if (tx.type === 'invoice_payment') { <span class="gf-chip gf-chip--info">fatura</span> }
-                      @if (tx.type === 'settlement')   { <span class="gf-chip gf-chip--info">acerto</span> }
+                      @if (tx.status === 'scheduled') {
+                        <span class="gf-chip gf-chip--warn">agendado</span>
+                      }
+                      @if (tx.status === 'projected') {
+                        <span class="gf-chip gf-chip--info">previsto</span>
+                      }
+                      @if (tx.status === 'done') {
+                        <span class="gf-chip gf-chip--pos">realizado</span>
+                      }
+                      @if (tx.recurringId) {
+                        <span class="gf-chip gf-chip--info">↻</span>
+                      }
+                      @if (tx.thirdParty) {
+                        <span class="gf-chip gf-chip--warn">do pai{{ tx.settled ? ' · acertado' : '' }}</span>
+                      }
+                      @if (tx.type === 'invoice_payment') {
+                        <span class="gf-chip gf-chip--info">fatura</span>
+                      }
+                      @if (tx.type === 'settlement') {
+                        <span class="gf-chip gf-chip--info">acerto</span>
+                      }
                     </div>
                   </div>
-                  <div class="cm-tx-amt num"
-                       [class.cm-val-pos]="tx.amount > 0"
-                       [class.cm-val-neg]="tx.amount < 0">
+                  <div class="cm-tx-amt num" [class.cm-val-pos]="tx.amount > 0" [class.cm-val-neg]="tx.amount < 0">
                     {{ fmtBRL(tx.amount, { sign: true }) }}
                   </div>
                   <div class="la-tx-actions">
                     @if (tx.editable) {
-                    @if (tx.status !== 'done') {
-                      <button class="gf-btn gf-btn--ghost gf-btn--icon la-action-ok" [gfTip]="'Marcar como realizado'"
-                              [disabled]="isTxBusy(tx.id)"
-                              (click)="markDone(tx.id)">✓</button>
-                    }
-                    <button class="gf-btn gf-btn--ghost gf-btn--icon" [gfTip]="'Editar'"
-                            [disabled]="isTxBusy(tx.id)"
-                            (click)="transactionModal.openEdit(tx)">✎</button>
-                    <button class="gf-btn gf-btn--ghost gf-btn--icon la-action-del" [gfTip]="'Remover'"
-                            [disabled]="isTxBusy(tx.id)"
-                            (click)="removeTx(tx)">×</button>
+                      @if (tx.status !== 'done') {
+                        <button
+                          class="gf-btn gf-btn--ghost gf-btn--icon la-action-ok"
+                          [gfTip]="'Marcar como realizado'"
+                          [disabled]="isTxBusy(tx.id)"
+                          (click)="markDone(tx.id)"
+                        >
+                          ✓
+                        </button>
+                      }
+                      <button
+                        class="gf-btn gf-btn--ghost gf-btn--icon"
+                        [gfTip]="'Editar'"
+                        [disabled]="isTxBusy(tx.id)"
+                        (click)="transactionModal.openEdit(tx)"
+                      >
+                        ✎
+                      </button>
+                      <button
+                        class="gf-btn gf-btn--ghost gf-btn--icon la-action-del"
+                        [gfTip]="'Remover'"
+                        [disabled]="isTxBusy(tx.id)"
+                        (click)="removeTx(tx)"
+                      >
+                        ×
+                      </button>
                     } @else {
                       <span class="gf-chip" [gfTip]="'Vinculado a uma baixa, fatura ou acerto'">histórico</span>
                     }
@@ -238,26 +305,47 @@
                 <span class="cm-tx-cat">{{ catLabel(rule.category) }}</span>
                 <span class="gf-chip">dia {{ rule.dayOfMonth }}</span>
                 @if (rule.totalInstallments) {
-                  <span class="gf-chip">a partir da parcela {{ rule.currentInstallment }}/{{ rule.totalInstallments }}</span>
+                  <span class="gf-chip"
+                    >a partir da parcela {{ rule.currentInstallment }}/{{ rule.totalInstallments }}</span
+                  >
                 }
-                @if (rule.cardName) { <span class="gf-chip">{{ rule.cardName }}</span> }
-                @if (rule.active) { <span class="gf-chip gf-chip--pos">ativa</span> }
-                @else { <span class="gf-chip gf-chip--warn">inativa</span> }
+                @if (rule.cardName) {
+                  <span class="gf-chip">{{ rule.cardName }}</span>
+                }
+                @if (rule.active) {
+                  <span class="gf-chip gf-chip--pos">ativa</span>
+                } @else {
+                  <span class="gf-chip gf-chip--warn">inativa</span>
+                }
               </div>
             </div>
             <div class="cm-tx-amt num" [class.cm-val-pos]="rule.amount > 0" [class.cm-val-neg]="rule.amount < 0">
               {{ fmtBRL(rule.amount, { sign: true }) }}
             </div>
             <div class="la-tx-actions la-tx-actions--visible">
-              <button class="gf-btn gf-btn--ghost" [disabled]="isRecurringBusy(rule.id)" (click)="toggleRecurringActive(rule)">
-                {{ isRecurringBusy(rule.id) ? 'Processando...' : (rule.active ? 'Desativar' : 'Ativar') }}
+              <button
+                class="gf-btn gf-btn--ghost"
+                [disabled]="isRecurringBusy(rule.id)"
+                (click)="toggleRecurringActive(rule)"
+              >
+                {{ isRecurringBusy(rule.id) ? 'Processando...' : rule.active ? 'Desativar' : 'Ativar' }}
               </button>
-              <button class="gf-btn gf-btn--ghost gf-btn--icon" [gfTip]="'Editar'"
-                      [disabled]="isRecurringBusy(rule.id)"
-                      (click)="transactionModal.openEditRecurring(rule)">✎</button>
-              <button class="gf-btn gf-btn--ghost gf-btn--icon la-action-del" [gfTip]="'Remover'"
-                      [disabled]="isRecurringBusy(rule.id)"
-                      (click)="removeRecurring(rule)">×</button>
+              <button
+                class="gf-btn gf-btn--ghost gf-btn--icon"
+                [gfTip]="'Editar'"
+                [disabled]="isRecurringBusy(rule.id)"
+                (click)="transactionModal.openEditRecurring(rule)"
+              >
+                ✎
+              </button>
+              <button
+                class="gf-btn gf-btn--ghost gf-btn--icon la-action-del"
+                [gfTip]="'Remover'"
+                [disabled]="isRecurringBusy(rule.id)"
+                (click)="removeRecurring(rule)"
+              >
+                ×
+              </button>
             </div>
           </div>
         </article>

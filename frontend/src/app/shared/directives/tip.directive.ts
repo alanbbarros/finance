@@ -1,6 +1,4 @@
-import {
-  Directive, ElementRef, HostListener, OnDestroy, Renderer2, inject, input,
-} from '@angular/core';
+import { Directive, ElementRef, HostListener, OnDestroy, Renderer2, inject, input } from '@angular/core';
 
 type TipPlacement = 'top' | 'bottom';
 
@@ -50,8 +48,14 @@ export class TipDirective implements OnDestroy {
   @HostListener('window:scroll')
   @HostListener('window:resize')
   hide(): void {
-    if (this.bubble) { this.renderer.removeChild(document.body, this.bubble); this.bubble = null; }
-    if (this.arrow) { this.renderer.removeChild(document.body, this.arrow); this.arrow = null; }
+    if (this.bubble) {
+      this.renderer.removeChild(document.body, this.bubble);
+      this.bubble = null;
+    }
+    if (this.arrow) {
+      this.renderer.removeChild(document.body, this.arrow);
+      this.arrow = null;
+    }
   }
 
   ngOnDestroy(): void {

@@ -84,7 +84,16 @@ export class CaixaChartComponent {
     const cardTop = balanceBottom + gapA;
     const cardBottom = cardTop + cardH;
     const flowTop = hasCards ? cardBottom + gapB : cardTop;
-    return { balanceTop, balanceBottom, hasCards, cardTop, cardBottom, cardMid: (cardTop + cardBottom) / 2, flowTop, flowBottom: g.bottom - 4 };
+    return {
+      balanceTop,
+      balanceBottom,
+      hasCards,
+      cardTop,
+      cardBottom,
+      cardMid: (cardTop + cardBottom) / 2,
+      flowTop,
+      flowBottom: g.bottom - 4,
+    };
   });
 
   /** Balance lane: realized line, projected line, areas, ticks and the saldo-base marker. */
@@ -93,11 +102,14 @@ export class CaixaChartComponent {
     const l = this.lanes();
     const days = this.days();
     const opening = this.openingBalance();
-    const referenceDay = days.find(day => day.isReference);
-    const referenceStart = referenceDay && referenceDay.openingBalance !== null
-      ? { x: g.cx(referenceDay.day) - g.colW / 2, v: referenceDay.openingBalance } : null;
+    const referenceDay = days.find((day) => day.isReference);
+    const referenceStart =
+      referenceDay && referenceDay.openingBalance !== null
+        ? { x: g.cx(referenceDay.day) - g.colW / 2, v: referenceDay.openingBalance }
+        : null;
     const periodStart = opening !== null ? { x: g.left, v: opening } : null;
-    const values = days.flatMap(day => [day.balance, day.balanceWithScheduled])
+    const values = days
+      .flatMap((day) => [day.balance, day.balanceWithScheduled])
       .filter((value): value is number => value !== null);
     if (opening !== null) values.push(opening);
     if (referenceStart) values.push(referenceStart.v);
@@ -105,12 +117,16 @@ export class CaixaChartComponent {
 
     const scale = valueScale(values, l.balanceTop, l.balanceBottom);
     const y = scale.y;
-    const today = days.find(day => day.isToday);
-    const firstPlanned = days.find(day => day.isPlanned);
-    const realized = days.filter(day => !day.isPlanned && day.balance !== null);
-    const planned = days.filter(day => day.isPlanned && day.balanceWithScheduled !== null);
+    const today = days.find((day) => day.isToday);
+    const firstPlanned = days.find((day) => day.isPlanned);
+    const realized = days.filter((day) => !day.isPlanned && day.balance !== null);
+    const planned = days.filter((day) => day.isPlanned && day.balanceWithScheduled !== null);
 
-    const line = (start: { x: number; v: number } | null, points: { day: number; v: number }[], endX: number | null) => {
+    const line = (
+      start: { x: number; v: number } | null,
+      points: { day: number; v: number }[],
+      endX: number | null,
+    ) => {
       const head = start ?? (points[0] ? { x: g.cx(points[0].day), v: points[0].v } : null);
       if (!head) return { d: '', area: '' };
       let d = `M ${head.x} ${y(head.v)}`;
@@ -119,27 +135,37 @@ export class CaixaChartComponent {
       return { d, area: `${d} V ${l.balanceBottom} H ${head.x} Z` };
     };
 
-    const realizedStart = realized.length ? referenceStart ?? periodStart : null;
-    const actual = line(realizedStart, realized.map(day => ({ day: day.day, v: day.balance as number })), firstPlanned ? null : g.right);
+    const realizedStart = realized.length ? (referenceStart ?? periodStart) : null;
+    const actual = line(
+      realizedStart,
+      realized.map((day) => ({ day: day.day, v: day.balance as number })),
+      firstPlanned ? null : g.right,
+    );
 
     let plannedStart: { x: number; v: number } | null = null;
-    const plannedPoints = planned.map(day => ({ day: day.day, v: day.balanceWithScheduled as number }));
+    const plannedPoints = planned.map((day) => ({ day: day.day, v: day.balanceWithScheduled as number }));
     if (today && today.balance !== null && today.balanceWithScheduled !== null) {
       plannedStart = { x: g.cx(today.day), v: today.balance };
       plannedPoints.unshift({ day: today.day, v: today.balanceWithScheduled });
     } else if (!realized.length) {
       plannedStart = referenceStart ?? periodStart;
     }
-    const projected = planned.length || (today && today.balance !== today.balanceWithScheduled)
-      ? line(plannedStart, plannedPoints, g.right) : { d: '', area: '' };
+    const projected =
+      planned.length || (today && today.balance !== today.balanceWithScheduled)
+        ? line(plannedStart, plannedPoints, g.right)
+        : { d: '', area: '' };
 
-    const firstWithBalance = days.find(day => day.balanceWithScheduled !== null) ?? null;
+    const firstWithBalance = days.find((day) => day.balanceWithScheduled !== null) ?? null;
     const gapEnd = opening === null && firstWithBalance ? g.cx(firstWithBalance.day) - g.colW / 2 : null;
 
     return {
-      ticks: scale.ticks, actual, projected, y,
+      ticks: scale.ticks,
+      actual,
+      projected,
+      y,
       reference: referenceStart ? { x: referenceStart.x, y: y(referenceStart.v) } : null,
-      noBalance: gapEnd !== null && gapEnd - g.left > 4 ? { x: g.left, w: gapEnd - g.left, label: gapEnd - g.left > 220 } : null,
+      noBalance:
+        gapEnd !== null && gapEnd - g.left > 4 ? { x: g.left, w: gapEnd - g.left, label: gapEnd - g.left > 220 } : null,
     };
   });
 
@@ -148,9 +174,11 @@ export class CaixaChartComponent {
     const g = this.frame();
     const l = this.lanes();
     const days = this.days();
-    let maxIn = 0, maxOut = 0;
+    let maxIn = 0,
+      maxOut = 0;
     for (const day of days) {
-      let income = 0, expense = 0;
+      let income = 0,
+        expense = 0;
       for (const event of day.events) {
         if (event.amount > 0) income += event.amount;
         else expense -= event.amount;
@@ -163,25 +191,46 @@ export class CaixaChartComponent {
     const laneH = l.flowBottom - l.flowTop - 6;
     const share = maxIn + maxOut ? Math.min(0.78, Math.max(0.22, maxIn / (maxIn + maxOut))) : 0.5;
     const mid = l.flowTop + 3 + laneH * share;
-    const scale = maxIn || maxOut
-      ? Math.min(maxIn ? (mid - l.flowTop - 3) / maxIn : Infinity, maxOut ? (l.flowBottom - 3 - mid) / maxOut : Infinity)
-      : 0;
+    const scale =
+      maxIn || maxOut
+        ? Math.min(
+            maxIn ? (mid - l.flowTop - 3) / maxIn : Infinity,
+            maxOut ? (l.flowBottom - 3 - mid) / maxOut : Infinity,
+          )
+        : 0;
     const barW = Math.max(5, Math.min(30, g.colW * 0.5));
     const gap = 1.5;
 
-    const columns = days.map(day => {
+    const columns = days.map((day) => {
       const ordered = [...day.events].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
       const segments: Segment[] = [];
-      let up = 0, down = 0;
+      let up = 0,
+        down = 0;
       for (const event of ordered) {
         const h = Math.max(2, Math.abs(event.amount) * scale);
         const x = g.cx(day.day) - barW / 2;
         const pending = event.status !== 'done';
         if (event.amount > 0) {
-          segments.push({ id: event.id, x, y: mid - up - h, w: barW, h: Math.max(1, h - gap), kind: flowKind(event), pending });
+          segments.push({
+            id: event.id,
+            x,
+            y: mid - up - h,
+            w: barW,
+            h: Math.max(1, h - gap),
+            kind: flowKind(event),
+            pending,
+          });
           up += h;
         } else {
-          segments.push({ id: event.id, x, y: mid + down + gap, w: barW, h: Math.max(1, h - gap), kind: flowKind(event), pending });
+          segments.push({
+            id: event.id,
+            x,
+            y: mid + down + gap,
+            w: barW,
+            h: Math.max(1, h - gap),
+            kind: flowKind(event),
+            pending,
+          });
           down += h;
         }
       }
@@ -206,8 +255,18 @@ export class CaixaChartComponent {
     for (const p of this.purchases()) {
       const dayMap = byDay.get(p.index) ?? new Map<string, CardDot>();
       const dot = dayMap.get(p.cardId) ?? {
-        key: `${p.index}:${p.cardId}`, cardId: p.cardId, cardName: p.cardName, color: p.cardColor,
-        amount: 0, count: 0, pending: true, thirdParty: true, dueDates: [], x: 0, y: 0, r: 0,
+        key: `${p.index}:${p.cardId}`,
+        cardId: p.cardId,
+        cardName: p.cardName,
+        color: p.cardColor,
+        amount: 0,
+        count: 0,
+        pending: true,
+        thirdParty: true,
+        dueDates: [],
+        x: 0,
+        y: 0,
+        r: 0,
       };
       dot.amount += p.amount;
       dot.count += 1;
@@ -222,7 +281,7 @@ export class CaixaChartComponent {
     const columns: { day: number; dots: CardDot[] }[] = [];
     for (const [day, dayMap] of byDay) {
       const dots = [...dayMap.values()].sort((a, b) => b.amount - a.amount);
-      dots.forEach(dot => dot.r = Math.max(3, Math.sqrt(dot.amount / (max || 1)) * rMax));
+      dots.forEach((dot) => (dot.r = Math.max(3, Math.sqrt(dot.amount / (max || 1)) * rMax)));
       const step = Math.min(rMax * 2 + 2, (CARD_LANE - 10) / Math.max(1, dots.length - 1 || 1));
       dots.forEach((dot, i) => {
         dot.x = g.cx(day);
@@ -240,31 +299,38 @@ export class CaixaChartComponent {
     const g = this.frame();
     const l = this.lanes();
     const days = this.days();
-    const column = this.cardDots().find(col => col.day === this.hotDay());
+    const column = this.cardDots().find((col) => col.day === this.hotDay());
     if (!column || !g.width) return { paths: [], invoices: new Set<string>() };
     const first = days[0]?.date ?? '';
     const last = days[days.length - 1]?.date ?? '';
     const invoices = new Set<string>();
-    const paths: { key: string; d: string; color: string; label: string; lx: number; ly: number; outside: boolean }[] = [];
+    const paths: { key: string; d: string; color: string; label: string; lx: number; ly: number; outside: boolean }[] =
+      [];
     const seen = new Set<string>();
     const outsideDues: string[] = [];
     for (const dot of column.dots) {
-      for (const purchase of this.purchases().filter(p => p.index === column.day && p.cardId === dot.cardId)) {
+      for (const purchase of this.purchases().filter((p) => p.index === column.day && p.cardId === dot.cardId)) {
         invoices.add(invoiceId(purchase.cardId, purchase.closeDate));
       }
       for (const due of dot.dueDates) {
         const key = `${dot.cardId}:${due}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        const x1 = dot.x, y1 = dot.y + dot.r;
+        const x1 = dot.x,
+          y1 = dot.y + dot.r;
         if (due >= first && due <= last) {
-          const dueIndex = days.findIndex(day => day.date === due) + 1;
-          const x2 = g.cx(dueIndex), y2 = this.flows().mid + 1;
+          const dueIndex = days.findIndex((day) => day.date === due) + 1;
+          const x2 = g.cx(dueIndex),
+            y2 = this.flows().mid + 1;
           const bend = Math.max(18, (y2 - y1) * 0.7);
           paths.push({
-            key, color: dot.color, outside: false,
+            key,
+            color: dot.color,
+            outside: false,
             d: `M ${x1} ${y1} C ${x1} ${y1 + bend}, ${x2} ${y2 - bend}, ${x2} ${y2}`,
-            label: `fatura ${ddmm(due)}`, lx: x2, ly: y2,
+            label: `fatura ${ddmm(due)}`,
+            lx: x2,
+            ly: y2,
           });
         } else {
           // Invoice beyond the range: point to the right edge and say when it is due.
@@ -273,9 +339,13 @@ export class CaixaChartComponent {
           if (first) outsideDues.push(due);
           const y2 = l.cardTop - 4 - outsideDues.indexOf(due) * 20;
           paths.push({
-            key, color: dot.color, outside: true,
+            key,
+            color: dot.color,
+            outside: true,
             d: x2 - x1 > 24 ? `M ${x1 + dot.r} ${dot.y} C ${x1 + 40} ${dot.y}, ${x2 - 40} ${y2}, ${x2} ${y2}` : '',
-            label: first ? `fatura ${ddmm(due)} →` : '', lx: x2, ly: y2,
+            label: first ? `fatura ${ddmm(due)} →` : '',
+            lx: x2,
+            ly: y2,
           });
         }
       }
@@ -305,16 +375,28 @@ export class CaixaChartComponent {
     const hovered = this.hoveredDay();
     const day = hovered === null ? null : this.days()[hovered - 1];
     if (!day) return null;
-    let income = 0, expense = 0, incomeCount = 0, expenseCount = 0;
+    let income = 0,
+      expense = 0,
+      incomeCount = 0,
+      expenseCount = 0;
     for (const event of day.events) {
-      if (event.amount > 0) { income += event.amount; incomeCount++; }
-      else { expense += event.amount; expenseCount++; }
+      if (event.amount > 0) {
+        income += event.amount;
+        incomeCount++;
+      } else {
+        expense += event.amount;
+        expenseCount++;
+      }
     }
-    const cards = this.cardDots().find(col => col.day === day.day)?.dots ?? [];
+    const cards = this.cardDots().find((col) => col.day === day.day)?.dots ?? [];
     return {
       ...tipPlacement(this.frame(), day.day),
       label: longDayLabel(day.date),
-      income, expense, incomeCount, expenseCount, cards,
+      income,
+      expense,
+      incomeCount,
+      expenseCount,
+      cards,
       balance: day.balanceWithScheduled,
       planned: day.isPlanned,
       isToday: day.isToday,
@@ -326,9 +408,11 @@ export class CaixaChartComponent {
     const day = this.days()[frameDay.day - 1];
     const date = new Date(day.date + 'T12:00:00');
     const parts = [`${WEEKDAY.format(date).replace('.', '')}, ${ddmm(day.date)}`];
-    const income = day.events.filter(event => event.amount > 0).reduce((sum, event) => sum + event.amount, 0);
-    const expense = day.events.filter(event => event.amount < 0).reduce((sum, event) => sum + event.amount, 0);
-    const card = this.purchases().filter(p => p.index === day.day).reduce((sum, p) => sum + p.amount, 0);
+    const income = day.events.filter((event) => event.amount > 0).reduce((sum, event) => sum + event.amount, 0);
+    const expense = day.events.filter((event) => event.amount < 0).reduce((sum, event) => sum + event.amount, 0);
+    const card = this.purchases()
+      .filter((p) => p.index === day.day)
+      .reduce((sum, p) => sum + p.amount, 0);
     if (income) parts.push(`entradas ${fmtBRL(income)}`);
     if (expense) parts.push(`saídas ${fmtBRL(expense)}`);
     if (card) parts.push(`compras no cartão ${fmtBRL(card)}`);

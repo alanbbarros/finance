@@ -27,7 +27,7 @@ export class ConfirmService {
     // Only one dialog at a time — dismiss a stale one as cancelled.
     this._state()?.resolve(false);
 
-    return new Promise<boolean>(resolve => {
+    return new Promise<boolean>((resolve) => {
       this._state.set({
         title: options.title,
         message: options.message,

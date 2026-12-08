@@ -64,8 +64,8 @@ export class DayFlowPanelComponent {
     return {
       income: total ? (income / total) * 100 : 0,
       expense: total ? (-expense / total) * 100 : 0,
-      incomeCount: this.day().events.filter(event => event.amount > 0).length,
-      expenseCount: this.day().events.filter(event => event.amount < 0).length,
+      incomeCount: this.day().events.filter((event) => event.amount > 0).length,
+      expenseCount: this.day().events.filter((event) => event.amount < 0).length,
     };
   });
 
@@ -73,10 +73,13 @@ export class DayFlowPanelComponent {
   readonly bridge = computed(() => {
     const { start, end, steps } = this.flow();
     if (start === null || end === null) return null;
-    const values = [start, end, ...steps.map(step => step.after as number)];
+    const values = [start, end, ...steps.map((step) => step.after as number)];
     let lo = Math.min(...values);
     let hi = Math.max(...values);
-    if (hi === lo) { lo -= 1; hi += 1; }
+    if (hi === lo) {
+      lo -= 1;
+      hi += 1;
+    }
     const pad = (hi - lo) * 0.06;
     lo -= pad;
     hi += pad;
@@ -84,7 +87,7 @@ export class DayFlowPanelComponent {
     return {
       start: pos(start),
       end: pos(end),
-      steps: steps.map(step => {
+      steps: steps.map((step) => {
         const from = pos(Math.min(step.before as number, step.after as number));
         const to = pos(Math.max(step.before as number, step.after as number));
         return { ...step, left: from, width: Math.max(1.2, to - from), marker: pos(step.before as number) };
@@ -93,15 +96,15 @@ export class DayFlowPanelComponent {
   });
 
   /** Rows used when the balance is unknown for the day (before the saldo-base). */
-  readonly looseEvents = computed(() => this.flow().outside.filter(item => item.reason === 'before-base'));
-  readonly overdueEvents = computed(() => this.flow().outside.filter(item => item.reason === 'overdue'));
+  readonly looseEvents = computed(() => this.flow().outside.filter((item) => item.reason === 'before-base'));
+  readonly overdueEvents = computed(() => this.flow().outside.filter((item) => item.reason === 'overdue'));
 
   private date(): Date {
     return new Date(this.day().date + 'T12:00:00');
   }
 
   toggle(id: string): void {
-    this.expanded.update(current => current === id ? null : id);
+    this.expanded.update((current) => (current === id ? null : id));
   }
 
   kindLabel(kind: FlowKind): string {

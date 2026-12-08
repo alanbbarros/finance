@@ -13,7 +13,13 @@
           <stop offset="1" stop-color="var(--negative)" stop-opacity="0" />
         </linearGradient>
         @for (tone of tones; track tone) {
-          <pattern [attr.id]="'gs-hatch-' + tone" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <pattern
+            [attr.id]="'gs-hatch-' + tone"
+            width="5"
+            height="5"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
             <rect width="5" height="5" class="gs-hatch-bg" [attr.data-tone]="tone" />
             <line x1="0" y1="0" x2="0" y2="5" class="gs-hatch-line" [attr.data-tone]="tone" />
           </pattern>
@@ -23,7 +29,14 @@
       <text class="cf-lane-label" [attr.x]="g.left" [attr.y]="l.cumTop - 14">GASTO ACUMULADO</text>
       @if (c) {
         @for (tick of c.ticks; track tick.value) {
-          <line class="cf-grid" [class.cf-grid--zero]="tick.zero" [attr.x1]="g.left" [attr.x2]="g.right" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+          <line
+            class="cf-grid"
+            [class.cf-grid--zero]="tick.zero"
+            [attr.x1]="g.left"
+            [attr.x2]="g.right"
+            [attr.y1]="tick.y"
+            [attr.y2]="tick.y"
+          />
           <text class="cf-tick" [attr.x]="g.left - 10" [attr.y]="tick.y">{{ fmtBRLshort(tick.value) }}</text>
         }
         <path class="gs-ghost" [attr.d]="c.ghostD" />
@@ -40,17 +53,31 @@
         <text class="cf-tick" [attr.x]="g.left - 10" [attr.y]="l.barTop + 4">{{ fmtBRLshort(b.top) }}</text>
         <text class="cf-tick" [attr.x]="g.left - 10" [attr.y]="l.barBottom">0</text>
       } @else {
-        <text class="cf-empty-text" [attr.x]="(g.left + g.right) / 2" [attr.y]="(l.barTop + l.barBottom) / 2">Nenhum gasto registrado neste período</text>
+        <text class="cf-empty-text" [attr.x]="(g.left + g.right) / 2" [attr.y]="(l.barTop + l.barBottom) / 2">
+          Nenhum gasto registrado neste período
+        </text>
       }
       @if (b.average; as avg) {
         <line class="gs-avg" [attr.x1]="g.left" [attr.x2]="g.right" [attr.y1]="avg.y" [attr.y2]="avg.y" />
       }
       @for (column of b.columns; track column.day) {
-        <g class="cf-column" [class.is-hot]="column.day === hoveredDay() || column.day === selectedDay()" [style.--i]="column.day">
+        <g
+          class="cf-column"
+          [class.is-hot]="column.day === hoveredDay() || column.day === selectedDay()"
+          [style.--i]="column.day"
+        >
           @for (seg of column.segments; track seg.key) {
-            <rect class="cf-bar gs-bar" [attr.data-tone]="seg.tone" [class.gs-bar--pending]="seg.pending"
-                  [style.fill]="seg.pending ? 'url(#gs-hatch-' + seg.tone + ')' : null"
-                  [attr.x]="seg.x" [attr.y]="seg.y" [attr.width]="seg.w" [attr.height]="seg.h" [attr.rx]="b.radius" />
+            <rect
+              class="cf-bar gs-bar"
+              [attr.data-tone]="seg.tone"
+              [class.gs-bar--pending]="seg.pending"
+              [style.fill]="seg.pending ? 'url(#gs-hatch-' + seg.tone + ')' : null"
+              [attr.x]="seg.x"
+              [attr.y]="seg.y"
+              [attr.width]="seg.w"
+              [attr.height]="seg.h"
+              [attr.rx]="b.radius"
+            />
           }
         </g>
       }
@@ -65,43 +92,73 @@
   }
 
   <app-timeline-overlay
-    [frame]="g" [days]="frameDays()" [selectedDay]="selectedDay()" [hoveredDay]="hoveredDay()"
-    [ariaLabel]="ariaLabel" (daySelect)="daySelect.emit($event)" (dayHover)="dayHover.emit($event)" />
+    [frame]="g"
+    [days]="frameDays()"
+    [selectedDay]="selectedDay()"
+    [hoveredDay]="hoveredDay()"
+    [ariaLabel]="ariaLabel"
+    (daySelect)="daySelect.emit($event)"
+    (dayHover)="dayHover.emit($event)"
+  />
 
   @if (g.width && c?.ghostLabel; as ghost) {
-    <span class="gs-tag gs-tag--ghost" [style.left.px]="ghost.x" [style.top.px]="ghost.y">{{ previousLabel() }} · {{ fmtBRLshort(ghost.value) }}</span>
+    <span class="gs-tag gs-tag--ghost" [style.left.px]="ghost.x" [style.top.px]="ghost.y"
+      >{{ previousLabel() }} · {{ fmtBRLshort(ghost.value) }}</span
+    >
   }
   @if (g.width && b.average; as avg) {
-    <span class="gs-tag gs-tag--avg" [style.left.px]="g.right" [style.top.px]="avg.y">média {{ fmtBRLshort(avg.value) }}/dia</span>
+    <span class="gs-tag gs-tag--avg" [style.left.px]="g.right" [style.top.px]="avg.y"
+      >média {{ fmtBRLshort(avg.value) }}/dia</span
+    >
   }
   @if (g.width && sel && hoveredDay() === null) {
-    <span class="cf-point-label gs-point-label num"
-          [style.transform]="sel.below
-            ? 'translate(' + sel.x + 'px,' + (sel.y + 16) + 'px) translate(' + sel.align + ', 0)'
-            : 'translate(' + sel.x + 'px,' + (sel.y - 16) + 'px) translate(' + sel.align + ', -100%)'">
+    <span
+      class="cf-point-label gs-point-label num"
+      [style.transform]="
+        sel.below
+          ? 'translate(' + sel.x + 'px,' + (sel.y + 16) + 'px) translate(' + sel.align + ', 0)'
+          : 'translate(' + sel.x + 'px,' + (sel.y - 16) + 'px) translate(' + sel.align + ', -100%)'
+      "
+    >
       {{ fmtBRL(sel.value) }}
     </span>
   }
 
   @if (tip) {
-    <div class="tl-tip" [class.tl-tip--flip]="tip.flip" [style.left.px]="tip.x" [style.top.px]="l.cumTop + 4" role="presentation">
+    <div
+      class="tl-tip"
+      [class.tl-tip--flip]="tip.flip"
+      [style.left.px]="tip.x"
+      [style.top.px]="l.cumTop + 4"
+      role="presentation"
+    >
       <div class="tl-tip-head">
         <span>{{ tip.label }}</span>
-        @if (tip.isToday) { <em>hoje</em> } @else if (tip.planned) { <em>previsto</em> }
+        @if (tip.isToday) {
+          <em>hoje</em>
+        } @else if (tip.planned) {
+          <em>previsto</em>
+        }
       </div>
       @if (!tip.count) {
         <p class="tl-tip-empty">Nenhum gasto</p>
       } @else {
         <div class="tl-tip-row cf-kind--expense">
-          <i></i><span>Gasto do dia <small>{{ tip.count }} {{ tip.count === 1 ? 'compra' : 'compras' }}</small></span>
+          <i></i
+          ><span
+            >Gasto do dia <small>{{ tip.count }} {{ tip.count === 1 ? 'compra' : 'compras' }}</small></span
+          >
           <strong class="num">{{ fmtBRL(-tip.total) }}</strong>
         </div>
         @for (cat of tip.categories; track cat.category) {
           <div class="tl-tip-row gs-tip-cat" [attr.data-tone]="cat.tone">
-            <i></i><span>{{ cat.label }}</span><strong class="num">{{ fmtBRL(cat.amount) }}</strong>
+            <i></i><span>{{ cat.label }}</span
+            ><strong class="num">{{ fmtBRL(cat.amount) }}</strong>
           </div>
         }
-        @if (tip.more) { <span class="tl-tip-hint">+ {{ tip.more }} {{ tip.more === 1 ? 'categoria' : 'categorias' }}</span> }
+        @if (tip.more) {
+          <span class="tl-tip-hint">+ {{ tip.more }} {{ tip.more === 1 ? 'categoria' : 'categorias' }}</span>
+        }
       }
       <div class="tl-tip-foot">
         <span>Acumulado</span>

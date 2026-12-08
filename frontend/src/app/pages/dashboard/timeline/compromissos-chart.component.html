@@ -16,7 +16,13 @@
       <text class="cf-lane-label" [attr.x]="16" [attr.y]="lay.stripTop - 14">SALDO PREVISTO</text>
       @if (s) {
         @if (s.zero !== null) {
-          <line class="cf-grid cf-grid--zero" [attr.x1]="g.left" [attr.x2]="g.right" [attr.y1]="s.zero" [attr.y2]="s.zero" />
+          <line
+            class="cf-grid cf-grid--zero"
+            [attr.x1]="g.left"
+            [attr.x2]="g.right"
+            [attr.y1]="s.zero"
+            [attr.y2]="s.zero"
+          />
         }
         <g class="cf-reveal">
           <path [attr.d]="s.area" fill="url(#cp-strip)" />
@@ -33,17 +39,30 @@
           <rect class="cp-row-chip" x="16" [attr.y]="row.y - 6" width="3" height="12" rx="1.5" />
           <text class="cp-row-label" [attr.x]="26" [attr.y]="row.y">{{ row.label }}</text>
           @for (item of row.items; track item.id) {
-            <g class="cp-pin" [attr.data-status]="item.status" [class.cp-pin--in]="item.amount > 0"
-               [class.is-hot]="item.index === hoveredDay() || item.index === selectedDay()"
-               [attr.transform]="'translate(' + item.x + ' ' + row.y + ')'">
+            <g
+              class="cp-pin"
+              [attr.data-status]="item.status"
+              [class.cp-pin--in]="item.amount > 0"
+              [class.is-hot]="item.index === hoveredDay() || item.index === selectedDay()"
+              [attr.transform]="'translate(' + item.x + ' ' + row.y + ')'"
+            >
               <circle class="cp-dot" r="7" />
-              @if (item.status === 'paid') { <path class="cp-check" d="M-3 0.2 -0.8 2.4 3.2 -2" /> }
-              @if (item.status === 'late') { <path class="cp-bang" d="M0 -3.2V0.6M0 2.6v.2" /> }
+              @if (item.status === 'paid') {
+                <path class="cp-check" d="M-3 0.2 -0.8 2.4 3.2 -2" />
+              }
+              @if (item.status === 'late') {
+                <path class="cp-bang" d="M0 -3.2V0.6M0 2.6v.2" />
+              }
               @if (item.labelSide !== 'none') {
-                <text class="cp-amount" [class.cp-amount--above]="item.labelSide === 'above'"
-                      [attr.x]="item.labelSide === 'left' ? -12 : item.labelSide === 'above' ? 0 : 12"
-                      [attr.y]="item.labelSide === 'above' ? -13 : 0"
-                      [attr.text-anchor]="item.labelSide === 'left' ? 'end' : item.labelSide === 'above' ? 'middle' : 'start'">
+                <text
+                  class="cp-amount"
+                  [class.cp-amount--above]="item.labelSide === 'above'"
+                  [attr.x]="item.labelSide === 'left' ? -12 : item.labelSide === 'above' ? 0 : 12"
+                  [attr.y]="item.labelSide === 'above' ? -13 : 0"
+                  [attr.text-anchor]="
+                    item.labelSide === 'left' ? 'end' : item.labelSide === 'above' ? 'middle' : 'start'
+                  "
+                >
                   {{ item.label }}
                 </text>
               }
@@ -51,31 +70,51 @@
           }
         </g>
       } @empty {
-        <text class="cf-empty-text" [attr.x]="(g.left + g.right) / 2" [attr.y]="lay.rowsTop + 60">Nenhum compromisso neste período</text>
+        <text class="cf-empty-text" [attr.x]="(g.left + g.right) / 2" [attr.y]="lay.rowsTop + 60">
+          Nenhum compromisso neste período
+        </text>
       }
     </svg>
   }
 
   <app-timeline-overlay
-    [frame]="g" [days]="frameDays()" [selectedDay]="selectedDay()" [hoveredDay]="hoveredDay()"
-    [ariaLabel]="ariaLabel" (daySelect)="daySelect.emit($event)" (dayHover)="dayHover.emit($event)" />
+    [frame]="g"
+    [days]="frameDays()"
+    [selectedDay]="selectedDay()"
+    [hoveredDay]="hoveredDay()"
+    [ariaLabel]="ariaLabel"
+    (daySelect)="daySelect.emit($event)"
+    (dayHover)="dayHover.emit($event)"
+  />
 
   @if (g.width && s && hoveredDay() === null) {
-    <span class="cp-min-label num" [class.cp-min-label--neg]="s.min.v < 0"
-          [style.transform]="'translate(' + s.min.x + 'px,' + (s.min.y - 8) + 'px) translate(' + s.min.align + ', -100%)'">
+    <span
+      class="cp-min-label num"
+      [class.cp-min-label--neg]="s.min.v < 0"
+      [style.transform]="'translate(' + s.min.x + 'px,' + (s.min.y - 8) + 'px) translate(' + s.min.align + ', -100%)'"
+    >
       menor saldo {{ fmtBRLshort(s.min.v) }}
     </span>
   }
 
   @if (tip) {
-    <div class="tl-tip" [class.tl-tip--flip]="tip.flip" [style.left.px]="tip.x" [style.top.px]="lay.rowsTop" role="presentation">
+    <div
+      class="tl-tip"
+      [class.tl-tip--flip]="tip.flip"
+      [style.left.px]="tip.x"
+      [style.top.px]="lay.rowsTop"
+      role="presentation"
+    >
       <div class="tl-tip-head">
         <span>{{ tip.label }}</span>
         <em>{{ tip.countdown }}</em>
       </div>
       @for (item of tip.items; track item.id) {
         <div class="tl-tip-row cp-tip-row" [attr.data-status]="item.status" [class.cp-tip-row--in]="item.amount > 0">
-          <i></i><span>{{ item.label }} <small>{{ statusLabel[item.status] }}</small></span>
+          <i></i
+          ><span
+            >{{ item.label }} <small>{{ statusLabel[item.status] }}</small></span
+          >
           <strong class="num">{{ fmtBRL(item.amount, { sign: true }) }}</strong>
         </div>
       } @empty {

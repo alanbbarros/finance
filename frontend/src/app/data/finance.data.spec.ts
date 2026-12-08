@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   Transaction,
-  fmtBRL, fmtBRLshort,
+  fmtBRL,
+  fmtBRLshort,
   isCashTransaction,
-  daysInMonth, dateForDay,
-  dayTotals, cumulativeBalance, balanceSeries, monthSummary,
+  daysInMonth,
+  dateForDay,
+  dayTotals,
+  cumulativeBalance,
+  balanceSeries,
+  monthSummary,
 } from './finance.data';
 
 function tx(date: string, amount: number, over: Partial<Transaction> = {}): Transaction {
@@ -103,10 +108,7 @@ describe('cumulativeBalance', () => {
 
 describe('balanceSeries', () => {
   it('gera um ponto por dia partindo do saldo de abertura', () => {
-    const txs = [
-      tx('2026-05-31', 5000),
-      tx('2026-06-05', -1000),
-    ];
+    const txs = [tx('2026-05-31', 5000), tx('2026-06-05', -1000)];
     const series = balanceSeries(txs, '2026-06', 12);
 
     expect(series).toHaveLength(30);
@@ -124,12 +126,12 @@ describe('balanceSeries', () => {
 
 describe('monthSummary', () => {
   const txs = [
-    tx('2026-05-31', 5000),                                  // saldo de abertura
-    tx('2026-06-01', 3000),                                  // entrada realizada
-    tx('2026-06-20', 2000, { status: 'scheduled' }),         // entrada futura: fora do inFlow
-    tx('2026-06-05', -800),                                  // saida realizada
-    tx('2026-06-15', -400, { status: 'scheduled' }),         // compromisso
-    tx('2026-06-25', -300, { status: 'projected' }),         // projecao
+    tx('2026-05-31', 5000), // saldo de abertura
+    tx('2026-06-01', 3000), // entrada realizada
+    tx('2026-06-20', 2000, { status: 'scheduled' }), // entrada futura: fora do inFlow
+    tx('2026-06-05', -800), // saida realizada
+    tx('2026-06-15', -400, { status: 'scheduled' }), // compromisso
+    tx('2026-06-25', -300, { status: 'projected' }), // projecao
   ];
   const summary = monthSummary(txs, '2026-06', 12);
 

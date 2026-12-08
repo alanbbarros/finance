@@ -20,7 +20,10 @@ const STATUS: Record<Commitment['status'], { label: string; tone: string }> = {
 };
 
 const VIA: Record<Commitment['via'], string> = {
-  conta: 'Sai da conta', cartao: 'Entra na fatura do cartão', acerto: 'Quitado no acerto', folha: 'Descontado em folha',
+  conta: 'Sai da conta',
+  cartao: 'Entra na fatura do cartão',
+  acerto: 'Quitado no acerto',
+  folha: 'Descontado em folha',
 };
 
 /** Day panel for the Gastos, Compromissos and Cartões lenses (Caixa keeps the balance bridge). */
@@ -71,15 +74,16 @@ export class DayLensPanelComponent {
     const prev = this.previousSpend().days;
     const prevCumulative = prev[Math.min(this.day().day, prev.length) - 1]?.cumulative ?? 0;
     const byCategory = new Map<string, number>();
-    for (const item of day?.items ?? []) byCategory.set(item.category, (byCategory.get(item.category) ?? 0) + item.amount);
+    for (const item of day?.items ?? [])
+      byCategory.set(item.category, (byCategory.get(item.category) ?? 0) + item.amount);
     const categories = [...byCategory.entries()]
-      .map(([category, amount]) => ({ category, amount, share: total ? amount / total * 100 : 0 }))
+      .map(([category, amount]) => ({ category, amount, share: total ? (amount / total) * 100 : 0 }))
       .sort((a, b) => b.amount - a.amount);
     return {
       total,
       items: day?.items ?? [],
       cumulative: day?.cumulative ?? 0,
-      share: series.total ? (day?.cumulative ?? 0) / series.total * 100 : 0,
+      share: series.total ? ((day?.cumulative ?? 0) / series.total) * 100 : 0,
       prevCumulative,
       vsAverage: average && total && Math.abs(total - average) >= 0.5 ? total - average : null,
       atAverage: !!average && !!total && Math.abs(total - average) < 0.5,
@@ -91,10 +95,10 @@ export class DayLensPanelComponent {
 
   readonly agenda = computed(() => {
     const items = this.commitments();
-    const out = items.filter(i => i.amount < 0 && i.status !== 'info');
-    const due = out.filter(i => i.status !== 'paid').reduce((s, i) => s + i.amount, 0);
-    const paid = out.filter(i => i.status === 'paid').reduce((s, i) => s + i.amount, 0);
-    const income = items.filter(i => i.amount > 0).reduce((s, i) => s + i.amount, 0);
+    const out = items.filter((i) => i.amount < 0 && i.status !== 'info');
+    const due = out.filter((i) => i.status !== 'paid').reduce((s, i) => s + i.amount, 0);
+    const paid = out.filter((i) => i.status === 'paid').reduce((s, i) => s + i.amount, 0);
+    const income = items.filter((i) => i.amount > 0).reduce((s, i) => s + i.amount, 0);
     return { items, due, paid, income, diff: daysBetween(this.today(), this.day().date) };
   });
 
@@ -103,53 +107,74 @@ export class DayLensPanelComponent {
   readonly cartoes = computed(() => {
     const index = this.day().day;
     const date = this.day().date;
-    const purchases = this.lanes().flatMap(lane => lane.purchases.filter(p => p.index === index));
-    const events: { key: string; kind: 'close' | 'due' | 'best'; color: string; title: string; detail: string; amount: number | null; tone?: string }[] = [];
+    const purchases = this.lanes().flatMap((lane) => lane.purchases.filter((p) => p.index === index));
+    const events: {
+      key: string;
+      kind: 'close' | 'due' | 'best';
+      color: string;
+      title: string;
+      detail: string;
+      amount: number | null;
+      tone?: string;
+    }[] = [];
     for (const lane of this.lanes()) {
       const { card } = lane;
-      for (const close of lane.closes.filter(c => c.index === index)) {
+      for (const close of lane.closes.filter((c) => c.index === index)) {
         const total = lane.invoice[index - 1] ?? 0;
         events.push({
-          key: `close:${card.id}`, kind: 'close', color: card.color,
+          key: `close:${card.id}`,
+          kind: 'close',
+          color: card.color,
           title: `Fatura ${card.name} fecha`,
-          detail: `Vence em ${this.ddmm(close.dueDate)}`, amount: total ? -total : null,
+          detail: `Vence em ${this.ddmm(close.dueDate)}`,
+          amount: total ? -total : null,
         });
       }
-      for (const due of lane.dues.filter(d => d.index === index)) {
+      for (const due of lane.dues.filter((d) => d.index === index)) {
         events.push({
-          key: `due:${card.id}`, kind: 'due', color: card.color,
+          key: `due:${card.id}`,
+          kind: 'due',
+          color: card.color,
           title: `Fatura ${card.name} vence`,
           detail: due.status === 'paid' ? 'Paga' : due.status === 'late' ? 'Em atraso' : 'Sai da conta neste dia',
-          amount: -due.amount, tone: due.status,
+          amount: -due.amount,
+          tone: due.status,
         });
       }
       if (lane.bestDays.includes(index)) {
         const dueDate = invoiceCycle(card, date).dueDate;
         events.push({
-          key: `best:${card.id}`, kind: 'best', color: card.color,
+          key: `best:${card.id}`,
+          kind: 'best',
+          color: card.color,
           title: `Melhor dia no ${card.name}`,
-          detail: `Compras de hoje só são pagas em ${this.ddmm(dueDate)} — ${daysBetween(date, dueDate)} dias`, amount: null,
+          detail: `Compras de hoje só são pagas em ${this.ddmm(dueDate)} — ${daysBetween(date, dueDate)} dias`,
+          amount: null,
         });
       }
     }
     const open = this.lanes()
-      .map(lane => ({ card: lane.card, value: lane.invoice[index - 1] ?? 0 }))
-      .filter(item => item.value > 0);
-    const maxOpen = Math.max(1, ...open.map(item => item.value));
+      .map((lane) => ({ card: lane.card, value: lane.invoice[index - 1] ?? 0 }))
+      .filter((item) => item.value > 0);
+    const maxOpen = Math.max(1, ...open.map((item) => item.value));
     return {
       purchases,
       total: purchases.reduce((s, p) => s + p.amount, 0),
       events,
-      open: open.map(item => ({ ...item, pct: item.value / maxOpen * 100 })),
+      open: open.map((item) => ({ ...item, pct: (item.value / maxOpen) * 100 })),
     };
   });
 
   readonly empty = computed(() => {
     switch (this.lens()) {
-      case 'gastos': return !this.gastos().items.length;
-      case 'compromissos': return !this.agenda().items.length;
-      case 'cartoes': return !this.cartoes().purchases.length && !this.cartoes().events.length;
-      default: return true;
+      case 'gastos':
+        return !this.gastos().items.length;
+      case 'compromissos':
+        return !this.agenda().items.length;
+      case 'cartoes':
+        return !this.cartoes().purchases.length && !this.cartoes().events.length;
+      default:
+        return true;
     }
   });
 

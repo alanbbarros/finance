@@ -106,8 +106,12 @@ export class TransactionModalComponent {
     this.drawerOpen.set(true);
   }
 
-  openCategories() { this.categoriesDrawerOpen.set(true); }
-  closeCategories() { this.categoriesDrawerOpen.set(false); }
+  openCategories() {
+    this.categoriesDrawerOpen.set(true);
+  }
+  closeCategories() {
+    this.categoriesDrawerOpen.set(false);
+  }
 
   saveDrawer() {
     if (this.isDrawerSaving()) return;
@@ -133,8 +137,10 @@ export class TransactionModalComponent {
     const id = this.editingId();
 
     if (this.form.recurring) {
-      if (this.form.installmented
-          && (this.form.currentInstallment < 1 || this.form.currentInstallment > this.form.totalInstallments)) {
+      if (
+        this.form.installmented &&
+        (this.form.currentInstallment < 1 || this.form.currentInstallment > this.form.totalInstallments)
+      ) {
         const message = 'A parcela atual deve ficar entre 1 e o total de parcelas.';
         this.formError.set(message);
         this.feedback.warning('Revise o lancamento.', message);
@@ -155,7 +161,7 @@ export class TransactionModalComponent {
       const request = id ? this.store.updateRecurring(id, payload) : this.store.addRecurring(payload);
       request.subscribe({
         next: () => this.drawerOpen.set(false),
-        error: err => this.formError.set(this.feedback.errorMessage(err)),
+        error: (err) => this.formError.set(this.feedback.errorMessage(err)),
       });
       return;
     }
@@ -173,7 +179,7 @@ export class TransactionModalComponent {
     const request = id ? this.store.updateTransaction({ ...payload, id }) : this.store.addTransaction(payload);
     request.subscribe({
       next: () => this.drawerOpen.set(false),
-      error: err => this.formError.set(this.feedback.errorMessage(err)),
+      error: (err) => this.formError.set(this.feedback.errorMessage(err)),
     });
   }
 

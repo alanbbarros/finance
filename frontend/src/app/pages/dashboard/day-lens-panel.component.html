@@ -12,10 +12,22 @@
     </div>
     <div class="dd-nav">
       <span class="dd-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd></span>
-      <button type="button" class="dd-nav-btn" aria-label="Dia anterior" [disabled]="d.day <= 1" (click)="daySelect.emit(d.day - 1)">
+      <button
+        type="button"
+        class="dd-nav-btn"
+        aria-label="Dia anterior"
+        [disabled]="d.day <= 1"
+        (click)="daySelect.emit(d.day - 1)"
+      >
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
       </button>
-      <button type="button" class="dd-nav-btn" aria-label="Próximo dia" [disabled]="d.day >= lastDay()" (click)="daySelect.emit(d.day + 1)">
+      <button
+        type="button"
+        class="dd-nav-btn"
+        aria-label="Próximo dia"
+        [disabled]="d.day >= lastDay()"
+        (click)="daySelect.emit(d.day + 1)"
+      >
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
       </button>
     </div>
@@ -31,10 +43,13 @@
           <strong class="dd-balance-value num" [gfCountUp]="-g.total"></strong>
           @if (g.vsAverage !== null) {
             <span class="dd-delta num" [attr.data-sign]="g.vsAverage > 0 ? 'neg' : 'pos'">
-              {{ fmtBRL(g.vsAverage > 0 ? g.vsAverage : -g.vsAverage) }} {{ g.vsAverage > 0 ? 'acima' : 'abaixo' }} da média diária
+              {{ fmtBRL(g.vsAverage > 0 ? g.vsAverage : -g.vsAverage) }} {{ g.vsAverage > 0 ? 'acima' : 'abaixo' }} da
+              média diária
             </span>
           } @else {
-            <span class="dd-delta" data-sign="flat">{{ g.atAverage ? 'Igual à média diária' : g.total ? 'Sem média para comparar' : 'Nenhum gasto neste dia' }}</span>
+            <span class="dd-delta" data-sign="flat">{{
+              g.atAverage ? 'Igual à média diária' : g.total ? 'Sem média para comparar' : 'Nenhum gasto neste dia'
+            }}</span>
           }
         </div>
         <div class="dd-split-cells">
@@ -48,8 +63,16 @@
             <strong class="num dl-plain" [gfCountUp]="-g.prevCumulative"></strong>
             <small>
               @if (g.prevCumulative) {
-                {{ g.cumulative > g.prevCumulative ? 'Gastando mais' : g.cumulative < g.prevCumulative ? 'Gastando menos' : 'No mesmo ritmo' }}
-              } @else { Sem dados anteriores }
+                {{
+                  g.cumulative > g.prevCumulative
+                    ? 'Gastando mais'
+                    : g.cumulative < g.prevCumulative
+                      ? 'Gastando menos'
+                      : 'No mesmo ritmo'
+                }}
+              } @else {
+                Sem dados anteriores
+              }
             </small>
           </div>
         </div>
@@ -83,7 +106,10 @@
         <div class="dd-balance">
           <span class="dd-label">Compras no cartão no dia</span>
           <strong class="dd-balance-value num" [gfCountUp]="-c.total"></strong>
-          <span class="dd-delta" data-sign="flat">{{ c.purchases.length === 1 ? '1 compra' : c.purchases.length + ' compras' }} · não mexem no saldo agora</span>
+          <span class="dd-delta" data-sign="flat"
+            >{{ c.purchases.length === 1 ? '1 compra' : c.purchases.length + ' compras' }} · não mexem no saldo
+            agora</span
+          >
         </div>
         @if (c.open.length) {
           <div class="dl-open">
@@ -122,11 +148,19 @@
             <h3 class="dd-section">Compras do dia</h3>
             <ul class="dd-plain">
               @for (item of g.items; track item.id; let i = $index) {
-                <li class="dd-plain-row dl-spend-row" [class.dd-card-row]="item.via === 'cartao'" [class.is-pending]="item.pending"
-                    [style.--i]="i" [style.--c]="item.cardColor">
+                <li
+                  class="dd-plain-row dl-spend-row"
+                  [class.dd-card-row]="item.via === 'cartao'"
+                  [class.is-pending]="item.pending"
+                  [style.--i]="i"
+                  [style.--c]="item.cardColor"
+                >
                   <span class="dd-step-icon" aria-hidden="true">
                     @if (item.via === 'cartao') {
-                      <svg viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1.5" /><path d="M2 7h12" /></svg>
+                      <svg viewBox="0 0 16 16">
+                        <rect x="2" y="4" width="12" height="8" rx="1.5" />
+                        <path d="M2 7h12" />
+                      </svg>
                     } @else {
                       <svg viewBox="0 0 16 16"><path d="M3.5 5.5h9l-.9 8.5H4.4zM6 5.5V4.2a2 2 0 0 1 4 0v1.3" /></svg>
                     }
@@ -134,10 +168,16 @@
                   <span class="dd-step-text">
                     <span class="dd-step-label">{{ item.label }}</span>
                     <span class="dd-step-meta">
-                      <span class="dd-cat" [attr.data-tone]="categoryTone()(item.category)">{{ categoryLabel()(item.category) }}</span>
+                      <span class="dd-cat" [attr.data-tone]="categoryTone()(item.category)">{{
+                        categoryLabel()(item.category)
+                      }}</span>
                       <span class="dd-card-chip">{{ item.via === 'cartao' ? item.cardName : 'Conta' }}</span>
-                      @if (item.fixed) { <span>fixo</span> }
-                      @if (item.pending) { <span class="dd-status" data-tone="pending">Agendado</span> }
+                      @if (item.fixed) {
+                        <span>fixo</span>
+                      }
+                      @if (item.pending) {
+                        <span class="dd-status" data-tone="pending">Agendado</span>
+                      }
                     </span>
                   </span>
                   <span class="dd-step-amount num">{{ fmtBRL(-item.amount) }}</span>
@@ -150,15 +190,41 @@
             <ul class="dd-plain">
               @for (item of agenda().items; track item.id; let i = $index) {
                 @let st = status(item);
-                <li class="dd-plain-row dl-commit-row" [attr.data-status]="item.status" [class.dd-kind--income]="item.amount > 0"
-                    [style.--i]="i" [style.--c]="item.color">
+                <li
+                  class="dd-plain-row dl-commit-row"
+                  [attr.data-status]="item.status"
+                  [class.dd-kind--income]="item.amount > 0"
+                  [style.--i]="i"
+                  [style.--c]="item.color"
+                >
                   <span class="dd-step-icon" aria-hidden="true">
                     @switch (item.kind) {
-                      @case ('income') { <svg viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4" /></svg> }
-                      @case ('invoice') { <svg viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1.5" /><path d="M2 7h12" /></svg> }
-                      @case ('debt') { <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" /><path d="M8 5v6M6 6.5h3a1.2 1.2 0 0 1 0 2.4H7a1.2 1.2 0 0 0 0 2.4h3" /></svg> }
-                      @case ('fixed') { <svg viewBox="0 0 16 16"><path d="M3 8a5 5 0 0 1 8.5-3.5L13 6M13 3v3h-3M13 8a5 5 0 0 1-8.5 3.5L3 10M3 13v-3h3" /></svg> }
-                      @default { <svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.6" /><path d="M2.5 6.8h11" /></svg> }
+                      @case ('income') {
+                        <svg viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4" /></svg>
+                      }
+                      @case ('invoice') {
+                        <svg viewBox="0 0 16 16">
+                          <rect x="2" y="4" width="12" height="8" rx="1.5" />
+                          <path d="M2 7h12" />
+                        </svg>
+                      }
+                      @case ('debt') {
+                        <svg viewBox="0 0 16 16">
+                          <circle cx="8" cy="8" r="5.5" />
+                          <path d="M8 5v6M6 6.5h3a1.2 1.2 0 0 1 0 2.4H7a1.2 1.2 0 0 0 0 2.4h3" />
+                        </svg>
+                      }
+                      @case ('fixed') {
+                        <svg viewBox="0 0 16 16">
+                          <path d="M3 8a5 5 0 0 1 8.5-3.5L13 6M13 3v3h-3M13 8a5 5 0 0 1-8.5 3.5L3 10M3 13v-3h3" />
+                        </svg>
+                      }
+                      @default {
+                        <svg viewBox="0 0 16 16">
+                          <rect x="2.5" y="3.5" width="11" height="10" rx="1.6" />
+                          <path d="M2.5 6.8h11" />
+                        </svg>
+                      }
                     }
                   </span>
                   <span class="dd-step-text">
@@ -179,17 +245,39 @@
               <h3 class="dd-section">No ciclo dos cartões</h3>
               <ul class="dd-plain">
                 @for (ev of c.events; track ev.key; let i = $index) {
-                  <li class="dd-plain-row dl-cycle-row" [attr.data-kind]="ev.kind" [attr.data-status]="ev.tone ?? null" [style.--i]="i" [style.--c]="ev.color">
+                  <li
+                    class="dd-plain-row dl-cycle-row"
+                    [attr.data-kind]="ev.kind"
+                    [attr.data-status]="ev.tone ?? null"
+                    [style.--i]="i"
+                    [style.--c]="ev.color"
+                  >
                     <span class="dd-step-icon" aria-hidden="true">
                       @switch (ev.kind) {
-                        @case ('close') { <svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.4" /><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" /></svg> }
-                        @case ('due') { <svg viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1.5" /><path d="M2 7h12" /></svg> }
-                        @default { <svg viewBox="0 0 16 16"><path d="m8 2.5 1.7 3.5 3.8.5-2.8 2.6.7 3.8L8 11.1l-3.4 1.8.7-3.8-2.8-2.6 3.8-.5z" /></svg> }
+                        @case ('close') {
+                          <svg viewBox="0 0 16 16">
+                            <rect x="3.5" y="7" width="9" height="6.5" rx="1.4" />
+                            <path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" />
+                          </svg>
+                        }
+                        @case ('due') {
+                          <svg viewBox="0 0 16 16">
+                            <rect x="2" y="4" width="12" height="8" rx="1.5" />
+                            <path d="M2 7h12" />
+                          </svg>
+                        }
+                        @default {
+                          <svg viewBox="0 0 16 16">
+                            <path d="m8 2.5 1.7 3.5 3.8.5-2.8 2.6.7 3.8L8 11.1l-3.4 1.8.7-3.8-2.8-2.6 3.8-.5z" />
+                          </svg>
+                        }
                       }
                     </span>
                     <span class="dd-step-text">
                       <span class="dd-step-label">{{ ev.title }}</span>
-                      <span class="dd-step-meta"><span>{{ ev.detail }}</span></span>
+                      <span class="dd-step-meta"
+                        ><span>{{ ev.detail }}</span></span
+                      >
                     </span>
                     <span class="dd-step-amount num">{{ ev.amount === null ? '' : fmtBRL(ev.amount) }}</span>
                   </li>
@@ -200,17 +288,31 @@
               <h3 class="dd-section">Compras do dia</h3>
               <ul class="dd-plain">
                 @for (p of c.purchases; track p.id; let i = $index) {
-                  <li class="dd-plain-row dd-card-row" [class.is-pending]="p.pending" [style.--i]="i + c.events.length" [style.--c]="p.cardColor">
+                  <li
+                    class="dd-plain-row dd-card-row"
+                    [class.is-pending]="p.pending"
+                    [style.--i]="i + c.events.length"
+                    [style.--c]="p.cardColor"
+                  >
                     <span class="dd-step-icon" aria-hidden="true">
-                      <svg viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1.5" /><path d="M2 7h12" /></svg>
+                      <svg viewBox="0 0 16 16">
+                        <rect x="2" y="4" width="12" height="8" rx="1.5" />
+                        <path d="M2 7h12" />
+                      </svg>
                     </span>
                     <span class="dd-step-text">
                       <span class="dd-step-label">{{ p.label }}</span>
                       <span class="dd-step-meta">
-                        <span class="dd-cat" [attr.data-tone]="categoryTone()(p.category)">{{ categoryLabel()(p.category) }}</span>
+                        <span class="dd-cat" [attr.data-tone]="categoryTone()(p.category)">{{
+                          categoryLabel()(p.category)
+                        }}</span>
                         <span class="dd-card-chip">{{ p.cardName }} · fatura {{ ddmm(p.dueDate) }}</span>
-                        @if (p.projected) { <span class="dd-status" data-tone="pending">Previsto</span> }
-                        @if (p.thirdParty) { <span class="dd-status">do acerto</span> }
+                        @if (p.projected) {
+                          <span class="dd-status" data-tone="pending">Previsto</span>
+                        }
+                        @if (p.thirdParty) {
+                          <span class="dd-status">do acerto</span>
+                        }
                       </span>
                     </span>
                     <span class="dd-step-amount num">{{ fmtBRL(-p.amount) }}</span>
@@ -227,15 +329,22 @@
           </div>
           <p class="dd-empty-title">
             @switch (lens()) {
-              @case ('gastos') { Nenhum gasto neste dia }
-              @case ('compromissos') { Nenhum compromisso neste dia }
-              @case ('cartoes') { Nada nos cartões neste dia }
+              @case ('gastos') {
+                Nenhum gasto neste dia
+              }
+              @case ('compromissos') {
+                Nenhum compromisso neste dia
+              }
+              @case ('cartoes') {
+                Nada nos cartões neste dia
+              }
             }
           </p>
           <div class="dd-jumps">
             @if (previousActive(); as prev) {
               <button type="button" class="dd-jump" (click)="daySelect.emit(prev.day)">
-                <span>← {{ shortDate(prev.date) }}</span><small>{{ prev.label }}</small>
+                <span>← {{ shortDate(prev.date) }}</span
+                ><small>{{ prev.label }}</small>
               </button>
             }
             @if (nextActive(); as next) {
@@ -262,10 +371,14 @@
         @if (!empty()) {
           <div class="dd-jumps dd-jumps--inline">
             @if (previousActive(); as prev) {
-              <button type="button" class="dd-mini-jump" (click)="daySelect.emit(prev.day)">← {{ shortDate(prev.date) }}</button>
+              <button type="button" class="dd-mini-jump" (click)="daySelect.emit(prev.day)">
+                ← {{ shortDate(prev.date) }}
+              </button>
             }
             @if (nextActive(); as next) {
-              <button type="button" class="dd-mini-jump" (click)="daySelect.emit(next.day)">{{ shortDate(next.date) }} →</button>
+              <button type="button" class="dd-mini-jump" (click)="daySelect.emit(next.day)">
+                {{ shortDate(next.date) }} →
+              </button>
             }
           </div>
         }

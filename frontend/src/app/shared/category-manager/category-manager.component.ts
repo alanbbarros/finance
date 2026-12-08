@@ -14,15 +14,15 @@ interface FormState {
 }
 
 const TONE_OPTIONS: { value: ToneKey; label: string }[] = [
-  { value: 'positive',  label: 'Verde' },
-  { value: 'food',      label: 'Comida' },
+  { value: 'positive', label: 'Verde' },
+  { value: 'food', label: 'Comida' },
   { value: 'transport', label: 'Transporte' },
-  { value: 'home',      label: 'Casa' },
-  { value: 'health',    label: 'Saúde' },
-  { value: 'leisure',   label: 'Lazer' },
-  { value: 'card',      label: 'Cartão' },
-  { value: 'debt',      label: 'Dívida' },
-  { value: 'misc',      label: 'Geral' },
+  { value: 'home', label: 'Casa' },
+  { value: 'health', label: 'Saúde' },
+  { value: 'leisure', label: 'Lazer' },
+  { value: 'card', label: 'Cartão' },
+  { value: 'debt', label: 'Dívida' },
+  { value: 'misc', label: 'Geral' },
 ];
 
 @Component({
@@ -43,7 +43,7 @@ export class CategoryManagerComponent {
   readonly toneOptions = TONE_OPTIONS;
   readonly categories = computed(() => this.store.categories());
   readonly editingId = signal<string | null>(null);
-  readonly creating  = signal(false);
+  readonly creating = signal(false);
   readonly formError = signal<string | null>(null);
 
   form: FormState = this.blank();
@@ -72,7 +72,10 @@ export class CategoryManagerComponent {
   }
 
   save(): void {
-    const slug = this.form.slug.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+    const slug = this.form.slug
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '-');
     this.formError.set(null);
     if (!slug || !this.form.label.trim()) {
       const message = 'Informe nome e slug da categoria.';
@@ -90,7 +93,7 @@ export class CategoryManagerComponent {
     const request = id ? this.store.updateCategory(id, payload) : this.store.addCategory(payload);
     request.subscribe({
       next: () => this.cancelEdit(),
-      error: err => this.formError.set(this.feedback.errorMessage(err)),
+      error: (err) => this.formError.set(this.feedback.errorMessage(err)),
     });
   }
 
@@ -113,9 +116,13 @@ export class CategoryManagerComponent {
 
   suggestSlug(): void {
     if (!this.form.slug && this.form.label) {
-      this.form.slug = this.form.label.trim().toLowerCase()
-        .normalize('NFD').replace(/[̀-ͯ]/g, '')
-        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      this.form.slug = this.form.label
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
     }
   }
 
