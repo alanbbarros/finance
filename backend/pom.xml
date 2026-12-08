@@ -13,7 +13,7 @@
 
     <groupId>com.finance</groupId>
     <artifactId>finance-api</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
     <name>finance-api</name>
     <description>Personal finance monitoring API</description>
 
@@ -76,6 +76,7 @@
     </dependencies>
 
     <build>
+        <finalName>finance-api</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
