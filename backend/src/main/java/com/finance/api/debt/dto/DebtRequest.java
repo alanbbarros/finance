@@ -1,13 +1,12 @@
 package com.finance.api.debt.dto;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.UUID;
-
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
 
 public record DebtRequest(
         @NotBlank String label,
@@ -22,6 +21,4 @@ public record DebtRequest(
         boolean priority,
         boolean payrollDeducted,
         boolean settlement,
-        UUID cardId
-) {
-}
+        UUID cardId) {}

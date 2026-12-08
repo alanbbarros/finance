@@ -4,14 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.finance.api.transaction.Transaction;
+import com.finance.api.transaction.TransactionRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
-
-import com.finance.api.transaction.Transaction;
-import com.finance.api.transaction.TransactionRepository;
 
 class CardBillingServiceTest {
 
@@ -58,11 +56,8 @@ class CardBillingServiceTest {
         card.getInstallments().add(installment("45.00", 0));
         BillingCycle cycle = service.currentCycle(card, LocalDate.of(2026, 6, 10));
         when(transactionRepository.findByCardAndDateBetweenOrderByDateAscIdAsc(
-                card, cycle.startDate(), cycle.closeDate()))
-                .thenReturn(List.of(
-                        transaction("-80.25"),
-                        transaction("25.00"),
-                        transaction("-19.75")));
+                        card, cycle.startDate(), cycle.closeDate()))
+                .thenReturn(List.of(transaction("-80.25"), transaction("25.00"), transaction("-19.75")));
 
         BigDecimal bill = service.computeBill(card, cycle);
 
@@ -81,7 +76,8 @@ class CardBillingServiceTest {
 
         card.setLastPaidCloseDate(LocalDate.of(2026, 6, 20));
         assertThat(service.isPaid(card, cycle)).isTrue();
-        assertThat(service.isPaid(card, service.currentCycle(card, LocalDate.of(2026, 5, 20)))).isFalse();
+        assertThat(service.isPaid(card, service.currentCycle(card, LocalDate.of(2026, 5, 20))))
+                .isFalse();
     }
 
     private static Card card(int closeDay, int invoiceDue) {

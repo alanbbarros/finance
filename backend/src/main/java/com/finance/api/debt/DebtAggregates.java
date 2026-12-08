@@ -2,8 +2,7 @@ package com.finance.api.debt;
 
 public final class DebtAggregates {
 
-    private DebtAggregates() {
-    }
+    private DebtAggregates() {}
 
     /** Recalcula paidInstallments e nextDueDate a partir do estado das parcelas. */
     public static void refresh(Debt debt) {

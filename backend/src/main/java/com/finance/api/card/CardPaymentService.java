@@ -1,15 +1,13 @@
 package com.finance.api.card;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.UUID;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.finance.api.common.NotFoundException;
 import com.finance.api.transaction.Transaction;
 import com.finance.api.transaction.TransactionRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Pagar fatura e um evento de caixa: as compras no cartao nao saem da conta
@@ -40,18 +38,22 @@ public class CardPaymentService {
 
     @Transactional
     public Card payInvoice(UUID cardId, LocalDate today, LocalDate closeDate) {
-        Card card = cardRepository.findForUpdate(cardId)
+        Card card = cardRepository
+                .findForUpdate(cardId)
                 .orElseThrow(() -> new NotFoundException("Card not found: " + cardId));
-        BillingCycle closed = closeDate == null ? billingService.lastClosedCycle(card, today)
+        BillingCycle closed = closeDate == null
+                ? billingService.lastClosedCycle(card, today)
                 : billingService.currentCycle(card, closeDate);
-        if (closed.closeDate().isAfter(today) || (closeDate != null && !closed.closeDate().equals(closeDate))) {
+        if (closed.closeDate().isAfter(today)
+                || (closeDate != null && !closed.closeDate().equals(closeDate))) {
             throw new IllegalArgumentException("Selecione uma fatura fechada.");
         }
         if (billingService.isPaid(card, closed)) {
             return card;
         }
         if (billingService.isLegacyUnverified(card, closed.closeDate())) {
-            throw new IllegalArgumentException("Fatura histórica sem confirmação. Confira o extrato antes de registrar uma baixa.");
+            throw new IllegalArgumentException(
+                    "Fatura histórica sem confirmação. Confira o extrato antes de registrar uma baixa.");
         }
 
         BigDecimal bill = billingService.computeBill(card, closed);

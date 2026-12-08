@@ -8,15 +8,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.finance.api.transaction.Transaction;
+import com.finance.api.transaction.TransactionRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
-
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-
-import com.finance.api.transaction.Transaction;
-import com.finance.api.transaction.TransactionRepository;
 
 class RecurringMaterializationServiceTest {
 
@@ -40,14 +38,13 @@ class RecurringMaterializationServiceTest {
         assertThat(captor.getAllValues())
                 .extracting(Transaction::getDate)
                 .containsExactly(LocalDate.of(2026, 2, 10), LocalDate.of(2026, 3, 10));
-        assertThat(captor.getAllValues())
-                .allSatisfy(transaction -> {
-                    assertThat(transaction.getAmount()).isEqualByComparingTo("-120.50");
-                    assertThat(transaction.getCategory()).isEqualTo("Moradia");
-                    assertThat(transaction.getLabel()).isEqualTo("Condominio");
-                    assertThat(transaction.getStatus()).isEqualTo("scheduled");
-                    assertThat(transaction.getRecurring()).isSameAs(rule);
-                });
+        assertThat(captor.getAllValues()).allSatisfy(transaction -> {
+            assertThat(transaction.getAmount()).isEqualByComparingTo("-120.50");
+            assertThat(transaction.getCategory()).isEqualTo("Moradia");
+            assertThat(transaction.getLabel()).isEqualTo("Condominio");
+            assertThat(transaction.getStatus()).isEqualTo("scheduled");
+            assertThat(transaction.getRecurring()).isSameAs(rule);
+        });
     }
 
     @Test

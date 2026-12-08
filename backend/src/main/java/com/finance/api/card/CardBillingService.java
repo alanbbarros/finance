@@ -1,17 +1,15 @@
 package com.finance.api.card;
 
+import com.finance.api.card.dto.CardInvoiceSummaryDto;
+import com.finance.api.transaction.Transaction;
+import com.finance.api.transaction.TransactionRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.TreeMap;
-
 import org.springframework.stereotype.Service;
-
-import com.finance.api.transaction.Transaction;
-import com.finance.api.transaction.TransactionRepository;
-import com.finance.api.card.dto.CardInvoiceSummaryDto;
 
 @Service
 public class CardBillingService {
@@ -39,7 +37,8 @@ public class CardBillingService {
     }
 
     public BillingCycle nextCycle(Card card, LocalDate ref) {
-        return cycleForCloseDate(card, dateInMonth(currentCycle(card, ref).closeDate().plusMonths(1), card.getCloseDay()));
+        return cycleForCloseDate(
+                card, dateInMonth(currentCycle(card, ref).closeDate().plusMonths(1), card.getCloseDay()));
     }
 
     public BillingCycle openCycle(Card card, LocalDate today) {
@@ -61,17 +60,19 @@ public class CardBillingService {
     }
 
     public List<CardInstallment> installmentsInCycle(Card card, BillingCycle cycle) {
-        return card.getInstallments().stream().filter(installment -> {
-            long offset = ChronoUnit.MONTHS.between(YearMonth.from(installment.getFirstCloseDate()),
-                    YearMonth.from(cycle.closeDate()));
-            return offset >= 0 && offset < installment.getInstallmentCount();
-        }).toList();
+        return card.getInstallments().stream()
+                .filter(installment -> {
+                    long offset = ChronoUnit.MONTHS.between(
+                            YearMonth.from(installment.getFirstCloseDate()), YearMonth.from(cycle.closeDate()));
+                    return offset >= 0 && offset < installment.getInstallmentCount();
+                })
+                .toList();
     }
 
     public List<CardInvoiceSummaryDto> unpaidInvoices(Card card, BillingCycle lastClosed) {
         var totals = new TreeMap<LocalDate, BigDecimal>();
-        for (Transaction transaction : transactionRepository
-                .findByCardAndDateLessThanEqualOrderByDateAscIdAsc(card, lastClosed.closeDate())) {
+        for (Transaction transaction :
+                transactionRepository.findByCardAndDateLessThanEqualOrderByDateAscIdAsc(card, lastClosed.closeDate())) {
             if (transaction.getAmount().signum() < 0) {
                 LocalDate close = currentCycle(card, transaction.getDate()).closeDate();
                 totals.merge(close, transaction.getAmount().negate(), BigDecimal::add);
@@ -80,7 +81,10 @@ public class CardBillingService {
         for (CardInstallment installment : card.getInstallments()) {
             YearMonth first = YearMonth.from(installment.getFirstCloseDate());
             YearMonth through = YearMonth.from(lastClosed.closeDate());
-            for (int n = 0; n < installment.getInstallmentCount() && !first.plusMonths(n).isAfter(through); n++) {
+            for (int n = 0;
+                    n < installment.getInstallmentCount()
+                            && !first.plusMonths(n).isAfter(through);
+                    n++) {
                 LocalDate close = dateInMonth(first.plusMonths(n).atDay(1), card.getCloseDay());
                 totals.merge(close, installment.getMonthly(), BigDecimal::add);
             }
@@ -111,8 +115,10 @@ public class CardBillingService {
     }
 
     public boolean canChangeCycle(Card card) {
-        return card.getLastPaidCloseDate() == null && card.getPaidInvoices().isEmpty()
-                && card.getInstallments().isEmpty() && !transactionRepository.existsByCard(card);
+        return card.getLastPaidCloseDate() == null
+                && card.getPaidInvoices().isEmpty()
+                && card.getInstallments().isEmpty()
+                && !transactionRepository.existsByCard(card);
     }
 
     private BillingCycle cycleForCloseDate(Card card, LocalDate close) {

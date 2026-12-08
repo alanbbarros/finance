@@ -1,9 +1,15 @@
 package com.finance.api.recurring;
 
+import com.finance.api.card.Card;
+import com.finance.api.card.CardRepository;
+import com.finance.api.common.NotFoundException;
+import com.finance.api.recurring.dto.RecurringTransactionDto;
+import com.finance.api.recurring.dto.RecurringTransactionRequest;
+import com.finance.api.transaction.TransactionRepository;
+import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,15 +21,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.finance.api.card.Card;
-import com.finance.api.card.CardRepository;
-import com.finance.api.common.NotFoundException;
-import com.finance.api.recurring.dto.RecurringTransactionDto;
-import com.finance.api.recurring.dto.RecurringTransactionRequest;
-import com.finance.api.transaction.TransactionRepository;
-
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/recurring-transactions")
@@ -88,7 +85,8 @@ public class RecurringTransactionController {
     }
 
     private RecurringTransaction find(UUID id) {
-        return repository.findById(id)
+        return repository
+                .findById(id)
                 .orElseThrow(() -> new NotFoundException("Recurring transaction not found: " + id));
     }
 
@@ -106,7 +104,8 @@ public class RecurringTransactionController {
         if (body.cardId() == null) {
             recurring.setCard(null);
         } else {
-            Card card = cardRepository.findById(body.cardId())
+            Card card = cardRepository
+                    .findById(body.cardId())
                     .orElseThrow(() -> new NotFoundException("Card not found: " + body.cardId()));
             recurring.setCard(card);
         }

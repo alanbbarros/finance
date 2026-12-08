@@ -44,9 +44,6 @@ public class SalaryProfileController {
                 VALUES (1, CAST(:data AS jsonb), now())
                 ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
                 RETURNING data::text
-                """)
-                .param("data", json)
-                .query(String.class)
-                .single();
+                """).param("data", json).query(String.class).single();
     }
 }

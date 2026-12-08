@@ -1,13 +1,12 @@
 package com.finance.api.settlement.dto;
 
+import com.finance.api.debt.DebtInstallment;
+import com.finance.api.settlement.Settlement;
+import com.finance.api.transaction.Transaction;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-
-import com.finance.api.debt.DebtInstallment;
-import com.finance.api.settlement.Settlement;
-import com.finance.api.transaction.Transaction;
 
 public record SettlementMonthDto(
         String monthKey,
@@ -17,8 +16,7 @@ public record SettlementMonthDto(
         BigDecimal totalCredits,
         BigDecimal total,
         UUID transactionId,
-        List<SettlementItemDto> items
-) {
+        List<SettlementItemDto> items) {
     public static SettlementMonthDto preview(String monthKey, List<DebtInstallment> debits, List<Transaction> credits) {
         List<SettlementItemDto> items = new java.util.ArrayList<>();
         debits.forEach(d -> items.add(SettlementItemDto.fromDebit(d)));
@@ -34,9 +32,10 @@ public record SettlementMonthDto(
                 settlement.getMonthKey(),
                 "confirmed",
                 settlement.getSettledOn(),
-                settlement.getTransaction() != null ? settlement.getTransaction().getId() : null,
-                items
-        );
+                settlement.getTransaction() != null
+                        ? settlement.getTransaction().getId()
+                        : null,
+                items);
     }
 
     private static SettlementMonthDto build(

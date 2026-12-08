@@ -8,6 +8,4 @@ public record CategoryRequest(
         @NotBlank String label,
         @NotBlank @Pattern(regexp = "income|expense") String kind,
         @NotBlank String tone,
-        Integer sortOrder
-) {
-}
+        Integer sortOrder) {}

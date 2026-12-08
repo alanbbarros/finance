@@ -1,10 +1,9 @@
 package com.finance.api.debt.dto;
 
+import com.finance.api.debt.DebtInstallment;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
-
-import com.finance.api.debt.DebtInstallment;
 
 public record DebtInstallmentDto(
         UUID id,
@@ -14,8 +13,7 @@ public record DebtInstallmentDto(
         BigDecimal paidAmount,
         String status,
         LocalDate paidAt,
-        UUID transactionId
-) {
+        UUID transactionId) {
     public static DebtInstallmentDto from(DebtInstallment installment) {
         return new DebtInstallmentDto(
                 installment.getId(),
@@ -25,7 +23,8 @@ public record DebtInstallmentDto(
                 installment.getPaidAmount(),
                 installment.getStatus(),
                 installment.getPaidAt(),
-                installment.getTransaction() != null ? installment.getTransaction().getId() : null
-        );
+                installment.getTransaction() != null
+                        ? installment.getTransaction().getId()
+                        : null);
     }
 }

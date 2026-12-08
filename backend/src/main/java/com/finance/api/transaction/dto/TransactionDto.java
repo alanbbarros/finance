@@ -1,12 +1,11 @@
 package com.finance.api.transaction.dto;
 
+import com.finance.api.card.Card;
+import com.finance.api.transaction.Transaction;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
-
-import com.finance.api.card.Card;
-import com.finance.api.transaction.Transaction;
 
 public record TransactionDto(
         UUID id,
@@ -22,8 +21,7 @@ public record TransactionDto(
         UUID cardId,
         String cardName,
         String cardColor,
-        UUID recurringId
-) {
+        UUID recurringId) {
     public static TransactionDto from(Transaction tx) {
         return from(tx, Set.of());
     }
@@ -49,7 +47,6 @@ public record TransactionDto(
                 card != null ? card.getId() : null,
                 card != null ? card.getName() : null,
                 card != null ? card.getColor() : null,
-                tx.getRecurring() != null ? tx.getRecurring().getId() : null
-        );
+                tx.getRecurring() != null ? tx.getRecurring().getId() : null);
     }
 }

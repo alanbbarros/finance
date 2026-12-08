@@ -8,21 +8,19 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-
 import com.finance.api.card.CardRepository;
 import com.finance.api.debt.dto.DebtAdvanceRequest;
 import com.finance.api.debt.dto.DebtDto;
 import com.finance.api.debt.dto.DebtRequest;
 import com.finance.api.transaction.Transaction;
 import com.finance.api.transaction.TransactionRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class DebtControllerTest {
 
@@ -30,8 +28,8 @@ class DebtControllerTest {
     private final DebtInstallmentRepository installmentRepository = mock(DebtInstallmentRepository.class);
     private final CardRepository cardRepository = mock(CardRepository.class);
     private final TransactionRepository transactionRepository = mock(TransactionRepository.class);
-    private final DebtController controller = new DebtController(
-            debtRepository, installmentRepository, cardRepository, transactionRepository);
+    private final DebtController controller =
+            new DebtController(debtRepository, installmentRepository, cardRepository, transactionRepository);
 
     private Debt debt(UUID id, int pendingInstallments) {
         Debt debt = new Debt();
@@ -104,8 +102,7 @@ class DebtControllerTest {
         debt.setSettlement(true);
         stubFindAndSave(debt);
 
-        assertThatThrownBy(() -> controller.payNext(debt.getId()))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> controller.payNext(debt.getId())).isInstanceOf(IllegalArgumentException.class);
         verify(transactionRepository, never()).save(any(Transaction.class));
         assertThat(debt.getInstallments().get(0).getStatus()).isEqualTo("pending");
     }
@@ -121,8 +118,9 @@ class DebtControllerTest {
 
         LocalDate date = LocalDate.of(2026, 6, 12);
         // Duas parcelas de 700 quitadas por 1300 (desconto de antecipacao).
-        DebtDto dto = controller.advance(debt.getId(), new DebtAdvanceRequest(
-                List.of(second.getId(), third.getId()), new BigDecimal("1300.00"), date));
+        DebtDto dto = controller.advance(
+                debt.getId(),
+                new DebtAdvanceRequest(List.of(second.getId(), third.getId()), new BigDecimal("1300.00"), date));
 
         ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
         verify(transactionRepository).save(captor.capture());
@@ -154,13 +152,17 @@ class DebtControllerTest {
         DebtInstallment first = debt.getInstallments().get(0);
         when(installmentRepository.findById(first.getId())).thenReturn(Optional.of(first));
 
-        assertThatThrownBy(() -> controller.advance(debt.getId(), new DebtAdvanceRequest(
-                List.of(first.getId()), new BigDecimal("-10.00"), LocalDate.of(2026, 6, 12))))
+        assertThatThrownBy(() -> controller.advance(
+                        debt.getId(),
+                        new DebtAdvanceRequest(
+                                List.of(first.getId()), new BigDecimal("-10.00"), LocalDate.of(2026, 6, 12))))
                 .isInstanceOf(IllegalArgumentException.class);
 
         first.setStatus("paid");
-        assertThatThrownBy(() -> controller.advance(debt.getId(), new DebtAdvanceRequest(
-                List.of(first.getId()), new BigDecimal("700.00"), LocalDate.of(2026, 6, 12))))
+        assertThatThrownBy(() -> controller.advance(
+                        debt.getId(),
+                        new DebtAdvanceRequest(
+                                List.of(first.getId()), new BigDecimal("700.00"), LocalDate.of(2026, 6, 12))))
                 .isInstanceOf(IllegalArgumentException.class);
 
         verify(transactionRepository, never()).save(any(Transaction.class));
@@ -173,8 +175,10 @@ class DebtControllerTest {
         DebtInstallment first = debt.getInstallments().get(0);
         when(installmentRepository.findById(first.getId())).thenReturn(Optional.of(first));
 
-        assertThatThrownBy(() -> controller.advance(debt.getId(), new DebtAdvanceRequest(
-                List.of(first.getId()), new BigDecimal("650.00"), LocalDate.of(2026, 6, 12))))
+        assertThatThrownBy(() -> controller.advance(
+                        debt.getId(),
+                        new DebtAdvanceRequest(
+                                List.of(first.getId()), new BigDecimal("650.00"), LocalDate.of(2026, 6, 12))))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("last pending");
 
@@ -187,10 +191,19 @@ class DebtControllerTest {
 
         // Divida ja em andamento: 2 de 4 parcelas pagas, proxima vence 10/07.
         DebtDto dto = controller.create(new DebtRequest(
-                "Emprestimo", "Banco", new BigDecimal("2400.00"), new BigDecimal("2800.00"),
-                4, 2, new BigDecimal("700.00"),
-                LocalDate.of(2026, 7, 10), "emprestimo",
-                false, false, false, null));
+                "Emprestimo",
+                "Banco",
+                new BigDecimal("2400.00"),
+                new BigDecimal("2800.00"),
+                4,
+                2,
+                new BigDecimal("700.00"),
+                LocalDate.of(2026, 7, 10),
+                "emprestimo",
+                false,
+                false,
+                false,
+                null));
 
         assertThat(dto.installments()).hasSize(4);
         assertThat(dto.installments().get(0).status()).isEqualTo("paid");
@@ -211,10 +224,19 @@ class DebtControllerTest {
     @Test
     void createRejectsDebtThatIsBothPayrollAndSettlement() {
         assertThatThrownBy(() -> controller.create(new DebtRequest(
-                "Emprestimo", "Banco", new BigDecimal("2400.00"), new BigDecimal("2800.00"),
-                4, 0, new BigDecimal("700.00"),
-                LocalDate.of(2026, 7, 10), "emprestimo",
-                false, true, true, null)))
+                        "Emprestimo",
+                        "Banco",
+                        new BigDecimal("2400.00"),
+                        new BigDecimal("2800.00"),
+                        4,
+                        0,
+                        new BigDecimal("700.00"),
+                        LocalDate.of(2026, 7, 10),
+                        "emprestimo",
+                        false,
+                        true,
+                        true,
+                        null)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -222,14 +244,27 @@ class DebtControllerTest {
     void legacyRequestsCanOmitOriginalAmountWithoutOverwritingItOnUpdate() {
         when(debtRepository.save(any(Debt.class))).thenAnswer(inv -> inv.getArgument(0));
         LocalDate dueDate = LocalDate.of(2026, 6, 20);
-        DebtRequest legacyRequest = new DebtRequest("Emprestimo", "Banco", null, new BigDecimal("1400.00"),
-                2, 0, new BigDecimal("700.00"), dueDate, "emprestimo", false, false, false, null);
+        DebtRequest legacyRequest = new DebtRequest(
+                "Emprestimo",
+                "Banco",
+                null,
+                new BigDecimal("1400.00"),
+                2,
+                0,
+                new BigDecimal("700.00"),
+                dueDate,
+                "emprestimo",
+                false,
+                false,
+                false,
+                null);
 
         assertThat(controller.create(legacyRequest).originalAmount()).isEqualByComparingTo("1400.00");
 
         Debt existing = debt(UUID.randomUUID(), 2);
         existing.setNextDueDate(dueDate);
         stubFindAndSave(existing);
-        assertThat(controller.update(existing.getId(), legacyRequest).originalAmount()).isEqualByComparingTo("1800.00");
+        assertThat(controller.update(existing.getId(), legacyRequest).originalAmount())
+                .isEqualByComparingTo("1800.00");
     }
 }

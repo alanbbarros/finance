@@ -1,8 +1,7 @@
 package com.finance.api.card.dto;
 
-import java.math.BigDecimal;
-
 import com.finance.api.card.CardInstallment;
+import java.math.BigDecimal;
 
 public record CardInstallmentDto(String label, int remaining, BigDecimal monthly) {
 

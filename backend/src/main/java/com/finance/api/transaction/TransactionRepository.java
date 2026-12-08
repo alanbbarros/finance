@@ -1,16 +1,14 @@
 package com.finance.api.transaction;
 
+import com.finance.api.card.Card;
+import com.finance.api.recurring.RecurringTransaction;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-
-import com.finance.api.card.Card;
-import com.finance.api.recurring.RecurringTransaction;
 
 public interface TransactionRepository extends JpaRepository<Transaction, UUID> {
 
@@ -23,7 +21,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     Optional<Transaction> findWithRelationsById(UUID id);
 
     boolean existsByRecurringAndDate(RecurringTransaction recurring, LocalDate date);
+
     boolean existsByCard(Card card);
+
     List<Transaction> findByCardAndDateLessThanEqualOrderByDateAscIdAsc(Card card, LocalDate date);
 
     void deleteByRecurring_IdAndStatusAndDateGreaterThanEqual(UUID recurringId, String status, LocalDate date);
