@@ -1,0 +1,274 @@
+@let d = day();
+@let f = flow();
+@let br = bridge();
+<section class="dd" aria-labelledby="dd-title" aria-live="polite">
+  <header class="dd-head">
+    <div class="dd-when">
+      <p class="dd-eyebrow">
+        <span class="dd-phase" [attr.data-tone]="phase().tone">{{ phase().label }}</span>
+        <span class="dd-weekday">{{ weekday() }}</span>
+      </p>
+      @for (key of [d.date]; track key) {
+        <h2 id="dd-title" class="dd-title" [attr.data-dir]="direction()">{{ title() }}</h2>
+      }
+    </div>
+    <div class="dd-nav">
+      <span class="dd-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd></span>
+      <button type="button" class="dd-nav-btn" aria-label="Dia anterior" [disabled]="d.day <= 1"
+              (click)="daySelect.emit(d.day - 1)">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+      </button>
+      <button type="button" class="dd-nav-btn" aria-label="Próximo dia" [disabled]="d.day >= lastDay()"
+              (click)="daySelect.emit(d.day + 1)">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Balance summary (persistent so the numbers can glide between days) -->
+  <div class="dd-summary">
+    <div class="dd-balance">
+      <span class="dd-label">{{ d.isPlanned ? 'Saldo previsto no fim do dia' : 'Saldo no fim do dia' }}</span>
+      <strong class="dd-balance-value num" [class.dd-neg]="f.end !== null && f.end < 0" [gfCountUp]="f.end"></strong>
+      @if (delta(); as change) {
+        <span class="dd-delta num" [attr.data-sign]="change > 0 ? 'pos' : 'neg'">
+          <svg viewBox="0 0 10 10" aria-hidden="true"><path [attr.d]="change > 0 ? 'M5 2 9 8H1Z' : 'M5 8 1 2h8Z'" /></svg>
+          {{ fmtBRL(change, { sign: true }) }} no dia
+        </span>
+      } @else if (f.end !== null) {
+        <span class="dd-delta num" data-sign="flat">Sem variação no dia</span>
+      } @else {
+        <span class="dd-delta" data-sign="flat">Antes do saldo-base de {{ referenceLabel() }}</span>
+      }
+    </div>
+
+    <div class="dd-split">
+      <div class="dd-split-bar" [class.dd-split-bar--empty]="!d.events.length" aria-hidden="true">
+        <span class="dd-split-in" [style.flex-grow]="split().income"></span>
+        <span class="dd-split-out" [style.flex-grow]="split().expense"></span>
+      </div>
+      <div class="dd-split-cells">
+        <div class="dd-split-cell dd-kind--income">
+          <span class="dd-label"><i></i>Entradas</span>
+          <strong class="num" [gfCountUp]="f.income" [gfCountUpSign]="true"></strong>
+          <small>
+            {{ split().incomeCount === 1 ? '1 movimento' : split().incomeCount + ' movimentos' }}
+            @if (f.pendingIncome) { · {{ fmtBRL(f.pendingIncome) }} a receber }
+          </small>
+        </div>
+        <div class="dd-split-cell dd-kind--expense">
+          <span class="dd-label"><i></i>Saídas</span>
+          <strong class="num" [gfCountUp]="f.expense" [gfCountUpSign]="true"></strong>
+          <small>
+            {{ split().expenseCount === 1 ? '1 movimento' : split().expenseCount + ' movimentos' }}
+            @if (f.pendingExpense) { · {{ fmtBRL(-f.pendingExpense) }} a pagar }
+          </small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @for (key of [d.date]; track key) {
+    <div class="dd-body" [attr.data-dir]="direction()">
+      @if (br) {
+        @if (br.steps.length) {
+          <h3 class="dd-section">Como o saldo mudou</h3>
+          <ol class="dd-bridge">
+            <li class="dd-anchor">
+              <span class="dd-anchor-dot" aria-hidden="true"></span>
+              <span class="dd-anchor-label">
+                Início do dia
+                @if (d.isReference) { <small>saldo-base informado</small> }
+              </span>
+              <span class="dd-anchor-value num" [class.dd-neg]="f.start! < 0">{{ fmtBRL(f.start!) }}</span>
+              <span class="dd-track" aria-hidden="true"><i class="dd-track-mark" [style.left.%]="br.start"></i></span>
+            </li>
+
+            @for (step of br.steps; track step.id; let i = $index) {
+              @let open = expanded() === step.id;
+              <li class="dd-step" [class]="'dd-step dd-kind--' + step.kind" [class.is-open]="open"
+                  [class.is-pending]="step.pending" [style.--i]="i">
+                <button type="button" class="dd-step-main" [attr.aria-expanded]="open" (click)="toggle(step.id)">
+                  <span class="dd-step-icon" aria-hidden="true">
+                    @if (step.kind === 'income') {
+                      <svg viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4" /></svg>
+                    } @else if (step.kind === 'invoice') {
+                      <svg viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1.5" /><path d="M2 7h12" /></svg>
+                    } @else if (step.kind === 'adjustment') {
+                      <svg viewBox="0 0 16 16"><path d="M3 8h10M8 3v10" /></svg>
+                    } @else {
+                      <svg viewBox="0 0 16 16"><path d="M8 3v10M4 9l4 4 4-4" /></svg>
+                    }
+                  </span>
+                  <span class="dd-step-text">
+                    <span class="dd-step-label">{{ step.label }}</span>
+                    <span class="dd-step-meta">
+                      @if (step.event; as event) {
+                        <span class="dd-cat" [attr.data-tone]="categoryTone()(event.category)">{{ categoryLabel()(event.category) }}</span>
+                        @let st = status(event);
+                        <span class="dd-status" [attr.data-tone]="st.tone">{{ st.label }}</span>
+                      } @else {
+                        <span class="dd-status">Ajuste manual</span>
+                      }
+                    </span>
+                  </span>
+                  <span class="dd-step-amount num">{{ fmtBRL(step.amount, { sign: true }) }}</span>
+                  <span class="dd-track" aria-hidden="true">
+                    <i class="dd-track-ghost" [style.left.%]="step.marker"></i>
+                    <i class="dd-track-seg" [class.dd-track-seg--down]="step.amount < 0"
+                       [style.left.%]="step.left" [style.width.%]="step.width"></i>
+                  </span>
+                  <span class="dd-chevron" aria-hidden="true">
+                    <svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" /></svg>
+                  </span>
+                </button>
+                <div class="dd-more">
+                  <div class="dd-more-inner">
+                    <dl>
+                      <div><dt>Tipo</dt><dd>{{ kindLabel(step.kind) }}</dd></div>
+                      @if (step.event; as event) {
+                        <div><dt>Origem</dt><dd>{{ origin(event) }}</dd></div>
+                        <div><dt>Situação</dt><dd>{{ status(event).label }}</dd></div>
+                      }
+                      <div class="dd-more-wide">
+                        <dt>Efeito no saldo</dt>
+                        <dd class="num">{{ fmtBRL(step.before!) }} <span class="dd-arrow">→</span> <strong>{{ fmtBRL(step.after!) }}</strong></dd>
+                      </div>
+                    </dl>
+                    @if (step.event) {
+                      <a class="dd-more-link" [routerLink]="link(step.event)">
+                        {{ link(step.event) === '/cartoes' ? 'Ver em Cartões' : 'Ver em Lançamentos' }} →
+                      </a>
+                    }
+                  </div>
+                </div>
+              </li>
+            }
+
+            <li class="dd-anchor dd-anchor--end">
+              <span class="dd-anchor-dot" aria-hidden="true"></span>
+              <span class="dd-anchor-label">
+                Fim do dia
+              </span>
+              <span class="dd-anchor-value num" [class.dd-neg]="f.end! < 0">{{ fmtBRL(f.end!) }}</span>
+              <span class="dd-track" aria-hidden="true"><i class="dd-track-mark dd-track-mark--end" [style.left.%]="br.end"></i></span>
+            </li>
+          </ol>
+        }
+      } @else if (looseEvents().length) {
+        <h3 class="dd-section">Movimentações do dia</h3>
+        <p class="dd-note">O saldo só é calculado a partir do saldo-base de {{ referenceLabel() }}; aqui aparecem apenas os valores movimentados.</p>
+        <ul class="dd-plain">
+          @for (item of looseEvents(); track item.event.id; let i = $index) {
+            <li class="dd-plain-row" [class]="'dd-plain-row dd-kind--' + kindOf(item.event)" [style.--i]="i">
+              <span class="dd-step-icon" aria-hidden="true">
+                @if (item.event.amount > 0) {
+                  <svg viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4" /></svg>
+                } @else {
+                  <svg viewBox="0 0 16 16"><path d="M8 3v10M4 9l4 4 4-4" /></svg>
+                }
+              </span>
+              <span class="dd-step-text">
+                <span class="dd-step-label">{{ item.event.label }}</span>
+                <span class="dd-step-meta">
+                  <span class="dd-cat" [attr.data-tone]="categoryTone()(item.event.category)">{{ categoryLabel()(item.event.category) }}</span>
+                  <span class="dd-status" [attr.data-tone]="status(item.event).tone">{{ status(item.event).label }}</span>
+                </span>
+              </span>
+              <span class="dd-step-amount num">{{ fmtBRL(item.event.amount, { sign: true }) }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (overdueEvents().length) {
+        <h3 class="dd-section dd-section--warn">Em atraso · fora do saldo</h3>
+        <ul class="dd-plain">
+          @for (item of overdueEvents(); track item.event.id; let i = $index) {
+            <li class="dd-plain-row dd-plain-row--late" [style.--i]="i">
+              <span class="dd-step-icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3.2l2 1.3" /></svg>
+              </span>
+              <span class="dd-step-text">
+                <span class="dd-step-label">{{ item.event.label }}</span>
+                <span class="dd-step-meta"><span>Não entrou no saldo — confirme ou reagende em Lançamentos</span></span>
+              </span>
+              <span class="dd-step-amount num">{{ fmtBRL(item.event.amount, { sign: true }) }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (purchases().length) {
+        <h3 class="dd-section dd-section--split">
+          <span>No cartão neste dia</span>
+          <span class="num">{{ fmtBRL(-purchaseTotal()) }}</span>
+        </h3>
+        <p class="dd-note">Não mexem no saldo agora: saem da conta no vencimento de cada fatura.</p>
+        <ul class="dd-plain">
+          @for (p of purchases(); track p.id; let i = $index) {
+            <li class="dd-plain-row dd-card-row" [class.is-pending]="p.pending" [style.--i]="i" [style.--c]="p.cardColor">
+              <span class="dd-step-icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1.5" /><path d="M2 7h12" /></svg>
+              </span>
+              <span class="dd-step-text">
+                <span class="dd-step-label">{{ p.label }}</span>
+                <span class="dd-step-meta">
+                  <span class="dd-cat" [attr.data-tone]="categoryTone()(p.category)">{{ categoryLabel()(p.category) }}</span>
+                  <span class="dd-card-chip">{{ p.cardName }} · fatura {{ ddmm(p.dueDate) }}</span>
+                  @if (p.thirdParty) { <span class="dd-status">do acerto</span> }
+                </span>
+              </span>
+              <span class="dd-step-amount num">{{ fmtBRL(-p.amount) }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (!d.events.length && !d.adjustment && !purchases().length) {
+        <div class="dd-empty">
+          <div class="dd-empty-art" aria-hidden="true">
+            <svg viewBox="0 0 64 32"><path d="M2 22h14l6-6 8 8 6-4h26" /></svg>
+          </div>
+          <p class="dd-empty-title">Nenhuma movimentação</p>
+          <p class="dd-empty-text">
+            @if (f.end !== null) {
+              O saldo se manteve em <strong class="num">{{ fmtBRL(f.end) }}</strong>.
+            } @else {
+              Nada entrou ou saiu neste dia.
+            }
+          </p>
+          <div class="dd-jumps">
+            @if (previousActive(); as prev) {
+              <button type="button" class="dd-jump" (click)="daySelect.emit(prev.day)">
+                <span>← {{ shortDate(prev.date) }}</span><small>{{ prev.label }}</small>
+              </button>
+            }
+            @if (nextActive(); as next) {
+              <button type="button" class="dd-jump dd-jump--next" (click)="daySelect.emit(next.day)">
+                <span>{{ shortDate(next.date) }} →</span><small>{{ next.label }}</small>
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <footer class="dd-foot">
+        <button type="button" class="dd-add" (click)="newTransaction.emit()">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+          Novo lançamento
+        </button>
+        @if (d.events.length || purchases().length) {
+          <div class="dd-jumps dd-jumps--inline">
+            @if (previousActive(); as prev) {
+              <button type="button" class="dd-mini-jump" (click)="daySelect.emit(prev.day)">← {{ shortDate(prev.date) }}</button>
+            }
+            @if (nextActive(); as next) {
+              <button type="button" class="dd-mini-jump" (click)="daySelect.emit(next.day)">{{ shortDate(next.date) }} →</button>
+            }
+          </div>
+        }
+      </footer>
+    </div>
+  }
+</section>

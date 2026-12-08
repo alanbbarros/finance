@@ -1,0 +1,208 @@
+.dv-rule-note {
+  padding: 12px 14px;
+  color: var(--ink-2);
+  background: var(--info-bg);
+  border-left: 3px solid var(--info);
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.dv-rule-note strong {
+  color: var(--ink);
+}
+
+.dv-slider {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  outline: none;
+  border-radius: 999px;
+  background: var(--surface-3);
+  accent-color: var(--accent);
+}
+
+.dv-slider::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  appearance: none;
+  cursor: pointer;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.dv-advance-preview,
+.dv-form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dv-advance-preview {
+  padding: 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.dv-advance-preview-head {
+  align-items: baseline;
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+
+.dv-advance-preview-head strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.dv-advance-chips {
+  display: flex;
+  gap: 5px;
+  max-height: 84px;
+  overflow-y: auto;
+  flex-wrap: wrap;
+}
+
+.dv-preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-top: 11px;
+  border-top: 1px dashed var(--hairline);
+}
+
+.dv-preview-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dv-preview-grid strong {
+  font-size: 14px;
+}
+
+.dv-saving-preview,
+.dv-contract-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+}
+
+.dv-saving-preview {
+  color: var(--positive);
+  background: var(--positive-bg);
+}
+
+.dv-saving-preview strong {
+  font-size: 17px;
+}
+
+.dv-saving-preview--empty {
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.dv-form-section {
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.dv-form-section:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.dv-contract-preview {
+  color: var(--ink-2);
+  background: var(--surface-2);
+}
+
+.dv-contract-preview strong {
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.dv-form-options {
+  gap: 4px;
+}
+
+.dv-priority-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  cursor: pointer;
+  border-radius: var(--r-sm);
+}
+
+.dv-priority-label:hover {
+  background: var(--surface-2);
+}
+
+.dv-priority-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+
+.dv-priority-label > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+
+.dv-option-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dv-priority-label small {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+/* Preview de contrato: total contratado + custo dos juros */
+.dv-preview-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  overflow: hidden;
+  background: var(--hairline);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+}
+.dv-preview-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+}
+.dv-preview-cell strong {
+  font-size: 16px;
+  font-weight: 650;
+}
+.dv-preview-cost {
+  color: var(--warning);
+}
+
+@media (max-width: 700px) {
+  .gf-form-row--2,
+  .dv-preview-grid {
+    grid-template-columns: 1fr;
+  }
+}

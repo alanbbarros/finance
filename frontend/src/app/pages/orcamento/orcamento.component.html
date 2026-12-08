@@ -1,0 +1,247 @@
+<div class="bp-root">
+  <app-topbar [monthLabel]="monthLabel()" [showMonthStepper]="false">
+    <button type="button" class="gf-btn gf-btn--primary" [disabled]="!canSave()" (click)="save()">
+      {{ saving() ? 'Salvando…' : 'Salvar orçamento' }}
+    </button>
+  </app-topbar>
+
+  <nav class="bp-months" aria-label="Mês do orçamento">
+    <button type="button" class="gf-btn gf-btn--ghost bp-step" aria-label="Mês anterior" (click)="shiftMonth(-1)">‹</button>
+    <span class="bp-year num">{{ year() }}</span>
+    @for (month of yearMonths(); track month.key) {
+      <button type="button" class="bp-month"
+              [class.bp-month--selected]="month.key === monthKey()"
+              [attr.aria-current]="month.key === monthKey() ? 'true' : null"
+              [attr.aria-label]="month.short + (month.hasPlan ? ', com orçamento salvo' : '')"
+              (click)="selectMonth(month.key)">
+        {{ month.short }}
+        @if (month.hasPlan) { <span class="bp-month-dot" aria-hidden="true"></span> }
+      </button>
+    }
+    <button type="button" class="gf-btn gf-btn--ghost bp-step" aria-label="Próximo mês" (click)="shiftMonth(1)">›</button>
+  </nav>
+
+  <main class="bp-main">
+    <div class="bp-heading">
+      <h1>Orçamento de {{ monthLabel() }}</h1>
+      <span class="bp-status" [class.bp-status--saved]="!!savedPlan() && !dirty()" role="status">
+        @if (loadingPlan() || dataLoading()) { Carregando orçamento… }
+        @else if (dataFailed()) { Falha ao carregar os dados }
+        @else if (dirty()) { Alterações não salvas }
+        @else if (savedPlan()) { Orçamento salvo }
+        @else if (planReady()) { Sem orçamento salvo }
+        @else { Falha ao carregar o plano }
+      </span>
+    </div>
+
+    <section class="gf-card bp-overview" aria-label="Fechamento do mês">
+      <div class="bp-overview-main">
+        <h2>{{ past() ? 'Saldo no fechamento' : 'Saldo final projetado' }}</h2>
+        @let end = forecast().end;
+        @if (end !== null && planReady()) {
+          <strong class="bp-balance num" [class.bp-negative]="end < 0">{{ fmtBRL(end) }}</strong>
+          @let delta = forecast().delta;
+          <p class="bp-overview-note">
+            <span class="num" [class.bp-negative]="delta < 0" [class.bp-positive]="delta > 0">
+              {{ delta > 0 ? '+' : '' }}{{ fmtBRL(delta) }}
+            </span>
+            em relação ao saldo inicial
+          </p>
+          @if (!past() && totalLimits() > 0) {
+            <p class="bp-overview-note">A projeção considera os lançamentos registrados e reserva o que ainda cabe nos limites.</p>
+          } @else if (!past()) {
+            <p class="bp-overview-note">Projeção dos lançamentos registrados. Defina os limites para incluir os gastos que você planeja fazer.</p>
+          }
+        } @else {
+          <strong class="bp-balance bp-muted">—</strong>
+          <p class="bp-overview-note">
+            @if (referenceLoading() || dataLoading() || loadingPlan()) { Carregando saldo… }
+            @else if (referenceFailed() || dataFailed() || !planReady()) { Não foi possível calcular o saldo. }
+            @else { Saldo inicial indisponível para este mês. }
+          </p>
+        }
+      </div>
+
+      <dl class="bp-equation">
+        <div>
+          <dt>
+            {{ future() ? 'Saldo inicial projetado' : 'Saldo no início do mês' }}
+            @if (carriedReserve() > 0 && cash().openingBalance !== null) {
+              <small class="bp-carry-note">Já desconta {{ fmtBRL(carriedReserve()) }} reservados em meses anteriores.</small>
+            }
+          </dt>
+          <dd class="num">{{ cash().openingBalance === null ? '—' : fmtBRL(cash().openingBalance!) }}</dd>
+        </div>
+        <div>
+          <dt>Entradas recebidas</dt>
+          <dd class="num">{{ fmtBRL(cash().received) }}</dd>
+        </div>
+        @if (!past()) {
+          <div>
+            <dt>Entradas previstas</dt>
+            <dd class="num">{{ fmtBRL(cash().expected + forecast().manual) }}</dd>
+          </div>
+        }
+        <div>
+          <dt>{{ past() ? 'Saídas pagas' : 'Saídas pagas e previstas' }}</dt>
+          <dd class="num">{{ cash().paymentTotal > 0 ? '−' : '' }}{{ fmtBRL(cash().paymentTotal) }}</dd>
+        </div>
+        @if (cash().adjustment !== 0) {
+          <div><dt>Ajustes de saldo</dt><dd class="num">{{ fmtBRL(cash().adjustment) }}</dd></div>
+        }
+        @if (!past()) {
+          <div class="bp-equation-reserve">
+            <dt>Reserva dos limites restantes</dt>
+            <dd class="num">{{ forecast().reserve > 0 ? '−' : '' }}{{ fmtBRL(forecast().reserve) }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <section class="gf-card bp-limits" aria-labelledby="bp-limits-title">
+      <div class="bp-section-heading">
+        <div>
+          <h2 id="bp-limits-title">Limites por categoria</h2>
+          <p>Defina os tetos para gastos livres. Confira contas e faturas nas saídas da conta.</p>
+        </div>
+        <div class="bp-actions">
+          @if (prevPlan() && totalLimits() === 0) {
+            <button type="button" class="gf-btn" [disabled]="!editable()" (click)="copyFromPrev()">Copiar limites do mês anterior</button>
+          }
+          <button type="button" class="gf-btn" [disabled]="!editable()" (click)="categoryManager.startCreate(); categoriesOpen.set(true)">
+            + Categoria
+          </button>
+        </div>
+      </div>
+
+      <dl class="bp-metrics">
+        <div><dt>Total dos limites</dt><dd class="num">{{ fmtBRL(totalLimits()) }}</dd></div>
+        <div><dt>Gastos realizados</dt><dd class="num">{{ fmtBRL(spending().spent) }}</dd></div>
+        <div><dt>Gastos previstos</dt><dd class="num">{{ fmtBRL(spending().pending) }}</dd></div>
+        <div><dt>Disponível nos limites</dt><dd class="num">{{ fmtBRL(remainingLimits()) }}</dd></div>
+      </dl>
+
+      @if (rows().length > 0) {
+        <div class="bp-table">
+          <div class="bp-table-head" aria-hidden="true">
+            <span>Categoria</span><span>Prioridade</span><span>Limite em R$</span><span>Uso do limite</span>
+          </div>
+          @for (row of rows(); track row.id) {
+            <div class="bp-row" [class.bp-row--over]="row.used > 0 && row.remaining < 0">
+              <div class="bp-category">
+                <span class="bp-category-dot" [style.background]="row.color"></span>
+                <label [for]="'bp-limit-' + row.id">{{ row.label }}</label>
+              </div>
+
+              <select class="gf-select bp-priority"
+                      [attr.aria-label]="'Prioridade de ' + row.label"
+                      [ngModel]="row.priority" (ngModelChange)="setPriority(row, $event)" [disabled]="!editable()">
+                @for (priority of priorities; track priority) {
+                  <option [ngValue]="priority">{{ priorityMeta[priority].label }}</option>
+                }
+              </select>
+
+              <input class="gf-input bp-amount num" type="number" min="0" max="999999999.99" step="0.01" inputmode="decimal"
+                     [id]="'bp-limit-' + row.id" [attr.aria-label]="'Limite em reais de ' + row.label"
+                     [ngModel]="row.amount || null" (ngModelChange)="setAmount(row, $event)"
+                     placeholder="0,00" [disabled]="!editable()" />
+
+              <div class="bp-usage">
+                <div class="bp-usage-caption">
+                  <span class="num">{{ fmtBRL(row.spent) }} gastos
+                    @if (row.pending > 0) { <span class="bp-muted">+ {{ fmtBRL(row.pending) }} previstos</span> }
+                  </span>
+                  @if (row.amount === 0) {
+                    <span [class.bp-negative]="row.used > 0">Sem limite</span>
+                  } @else if (row.remaining < 0) {
+                    <strong class="bp-negative num">{{ fmtBRL(-row.remaining) }} acima</strong>
+                  } @else if (row.remaining === 0) {
+                    <strong class="bp-warning">Limite atingido</strong>
+                  } @else {
+                    <span class="num" [class.bp-warning]="row.percent >= 80">{{ fmtBRL(row.remaining) }} livres</span>
+                  }
+                </div>
+                <div class="bp-track" role="progressbar" [attr.aria-label]="'Uso do limite de ' + row.label"
+                     [attr.aria-valuenow]="row.amount > 0 ? row.percent : null" [attr.aria-hidden]="row.amount === 0">
+                  <div class="bp-fill" [class.bp-fill--over]="row.remaining < 0"
+                       [class.bp-fill--near]="row.percent >= 80 && row.remaining >= 0" [style.width.%]="row.percent"></div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (!dataLoading() && !dataFailed()) {
+        <p class="bp-empty">Crie uma categoria de despesa para definir o primeiro limite.</p>
+      }
+
+      @for (item of outside(); track item.slug) {
+        <p class="bp-unplanned">{{ item.label }} · {{ fmtBRL(item.spent) }} gastos
+          @if (item.pending > 0) { + {{ fmtBRL(item.pending) }} previstos }
+          · Sem limite
+        </p>
+      }
+      <p class="bp-note">Compras no cartão usam o limite no mês da compra. No saldo da conta, entram no mês da fatura.</p>
+    </section>
+
+    <div class="bp-details">
+      <section class="gf-card bp-detail" aria-labelledby="bp-income-title">
+        <div class="bp-section-heading">
+          <h2 id="bp-income-title">Entradas do mês</h2>
+          <a routerLink="/lancamentos">Ver lançamentos</a>
+        </div>
+        @for (income of cash().incomes; track income.id) {
+          <div class="bp-detail-row">
+            <span class="bp-detail-date num">{{ dateLabel(income.date) }}</span>
+            <span class="bp-detail-label">{{ income.label }}
+              <small>{{ income.status === 'done' && income.date <= today ? 'Recebida' : 'Prevista' }}</small>
+            </span>
+            <strong class="bp-positive num">{{ fmtBRL(income.amount) }}</strong>
+          </div>
+        } @empty {
+          <p class="bp-empty">Nenhuma entrada registrada para o mês.</p>
+        }
+        @if (usingManualIncome()) {
+          <label class="bp-manual">
+            Previsão opcional para este orçamento
+            <input class="gf-input bp-amount num" type="number" min="0" max="999999999.99" step="0.01" inputmode="decimal"
+                   [ngModel]="manualIncome() || null" (ngModelChange)="setManualIncome($event)" placeholder="0,00" [disabled]="!editable()" />
+          </label>
+        }
+      </section>
+
+      <section class="gf-card bp-detail" aria-labelledby="bp-payments-title">
+        <div class="bp-section-heading">
+          <h2 id="bp-payments-title">Saídas da conta</h2>
+          <strong class="num">{{ fmtBRL(cash().paymentTotal) }}</strong>
+        </div>
+        @for (payment of cash().payments; track payment.id) {
+          <div class="bp-detail-row">
+            <span class="bp-detail-date num">{{ dateLabel(payment.date) }}</span>
+            <span class="bp-detail-label">{{ payment.label }}
+              <small>
+                @if (payment.status === 'done' && payment.date <= today) { Paga }
+                @else if (payment.date < today) { Em atraso }
+                @else { Prevista }
+              </small>
+            </span>
+            <strong class="num">{{ fmtBRL(-payment.amount) }}</strong>
+          </div>
+        } @empty {
+          <p class="bp-empty">Nenhuma saída registrada para o mês.</p>
+        }
+      </section>
+    </div>
+  </main>
+
+  @if (dirty()) {
+    <div class="bp-savebar">
+      <span>Alterações não salvas</span>
+      <button type="button" class="gf-btn gf-btn--ghost" [disabled]="saving()" (click)="discard()">Descartar</button>
+      <button type="button" class="gf-btn gf-btn--primary" [disabled]="!canSave()" (click)="save()">
+        {{ saving() ? 'Salvando…' : 'Salvar orçamento' }}
+      </button>
+    </div>
+  }
+</div>
+
+<app-category-manager #categoryManager [open]="categoriesOpen()" (closed)="categoriesOpen.set(false)" />

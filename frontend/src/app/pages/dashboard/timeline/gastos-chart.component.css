@@ -1,0 +1,34 @@
+:host { --gs-line: var(--negative); }
+
+.gs-line { fill: none; stroke: var(--gs-line); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.gs-line--planned { stroke-dasharray: 6 6; opacity: 0.7; }
+.gs-ghost { fill: none; stroke: var(--border-strong); stroke-width: 1.75; stroke-dasharray: 3 4; stroke-linejoin: round; animation: cf-fade 600ms ease-out; }
+.gs-point .cf-point-halo { fill: var(--gs-line); }
+.gs-point .cf-point-dot { stroke: var(--gs-line); }
+.gs-point-label { background: var(--negative); color: #fff; }
+
+.gs-bar { fill: var(--tone); }
+.gs-bar--pending { stroke: var(--tone); stroke-width: 1; stroke-opacity: 0.7; }
+.gs-hatch-bg { fill: var(--tone); opacity: 0.28; }
+.gs-hatch-line { stroke: var(--tone); stroke-width: 2.4; }
+.gs-avg { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.8; }
+
+.gs-tag {
+  position: absolute;
+  z-index: 1;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translate(-100%, -50%);
+  pointer-events: none;
+  box-shadow: 0 0 0 1px var(--hairline);
+  animation: cf-fade 400ms ease-out;
+}
+.gs-tag--ghost { transform: translate(-100%, -130%); color: var(--muted); }
+
+.gs-tip-cat > i { border-radius: 50% !important; background: var(--tone) !important; }
+.gs-tip-cat strong { color: var(--ink-2) !important; font-weight: 500 !important; }

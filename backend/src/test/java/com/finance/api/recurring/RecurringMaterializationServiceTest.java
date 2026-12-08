@@ -1,0 +1,134 @@
+package com.finance.api.recurring;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import com.finance.api.transaction.Transaction;
+import com.finance.api.transaction.TransactionRepository;
+
+class RecurringMaterializationServiceTest {
+
+    private final RecurringTransactionRepository recurringRepository = mock(RecurringTransactionRepository.class);
+    private final TransactionRepository transactionRepository = mock(TransactionRepository.class);
+    private final RecurringMaterializationService service =
+            new RecurringMaterializationService(recurringRepository, transactionRepository);
+
+    @Test
+    void materializeRangeCreatesScheduledTransactionsWithinEffectiveRange() {
+        RecurringTransaction rule = rule(10, LocalDate.of(2026, 1, 15), LocalDate.of(2026, 3, 31));
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+
+        service.materializeRange(rule, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 4, 30));
+
+        verify(transactionRepository, never()).existsByRecurringAndDate(rule, LocalDate.of(2026, 1, 10));
+        verify(transactionRepository).existsByRecurringAndDate(rule, LocalDate.of(2026, 2, 10));
+        verify(transactionRepository).existsByRecurringAndDate(rule, LocalDate.of(2026, 3, 10));
+        verify(transactionRepository, never()).existsByRecurringAndDate(rule, LocalDate.of(2026, 4, 10));
+        verify(transactionRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        assertThat(captor.getAllValues())
+                .extracting(Transaction::getDate)
+                .containsExactly(LocalDate.of(2026, 2, 10), LocalDate.of(2026, 3, 10));
+        assertThat(captor.getAllValues())
+                .allSatisfy(transaction -> {
+                    assertThat(transaction.getAmount()).isEqualByComparingTo("-120.50");
+                    assertThat(transaction.getCategory()).isEqualTo("Moradia");
+                    assertThat(transaction.getLabel()).isEqualTo("Condominio");
+                    assertThat(transaction.getStatus()).isEqualTo("scheduled");
+                    assertThat(transaction.getRecurring()).isSameAs(rule);
+                });
+    }
+
+    @Test
+    void materializeRangeMovesEndOfMonthWeekendOccurrencesToPreviousBusinessDay() {
+        RecurringTransaction rule = rule(31, LocalDate.of(2026, 1, 1), null);
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+
+        service.materializeRange(rule, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 2, 28));
+
+        verify(transactionRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        assertThat(captor.getAllValues())
+                .extracting(Transaction::getDate)
+                .containsExactly(LocalDate.of(2026, 1, 30), LocalDate.of(2026, 2, 27));
+    }
+
+    @Test
+    void materializeRangeDoesNotDuplicateExistingOccurrences() {
+        RecurringTransaction rule = rule(15, LocalDate.of(2026, 1, 1), null);
+        when(transactionRepository.existsByRecurringAndDate(rule, LocalDate.of(2026, 1, 15)))
+                .thenReturn(true);
+
+        service.materializeRange(rule, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
+
+        verify(transactionRepository, never()).save(any(Transaction.class));
+    }
+
+    @Test
+    void materializeRangeLabelsInstallmentsFromConfiguredCurrentInstallment() {
+        RecurringTransaction rule = rule(15, LocalDate.of(2026, 6, 1), null);
+        rule.setCurrentInstallment(7);
+        rule.setTotalInstallments(8);
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+
+        service.materializeRange(rule, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 9, 30));
+
+        verify(transactionRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        assertThat(captor.getAllValues())
+                .extracting(Transaction::getLabel)
+                .containsExactly("Condominio - Parcela 7/8", "Condominio - Parcela 8/8");
+        assertThat(captor.getAllValues())
+                .extracting(Transaction::getDate)
+                .containsExactly(LocalDate.of(2026, 6, 15), LocalDate.of(2026, 7, 15));
+    }
+
+    @Test
+    void materializeRangeUsesFirstGeneratedOccurrenceAsCurrentInstallment() {
+        RecurringTransaction rule = rule(10, LocalDate.of(2026, 6, 20), null);
+        rule.setCurrentInstallment(4);
+        rule.setTotalInstallments(5);
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+
+        service.materializeRange(rule, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 8, 31));
+
+        verify(transactionRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        assertThat(captor.getAllValues())
+                .extracting(Transaction::getLabel)
+                .containsExactly("Condominio - Parcela 4/5", "Condominio - Parcela 5/5");
+        assertThat(captor.getAllValues())
+                .extracting(Transaction::getDate)
+                .containsExactly(LocalDate.of(2026, 7, 10), LocalDate.of(2026, 8, 10));
+    }
+
+    @Test
+    void materializeRangeSkipsWhenRuleWindowDoesNotOverlapRequestedRange() {
+        RecurringTransaction rule = rule(5, LocalDate.of(2026, 8, 1), null);
+
+        service.materializeRange(rule, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 7, 31));
+
+        verify(transactionRepository, never()).existsByRecurringAndDate(eq(rule), any(LocalDate.class));
+        verify(transactionRepository, never()).save(any(Transaction.class));
+    }
+
+    private static RecurringTransaction rule(int dayOfMonth, LocalDate startDate, LocalDate endDate) {
+        RecurringTransaction rule = new RecurringTransaction();
+        rule.setId(UUID.randomUUID());
+        rule.setLabel("Condominio");
+        rule.setAmount(new BigDecimal("-120.50"));
+        rule.setCategory("Moradia");
+        rule.setDayOfMonth(dayOfMonth);
+        rule.setStartDate(startDate);
+        rule.setEndDate(endDate);
+        return rule;
+    }
+}

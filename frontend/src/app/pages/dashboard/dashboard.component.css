@@ -1,0 +1,73 @@
+:host { display: block; }
+
+.cm-root { gap: clamp(14px, 1.3vw, 22px); }
+
+.cash-add { text-decoration: none; white-space: nowrap; }
+
+.cash-kind--income  { --k: var(--positive); --k-bg: var(--positive-bg); }
+.cash-kind--expense { --k: var(--negative); --k-bg: var(--negative-bg); }
+.cash-kind--invoice { --k: var(--info);     --k-bg: var(--info-bg); }
+.cash-kind--card    { --k: var(--tone-card); --k-bg: color-mix(in oklab, var(--tone-card) 12%, transparent); }
+
+.cash-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.cash-base-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--accent);
+  border-radius: 2px;
+  transform: rotate(45deg);
+  flex: none;
+}
+
+/* ─── Layout: wide main column + sticky day panel ───────── */
+.cash-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 28vw, 700px);
+  align-items: start;
+  gap: var(--gap-grid);
+}
+.cash-main { display: grid; gap: var(--gap-grid); min-width: 0; }
+.cash-aside {
+  position: sticky;
+  top: 14px;
+  min-width: 0;
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  border-radius: var(--r-lg);
+}
+.cash-aside-panel { padding: clamp(16px, 1.3vw, 24px); }
+
+/* ─── Loading skeleton ──────────────────────────────────── */
+.cash-skeleton { display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, 28vw, 700px); gap: var(--gap-grid); }
+.cash-skel {
+  height: 560px;
+  background: linear-gradient(100deg, var(--surface) 40%, var(--surface-2) 50%, var(--surface) 60%) 0 0 / 300% 100%;
+  animation: cash-shimmer 1.4s linear infinite;
+}
+.cash-skel--side { height: 420px; }
+.vs-skel-now { height: 128px; }
+@keyframes cash-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+@media (max-width: 1180px) {
+  /* Single column: the day panel sits right under the chart that drives it. */
+  .cash-layout, .cash-skeleton { grid-template-columns: minmax(0, 1fr); }
+  .cash-main { display: contents; }
+  .tl-card { order: 1; }
+  .cash-aside { order: 2; position: static; max-height: none; overflow: visible; }
+  .cash-ledger { order: 3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cash-skel { animation: none; }
+}

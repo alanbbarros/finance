@@ -1,0 +1,178 @@
+@let g = frame();
+@let l = lanes();
+@let b = balance();
+@let f = flows();
+@let sel = selection();
+@let tip = tooltip();
+@let link = links();
+<div class="tl-stage" [class.is-hovering]="hoveredDay() !== null">
+  @for (key of [rangeKey()]; track key) {
+    <svg class="tl-svg" [attr.width]="g.width" [attr.height]="g.height" aria-hidden="true">
+      <defs>
+        <linearGradient id="cx-area" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="var(--cf-line)" stop-opacity="0.24" />
+          <stop offset="1" stop-color="var(--cf-line)" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="cx-area-planned" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="var(--cf-line)" stop-opacity="0.1" />
+          <stop offset="1" stop-color="var(--cf-line)" stop-opacity="0" />
+        </linearGradient>
+        @for (kind of ['income', 'expense', 'invoice']; track kind) {
+          <pattern [attr.id]="'cx-hatch-' + kind" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="5" height="5" [attr.class]="'cf-hatch-bg cf-kind--' + kind" />
+            <line x1="0" y1="0" x2="0" y2="5" [attr.class]="'cf-hatch-line cf-kind--' + kind" />
+          </pattern>
+        }
+        <pattern id="cx-nobalance" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="7" class="cx-nobalance-line" />
+        </pattern>
+      </defs>
+
+      <text class="cf-lane-label" [attr.x]="g.left" [attr.y]="l.balanceTop - 14">SALDO</text>
+
+      <!-- Balance lane -->
+      @if (b) {
+        @for (tick of b.ticks; track tick.value) {
+          <line class="cf-grid" [class.cf-grid--zero]="tick.zero" [attr.x1]="g.left" [attr.x2]="g.right" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+          <text class="cf-tick" [attr.x]="g.left - 10" [attr.y]="tick.y">{{ fmtBRLshort(tick.value) }}</text>
+        }
+        @if (b.noBalance; as gap) {
+          <rect class="cx-nobalance" [attr.x]="gap.x" [attr.y]="l.balanceTop" [attr.width]="gap.w" [attr.height]="l.balanceBottom - l.balanceTop" rx="8" />
+          @if (gap.label) {
+            <text class="cf-empty-text" [attr.x]="gap.x + gap.w / 2" [attr.y]="(l.balanceTop + l.balanceBottom) / 2">Saldo calculado a partir do saldo-base</text>
+          }
+        }
+        <g class="cf-reveal">
+          <path class="cx-area" [attr.d]="b.actual.area" fill="url(#cx-area)" />
+          <path class="cx-area" [attr.d]="b.projected.area" fill="url(#cx-area-planned)" />
+          <path class="cf-line" [attr.d]="b.actual.d" />
+          <path class="cf-line cf-line--planned" [attr.d]="b.projected.d" />
+        </g>
+        @if (b.reference; as ref) {
+          <g class="cx-ref" [attr.transform]="'translate(' + ref.x + ' ' + ref.y + ')'">
+            <rect x="-5" y="-5" width="10" height="10" rx="2" transform="rotate(45)" />
+          </g>
+        }
+      } @else {
+        <text class="cf-empty-text" [attr.x]="(g.left + g.right) / 2" [attr.y]="(l.balanceTop + l.balanceBottom) / 2">Sem saldo calculado para este período</text>
+      }
+
+      <!-- Card purchases lane -->
+      @if (l.hasCards) {
+        <text class="cf-lane-label" [attr.x]="g.left" [attr.y]="l.cardTop - 8">COMPRAS NO CARTÃO</text>
+        <text class="cf-lane-note" [attr.x]="g.left + 132" [attr.y]="l.cardTop - 8">· não mexem no saldo, entram na fatura</text>
+        <line class="cx-card-rail" [attr.x1]="g.left" [attr.x2]="g.right" [attr.y1]="l.cardMid" [attr.y2]="l.cardMid" />
+      }
+
+      <!-- Flow lane -->
+      <text class="cf-lane-label" [attr.x]="g.left" [attr.y]="l.flowTop - 10">ENTRADAS E SAÍDAS DA CONTA</text>
+      <line class="cf-axis" [attr.x1]="g.left" [attr.x2]="g.right" [attr.y1]="f.mid" [attr.y2]="f.mid" />
+      @if (f.top || f.bottom) {
+        @if (f.mid - l.flowTop > 22) {
+          <text class="cf-tick cf-tick--pos" [attr.x]="g.left - 10" [attr.y]="l.flowTop + 4">+{{ fmtBRLshort(f.top) }}</text>
+        }
+        <text class="cf-tick" [attr.x]="g.left - 10" [attr.y]="f.mid">0</text>
+        @if (l.flowBottom - f.mid > 22) {
+          <text class="cf-tick cf-tick--neg" [attr.x]="g.left - 10" [attr.y]="l.flowBottom - 4">−{{ fmtBRLshort(f.bottom) }}</text>
+        }
+      }
+      @for (column of f.columns; track column.day) {
+        <g class="cf-column" [class.is-hot]="column.day === hoveredDay() || column.day === selectedDay()" [style.--i]="column.day">
+          @for (seg of column.segments; track seg.id) {
+            <rect [class]="'cf-bar cf-kind--' + seg.kind"
+                  [class.cf-bar--down]="seg.y >= f.mid"
+                  [class.cx-bar--pending]="seg.pending"
+                  [class.cx-bar--linked]="link.invoices.has(seg.id)"
+                  [style.fill]="seg.pending ? 'url(#cx-hatch-' + seg.kind + ')' : null"
+                  [attr.x]="seg.x" [attr.y]="seg.y" [attr.width]="seg.w" [attr.height]="seg.h"
+                  [attr.rx]="f.radius" />
+          }
+        </g>
+      }
+
+      <!-- Purchase → invoice links -->
+      @for (path of link.paths; track path.key) {
+        <path class="cx-link" [style.--c]="path.color" [attr.d]="path.d" />
+      }
+
+      <!-- Card dots (above the links) -->
+      @for (column of cardDots(); track column.day) {
+        <g class="cx-dots" [class.is-hot]="column.day === hoveredDay() || column.day === selectedDay()" [style.--i]="column.day">
+          @for (dot of column.dots; track dot.key) {
+            <circle class="cx-dot" [class.cx-dot--pending]="dot.pending" [class.cx-dot--third]="dot.thirdParty"
+                    [style.--c]="dot.color" [attr.cx]="dot.x" [attr.cy]="dot.y" [attr.r]="dot.r" />
+          }
+        </g>
+      }
+
+      <!-- Selected balance point -->
+      @if (sel && sel.y !== null) {
+        <g class="cf-point" [style.transform]="'translate(' + sel.x + 'px,' + sel.y + 'px)'">
+          <circle class="cf-point-halo" r="11" />
+          <circle class="cf-point-dot" r="5" />
+        </g>
+      }
+    </svg>
+  }
+
+  <app-timeline-overlay
+    [frame]="g" [days]="frameDays()" [selectedDay]="selectedDay()" [hoveredDay]="hoveredDay()"
+    [ariaLabel]="ariaLabel" (daySelect)="daySelect.emit($event)" (dayHover)="dayHover.emit($event)" />
+
+  @for (path of link.paths; track path.key) {
+    @if (path.label) {
+    <span class="cx-link-label" [class.cx-link-label--out]="path.outside" [style.--c]="path.color"
+          [style.left.px]="path.lx" [style.top.px]="path.ly">{{ path.label }}</span>
+    }
+  }
+
+  @if (g.width && sel && sel.value !== null && sel.y !== null && hoveredDay() === null) {
+    <span class="cf-point-label num" [class.cf-point-label--neg]="sel.value < 0"
+          [style.transform]="sel.below
+            ? 'translate(' + sel.x + 'px,' + (sel.y + 16) + 'px) translate(' + sel.align + ', 0)'
+            : 'translate(' + sel.x + 'px,' + (sel.y - 16) + 'px) translate(' + sel.align + ', -100%)'">
+      {{ fmtBRL(sel.value) }}
+    </span>
+  }
+
+  @if (tip) {
+    <div class="tl-tip" [class.tl-tip--flip]="tip.flip" [style.left.px]="tip.x" [style.top.px]="l.balanceTop + 4" role="presentation">
+      <div class="tl-tip-head">
+        <span>{{ tip.label }}</span>
+        @if (tip.isToday) { <em>hoje</em> } @else if (tip.planned) { <em>previsto</em> }
+      </div>
+      @if (tip.empty) {
+        <p class="tl-tip-empty">Sem movimentações</p>
+      } @else {
+        @if (tip.incomeCount) {
+          <div class="tl-tip-row cf-kind--income">
+            <i></i><span>Entradas <small>{{ tip.incomeCount }}</small></span>
+            <strong class="num">{{ fmtBRL(tip.income, { sign: true }) }}</strong>
+          </div>
+        }
+        @if (tip.expenseCount) {
+          <div class="tl-tip-row cf-kind--expense">
+            <i></i><span>Saídas <small>{{ tip.expenseCount }}</small></span>
+            <strong class="num">{{ fmtBRL(tip.expense, { sign: true }) }}</strong>
+          </div>
+        }
+        @if (tip.cards.length) {
+          <p class="tl-tip-sub">No cartão</p>
+          @for (dot of tip.cards; track dot.key) {
+            <div class="tl-tip-row cx-tip-card" [style.--c]="dot.color">
+              <i></i><span>{{ dot.cardName }} <small>→ fatura {{ dueList(dot) }}</small></span>
+              <strong class="num">{{ fmtBRL(-dot.amount) }}</strong>
+            </div>
+          }
+        }
+      }
+      @if (tip.balance !== null) {
+        <div class="tl-tip-foot">
+          <span>{{ tip.planned ? 'Saldo previsto' : 'Saldo no fim do dia' }}</span>
+          <strong class="num" [class.tl-neg]="tip.balance < 0">{{ fmtBRL(tip.balance) }}</strong>
+        </div>
+      }
+      <span class="tl-tip-hint">Clique para detalhar</span>
+    </div>
+  }
+</div>

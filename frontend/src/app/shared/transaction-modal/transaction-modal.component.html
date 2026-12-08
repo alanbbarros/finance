@@ -1,0 +1,173 @@
+@if (drawerOpen()) {
+  <div class="modal-backdrop" (click)="closeDrawer()">
+    <div class="modal-panel modal-panel--md" role="dialog" aria-modal="true" aria-labelledby="launch-title" (click)="$event.stopPropagation()">
+      <div class="drawer-head">
+        <span class="drawer-title" id="launch-title">{{ editingId() ? 'Editar lançamento' : 'Novo lançamento' }}</span>
+        <button class="gf-btn gf-btn--ghost gf-btn--icon" aria-label="Fechar" (click)="closeDrawer()">×</button>
+      </div>
+      <div class="drawer-body">
+        @if (formError()) {
+          <div class="gf-form-alert">{{ formError() }}</div>
+        }
+
+        @if (!editingId()) {
+          <label class="dv-priority-label">
+            <input type="checkbox" [(ngModel)]="form.recurring" name="recurring" />
+            <span>Recorrente</span>
+          </label>
+        }
+
+        <div class="gf-form-row gf-form-row--2">
+          <div class="gf-form-group">
+            <label class="gf-form-label" for="launch-date">{{ form.recurring ? 'Início' : 'Data' }}</label>
+            <input class="gf-input" type="date" id="launch-date"
+                   [(ngModel)]="form.date" name="date" />
+          </div>
+          <div class="gf-form-group">
+            <label class="gf-form-label">Tipo</label>
+            <div class="filter-group la-type-group">
+              <button class="filter-btn" [class.filter-btn--active]="form.type === 'entrada'"
+                      (click)="form.type = 'entrada'">Entrada</button>
+              <button class="filter-btn" [class.filter-btn--active]="form.type === 'saida'"
+                      (click)="form.type = 'saida'">Saída</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="gf-form-group">
+          <span class="gf-form-label" id="launch-payment-label">{{ form.type === 'saida' ? 'Forma de pagamento' : 'Destino da entrada' }}</span>
+          <div class="filter-group la-payment-group" role="group" aria-labelledby="launch-payment-label">
+            <button type="button" class="filter-btn" [class.filter-btn--active]="form.paymentMode === 'account'"
+                    [attr.aria-pressed]="form.paymentMode === 'account'"
+                    (click)="form.paymentMode = 'account'">{{ form.type === 'saida' ? 'Débito / conta' : 'Conta' }}</button>
+            <button type="button" class="filter-btn" [class.filter-btn--active]="form.paymentMode === 'credit'"
+                    [attr.aria-pressed]="form.paymentMode === 'credit'"
+                    (click)="form.paymentMode = 'credit'">Crédito</button>
+          </div>
+          @if (form.paymentMode === 'credit') {
+            <span class="la-payment-hint">Entra na fatura. O saldo da conta muda no pagamento da fatura.</span>
+          } @else if (form.type === 'saida') {
+            <span class="la-payment-hint">Sai direto da conta. Reduz o saldo quando a despesa é realizada.</span>
+          }
+        </div>
+
+        @if (form.paymentMode === 'credit') {
+          <div class="gf-form-group">
+            <label class="gf-form-label" for="launch-credit-card">Cartão de crédito</label>
+            <select class="gf-select" id="launch-credit-card" [(ngModel)]="form.cardId" name="cardId" required>
+              <option [ngValue]="null" disabled>Selecione o cartão</option>
+              @for (card of cards(); track card.id) {
+                <option [ngValue]="card.id">{{ card.name }} •• {{ card.last4 }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (form.recurring) {
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label">Dia do mês</label>
+              <input class="gf-input" type="number" min="1" max="31"
+                     [(ngModel)]="form.dayOfMonth" name="dayOfMonth" />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label">Validade (opcional)</label>
+              <input class="gf-input" type="date"
+                     [(ngModel)]="form.endDate" name="endDate" />
+            </div>
+          </div>
+          <label class="dv-priority-label">
+            <input type="checkbox" [(ngModel)]="form.active" name="active" />
+            <span>Regra ativa</span>
+          </label>
+          <label class="dv-priority-label">
+            <input type="checkbox" [(ngModel)]="form.installmented" name="installmented" />
+            <span>Parcelado</span>
+          </label>
+          @if (form.installmented) {
+            <div class="gf-form-row gf-form-row--2">
+              <div class="gf-form-group">
+                <label class="gf-form-label">Parcela inicial</label>
+                <input class="gf-input" type="number" min="1" [max]="form.totalInstallments"
+                       [(ngModel)]="form.currentInstallment" name="currentInstallment" />
+              </div>
+              <div class="gf-form-group">
+                <label class="gf-form-label">Total de parcelas</label>
+                <input class="gf-input" type="number" min="1" max="360"
+                       [(ngModel)]="form.totalInstallments" name="totalInstallments" />
+              </div>
+            </div>
+          }
+        }
+
+        <div class="gf-form-group">
+          <label class="gf-form-label">Descrição</label>
+          <input class="gf-input" type="text" placeholder="Ex: Mercado Extra, Salário..."
+                 [(ngModel)]="form.label" name="label" />
+        </div>
+
+        <div class="gf-form-group">
+          <label class="gf-form-label">Valor</label>
+          <input class="gf-input" appCurrencyInput inputmode="numeric"
+                 [(ngModel)]="form.amount" name="amount" />
+        </div>
+
+        <div class="gf-form-group">
+          <div class="la-field-head">
+            <label class="gf-form-label">Categoria</label>
+            <button type="button" class="cm-link la-manage-link" (click)="openCategories()">
+              gerenciar
+            </button>
+          </div>
+          <select class="gf-select" [(ngModel)]="form.category" name="category">
+            @for (c of categoryEntries(); track c.slug) {
+              <option [value]="c.slug">{{ c.label }}</option>
+            }
+          </select>
+        </div>
+
+        @if (!form.recurring) {
+          <label class="dv-priority-label">
+            <input type="checkbox" [(ngModel)]="form.thirdParty" name="thirdParty" />
+            <span class="la-check-copy">Compra do pai (abate no acerto mensal)
+              <app-help-tip text="Marca a compra como do seu pai: ela sai das suas estatísticas pessoais e entra como abatimento no acerto mensal em /acerto." />
+            </span>
+          </label>
+        }
+
+        @if (!form.recurring) {
+          <div class="gf-form-group">
+            <label class="gf-form-label dv-label">Status
+              <app-help-tip>
+                <strong>Realizado</strong>: já aconteceu.<br>
+                <strong>Agendado</strong>: compromisso certo, ainda por vir.<br>
+                <strong>Previsto</strong>: estimativa que ainda pode mudar.
+              </app-help-tip>
+            </label>
+            <div class="filter-group la-status-group">
+              @for (s of [
+                {v:'done',      l:'Realizado'},
+                {v:'scheduled', l:'Agendado' },
+                {v:'projected', l:'Previsto' }
+              ]; track s.v) {
+                <button class="filter-btn" [class.filter-btn--active]="form.status === s.v"
+                        (click)="form.status = $any(s.v)">{{ s.l }}</button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="drawer-footer">
+        <button class="gf-btn gf-btn--ghost" [disabled]="isDrawerSaving()" (click)="closeDrawer()">Cancelar</button>
+        <button class="gf-btn gf-btn--primary" [disabled]="isDrawerSaving()" (click)="saveDrawer()">
+          {{ isDrawerSaving() ? 'Salvando...' : 'Salvar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<app-category-manager
+  [open]="categoriesDrawerOpen()"
+  (closed)="closeCategories()" />

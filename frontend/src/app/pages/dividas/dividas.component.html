@@ -1,0 +1,490 @@
+<div class="cm-root">
+  <app-topbar [monthLabel]="monthLabel()">
+    <button class="gf-btn gf-btn--primary" (click)="openAdd()">+ Novo empréstimo</button>
+  </app-topbar>
+
+  <section class="dv-hero">
+    <div class="dv-hero-main">
+      <div class="gf-eyebrow">Saldo devedor atual</div>
+      <div class="dv-hero-value num">{{ fmtBRL(summary().remainingAmount) }}</div>
+      <div class="dv-hero-note">
+        {{ summary().activeCount }}
+        {{ summary().activeCount === 1 ? 'empréstimo ativo' : 'empréstimos ativos' }}
+        @if (summary().projectedPayoffDate) {
+          · quitação projetada em {{ formatDate(summary().projectedPayoffDate, true) }}
+        }
+      </div>
+    </div>
+
+    <div class="dv-hero-grid">
+      <div class="dv-hero-stat">
+        <span class="gf-label dv-label">Valor recebido
+          <app-help-tip text="O principal que efetivamente caiu na sua conta, sem os juros." />
+        </span>
+        <strong class="num">{{ fmtBRL(summary().originalAmount) }}</strong>
+        <small>principal dos empréstimos</small>
+      </div>
+      <div class="dv-hero-stat">
+        <span class="gf-label dv-label">Total contratado
+          <app-help-tip text="Soma de todas as parcelas do contrato (valor da parcela × número de parcelas). Já inclui os juros." />
+        </span>
+        <strong class="num">{{ fmtBRL(summary().contractedAmount) }}</strong>
+        <small>soma original das parcelas</small>
+      </div>
+      <div class="dv-hero-stat">
+        <span class="gf-label dv-label">Já desembolsado
+          <app-help-tip text="Total que de fato saiu do caixa em pagamentos e antecipações já registrados." />
+        </span>
+        <strong class="num">{{ fmtBRL(summary().paidAmount) }}</strong>
+        <small>pagamentos reais registrados</small>
+      </div>
+      <div class="dv-hero-stat dv-hero-stat--positive">
+        <span class="gf-label dv-label">Economia com antecipações
+          <app-help-tip text="Diferença entre o valor planejado das parcelas antecipadas e o que o banco realmente cobrou nelas." />
+        </span>
+        <strong class="num">{{ fmtBRL(summary().savedAmount) }}</strong>
+        <small>descontos já confirmados</small>
+      </div>
+      <div class="dv-hero-stat dv-hero-stat--accent">
+        <span class="gf-label dv-label">Custo final projetado
+          <app-help-tip text="Quanto o empréstimo deve custar no total: o que já foi pago somado às parcelas ainda em aberto." />
+        </span>
+        <strong class="num">{{ fmtBRL(summary().projectedTotalAmount) }}</strong>
+        <small>pago + parcelas ainda abertas</small>
+      </div>
+    </div>
+  </section>
+
+  <div class="dv-toolbar">
+    <div>
+      <div class="gf-eyebrow">Empréstimos</div>
+      <div class="dv-section-title">Plano de quitação</div>
+    </div>
+    <div class="filter-group">
+      <button class="filter-btn" [class.filter-btn--active]="filter() === 'active'" (click)="setFilter('active')">
+        Ativos
+      </button>
+      <button class="filter-btn" [class.filter-btn--active]="filter() === 'settled'" (click)="setFilter('settled')">
+        Quitados
+      </button>
+      <button class="filter-btn" [class.filter-btn--active]="filter() === 'all'" (click)="setFilter('all')">
+        Todos
+      </button>
+    </div>
+  </div>
+
+  @if (visibleDebts().length === 0) {
+    <div class="cm-panel dv-empty">
+      @if (debts().length === 0) {
+        <div class="dv-empty-icon">🏦</div>
+        <strong>Nenhum empréstimo cadastrado ainda.</strong>
+        <span>Cadastre o contrato para acompanhar saldo devedor, parcelas e economia com antecipações.</span>
+        <button class="gf-btn gf-btn--primary" (click)="openAdd()">+ Cadastrar empréstimo</button>
+      } @else {
+        <span>Nenhum empréstimo neste filtro.</span>
+      }
+    </div>
+  }
+
+  @for (debt of visibleDebts(); track debt.id) {
+    <article class="cm-panel dv-debt-card" [class.dv-debt-card--settled]="metrics(debt).remainingAmount === 0">
+      <div class="dv-card-head">
+        <div>
+          <div class="gf-eyebrow">{{ debt.creditor || 'Empréstimo' }}</div>
+          <div class="cm-panel-title">{{ debt.label }}</div>
+          <div class="dv-card-sub">
+            {{ metrics(debt).completedCount }}/{{ debt.totalInstallments }} parcelas concluídas
+            @if (metrics(debt).advancedCount > 0) {
+              · {{ metrics(debt).advancedCount }} antecipadas
+            }
+          </div>
+        </div>
+        <div class="dv-head-right">
+          @if (metrics(debt).remainingAmount === 0) { <span class="gf-chip dv-chip-success">Quitado</span> }
+          @if (debt.priority && metrics(debt).remainingAmount > 0) { <span class="gf-chip">Prioridade</span> }
+          @if (debt.cardName) { <span class="gf-chip">{{ debt.cardName }}</span> }
+          @if (debt.payrollDeducted) { <span class="gf-chip gf-chip--info">Desconto em folha</span> }
+          @if (debt.settlement) { <span class="gf-chip gf-chip--warn">Acerto com o pai</span> }
+        </div>
+      </div>
+
+      <div class="dv-financial-grid">
+        <div class="dv-financial-stat">
+          <span class="gf-label dv-label">Valor recebido</span>
+          <strong class="num">{{ fmtBRL(debt.originalAmount) }}</strong>
+        </div>
+        <div class="dv-financial-stat">
+          <span class="gf-label dv-label">Total contratado
+            <app-help-tip text="Soma de todas as parcelas do contrato. A diferença para o valor recebido são os juros." />
+          </span>
+          <strong class="num">{{ fmtBRL(debt.totalAmount) }}</strong>
+        </div>
+        <div class="dv-financial-stat">
+          <span class="gf-label dv-label">Pago até agora</span>
+          <strong class="num">{{ fmtBRL(metrics(debt).paidAmount) }}</strong>
+        </div>
+        <div class="dv-financial-stat dv-financial-stat--balance">
+          <span class="gf-label dv-label">Saldo devedor
+            <app-help-tip text="Soma das parcelas ainda pendentes deste empréstimo." />
+          </span>
+          <strong class="num">{{ fmtBRL(metrics(debt).remainingAmount) }}</strong>
+        </div>
+        <div class="dv-financial-stat">
+          <span class="gf-label dv-label">Custo final projetado
+            <app-help-tip text="O que já foi pago somado ao saldo devedor: o custo total estimado se você seguir o plano atual." />
+          </span>
+          <strong class="num">{{ fmtBRL(metrics(debt).projectedTotalAmount) }}</strong>
+        </div>
+        <div class="dv-financial-stat dv-financial-stat--saved">
+          <span class="gf-label dv-label">Economia confirmada
+            <app-help-tip text="Quanto você já economizou antecipando parcelas com desconto." />
+          </span>
+          <strong class="num">{{ fmtBRL(metrics(debt).savedAmount) }}</strong>
+        </div>
+      </div>
+
+      <div class="dv-progress">
+        <div class="dv-progress-head">
+          <span><strong>{{ paidPercent(debt) }}%</strong> das parcelas concluídas</span>
+          <span>
+            @if (metrics(debt).projectedPayoffDate) {
+              previsão de quitação: <strong>{{ formatDate(metrics(debt).projectedPayoffDate, true) }}</strong>
+            } @else {
+              <strong>Empréstimo quitado</strong>
+            }
+          </span>
+        </div>
+        <div class="cm-debt-segments" aria-label="Progresso das parcelas">
+          @for (installment of debt.installments; track installment.id) {
+            <span class="cm-debt-seg"
+                  [class.cm-debt-seg--done]="installment.status === 'paid'"
+                  [class.dv-seg--advanced]="installment.status === 'advanced'"
+                  [class.cm-debt-seg--next]="installment.id === pendingInstallments(debt)[0]?.id"
+                  [title]="'Parcela ' + installment.sequenceNo + ': ' + installmentStatusLabel(installment.status)">
+            </span>
+          }
+        </div>
+        <div class="dv-progress-foot">
+          <span>Próxima: {{ pendingInstallments(debt).length ? formatDate(debt.nextDueDate) : '—' }}</span>
+          <span>{{ fmtBRL(debt.monthlyAmount) }} por parcela</span>
+        </div>
+      </div>
+
+      @if (expandedDebtId() === debt.id) {
+        <div class="dv-schedule">
+          <div class="dv-schedule-head">
+            <div>
+              <div class="gf-eyebrow">Cronograma completo</div>
+              <strong>Histórico e parcelas futuras</strong>
+            </div>
+            <div class="dv-schedule-legend">
+              <span><i class="dv-dot dv-dot--paid"></i>Paga</span>
+              <span><i class="dv-dot dv-dot--advanced"></i>Antecipada</span>
+              <span><i class="dv-dot"></i>Pendente</span>
+            </div>
+          </div>
+          <div class="dv-schedule-table">
+            <div class="dv-schedule-row dv-schedule-row--header">
+              <span>Parcela</span>
+              <span>Vencimento</span>
+              <span>Status</span>
+              <span>Planejado</span>
+              <span>Pago real</span>
+              <span>Economia</span>
+            </div>
+            @for (installment of debt.installments; track installment.id) {
+              <div class="dv-schedule-row" [class.dv-schedule-row--future]="installment.status === 'pending'">
+                <strong class="num">#{{ installment.sequenceNo }}</strong>
+                <span>{{ formatDate(installment.dueDate) }}</span>
+                <span class="dv-status" [class.dv-status--advanced]="installment.status === 'advanced'"
+                      [class.dv-status--paid]="installment.status === 'paid'">
+                  {{ installmentStatusLabel(installment.status) }}
+                </span>
+                <span class="num">{{ fmtBRL(installment.plannedAmount) }}</span>
+                <span class="num">
+                  {{ installment.status === 'pending' ? '—' : fmtBRL(installment.paidAmount ?? 0) }}
+                </span>
+                <span class="num" [class.cm-val-pos]="installmentSavings(debt, installment) > 0">
+                  {{ installmentSavings(debt, installment) > 0 ? fmtBRL(installmentSavings(debt, installment)) : '—' }}
+                </span>
+              </div>
+            }
+          </div>
+          <p class="dv-schedule-note">
+            Em uma antecipação de várias parcelas, o pagamento real aparece uma única vez para que os totais não sejam duplicados.
+          </p>
+        </div>
+      }
+
+      <div class="dv-actions">
+        @if (debt.payrollDeducted) {
+          <span class="gf-chip gf-chip--info">Baixa automática no vencimento, sem movimentar o caixa</span>
+        } @else if (debt.settlement) {
+          <a class="gf-btn gf-btn--ghost" routerLink="/acerto">Gerenciar no acerto mensal →</a>
+        } @else if (metrics(debt).remainingAmount > 0) {
+          <button class="gf-btn gf-btn--primary"
+                  [disabled]="isDebtPaying(debt.id)"
+                  (click)="payInstallment(debt.id)">
+            {{ isDebtPaying(debt.id) ? 'Registrando...' : '✓ Pagar próxima parcela' }}
+          </button>
+        }
+
+        @if (!debt.payrollDeducted && !debt.settlement && metrics(debt).remainingAmount > 0) {
+          <button class="gf-btn gf-btn--ghost"
+                  [disabled]="isDebtPaying(debt.id)"
+                  (click)="openAdvance(debt.id)">Antecipar últimas parcelas</button>
+        }
+        <button class="gf-btn gf-btn--ghost" (click)="toggleInstallments(debt.id)">
+          {{ expandedDebtId() === debt.id ? 'Ocultar cronograma' : 'Ver cronograma' }}
+        </button>
+        <button class="gf-btn gf-btn--ghost dv-btn-danger"
+                [disabled]="isDebtPaying(debt.id)"
+                (click)="removeDebt(debt)">Excluir</button>
+      </div>
+    </article>
+  }
+
+  @if (advanceOpen()) {
+    <div class="modal-backdrop" (click)="closeAdvance()">
+    <div class="modal-panel modal-panel--md" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-title">Antecipar parcelas</div>
+          @if (advanceDebt()) { <div class="dv-drawer-sub">{{ advanceDebt()!.label }}</div> }
+        </div>
+        <button class="gf-btn gf-btn--ghost gf-btn--icon" (click)="closeAdvance()">×</button>
+      </div>
+      <div class="drawer-body">
+        @if (advanceFormError()) {
+          <div class="gf-form-alert">{{ advanceFormError() }}</div>
+        }
+
+        @if (advanceDebt()) {
+          <div class="dv-rule-note">
+            <strong>A ordem é automática.</strong>
+            A antecipação começa na última parcela em aberto e avança de trás para frente. A aplicação não calcula o desconto do banco.
+          </div>
+
+          <div class="gf-form-group">
+            <div class="dv-field-head">
+              <label class="gf-form-label">Quantidade de parcelas</label>
+              <strong class="num">{{ advanceForm.quantity }}</strong>
+            </div>
+            <input class="dv-slider" type="range" min="1"
+                   [max]="pendingInstallments(advanceDebt()).length"
+                   [ngModel]="advanceForm.quantity"
+                   (ngModelChange)="setAdvanceQuantity($event)"
+                   name="advanceQuantity" />
+            <div class="dv-range-labels">
+              <span>1 parcela</span>
+              <span>{{ pendingInstallments(advanceDebt()).length }} disponíveis</span>
+            </div>
+          </div>
+
+          <div class="dv-advance-preview">
+            <div class="dv-advance-preview-head">
+              <span>Parcelas escolhidas automaticamente</span>
+              <strong class="num">{{ advanceSequenceLabel() }}</strong>
+            </div>
+            <div class="dv-advance-chips">
+              @for (installment of selectedAdvanceInstallments(); track installment.id) {
+                <span class="gf-chip">#{{ installment.sequenceNo }} · {{ formatDate(installment.dueDate) }}</span>
+              }
+            </div>
+            <div class="dv-preview-grid">
+              <div>
+                <span class="gf-label">Valor sem desconto</span>
+                <strong class="num">{{ fmtBRL(advancePlannedAmount()) }}</strong>
+              </div>
+              <div>
+                <span class="gf-label">Nova quitação estimada</span>
+                <strong>{{ advanceProjectedPayoffDate() }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label dv-label">Valor real cobrado pelo banco
+                <app-help-tip text="Quanto o banco realmente vai cobrar para quitar essas parcelas agora, já com o desconto que ele oferece. A diferença para o valor planejado vira sua economia." />
+              </label>
+              <input class="gf-input" appCurrencyInput inputmode="numeric"
+                     [(ngModel)]="advanceForm.paidAmount" name="advanceAmount" />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label">Data do pagamento</label>
+              <input class="gf-input" type="date"
+                     [(ngModel)]="advanceForm.date" name="advanceDate" />
+            </div>
+          </div>
+
+          <div class="dv-saving-preview" [class.dv-saving-preview--empty]="advanceForm.paidAmount <= 0">
+            <span>Economia desta antecipação</span>
+            <strong class="num">{{ advanceForm.paidAmount > 0 ? fmtBRL(advanceSavings()) : 'Informe o valor pago' }}</strong>
+          </div>
+        }
+      </div>
+      <div class="drawer-footer">
+        <button class="gf-btn gf-btn--ghost" [disabled]="isAdvanceSaving()" (click)="closeAdvance()">Cancelar</button>
+        <button class="gf-btn gf-btn--primary" [disabled]="isAdvanceSaving()" (click)="saveAdvance()">
+          {{ isAdvanceSaving() ? 'Registrando...' : 'Confirmar antecipação' }}
+        </button>
+      </div>
+    </div>
+    </div>
+  }
+
+  @if (addOpen()) {
+    <div class="modal-backdrop" (click)="closeAdd()">
+    <div class="modal-panel modal-panel--lg" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-title">Novo empréstimo</div>
+          <div class="dv-drawer-sub">Cadastre os valores informados no contrato</div>
+        </div>
+        <button class="gf-btn gf-btn--ghost gf-btn--icon" (click)="closeAdd()">×</button>
+      </div>
+      <div class="drawer-body">
+        @if (addFormError()) {
+          <div class="gf-form-alert">{{ addFormError() }}</div>
+        }
+
+        <div class="dv-form-section">
+          <div class="gf-eyebrow">Identificação</div>
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label">Nome do empréstimo</label>
+              <input class="gf-input" type="text" placeholder="Ex.: Empréstimo para quitar cartões"
+                     [(ngModel)]="addForm.label" name="label" />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label">Banco ou credor</label>
+              <input class="gf-input" type="text" placeholder="Ex.: Nubank"
+                     [(ngModel)]="addForm.creditor" name="creditor" />
+            </div>
+          </div>
+        </div>
+
+        <div class="dv-form-section">
+          <div class="gf-eyebrow">Contrato</div>
+          <div class="gf-form-group">
+            <label class="gf-form-label dv-label">Valor recebido do empréstimo
+              <app-help-tip text="O valor que entrou na sua conta, sem calcular juros. É o principal da dívida." />
+            </label>
+            <input class="gf-input" appCurrencyInput inputmode="numeric"
+                   [(ngModel)]="addForm.originalAmount" name="originalAmount" />
+          </div>
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label">Valor de cada parcela</label>
+              <input class="gf-input" appCurrencyInput inputmode="numeric"
+                     [(ngModel)]="addForm.monthlyAmount" name="monthly" />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label">Total de parcelas</label>
+              <input class="gf-input" type="number" min="1" max="360"
+                     [(ngModel)]="addForm.totalInstallments" name="installments" />
+            </div>
+          </div>
+          <div class="dv-preview-two">
+            <div class="dv-preview-cell">
+              <span class="gf-label dv-label">Total contratado
+                <app-help-tip text="Valor da parcela × número de parcelas. É quanto você vai pagar no total pelo contrato." />
+              </span>
+              <strong class="num">{{ fmtBRL(contractedAmount()) }}</strong>
+            </div>
+            <div class="dv-preview-cell">
+              <span class="gf-label dv-label">Custo dos juros
+                <app-help-tip text="Diferença entre o total contratado e o valor recebido: o que o empréstimo custa além do principal." />
+              </span>
+              <strong class="num dv-preview-cost">{{ fmtBRL(interestCost()) }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="dv-form-section">
+          <div class="gf-eyebrow">Situação atual</div>
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label dv-label">Próxima parcela
+                <app-help-tip text="O número da próxima parcela a vencer. Use 1 se nenhuma foi paga ainda; as parcelas anteriores entram como já quitadas." />
+              </label>
+              <input class="gf-input" type="number" min="1" [max]="addForm.totalInstallments"
+                     [(ngModel)]="addForm.currentInstallment" name="currentInstallment" />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label">Próximo vencimento</label>
+              <input class="gf-input" type="date"
+                     [(ngModel)]="addForm.nextDueDate" name="dueDate" />
+            </div>
+          </div>
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label dv-label">Categoria
+                <app-help-tip text="Categoria usada nos lançamentos de caixa gerados quando você paga cada parcela." />
+              </label>
+              <select class="gf-select" [(ngModel)]="addForm.category" name="category">
+                @for (category of categoryEntries(); track category.slug) {
+                  <option [value]="category.slug">{{ category.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label">Cartão (opcional)</label>
+              <select class="gf-select" [(ngModel)]="addForm.cardId" name="cardId">
+                <option [ngValue]="null">Sem cartão</option>
+                @for (card of cards(); track card.id) {
+                  <option [ngValue]="card.id">{{ card.name }} •• {{ card.last4 }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="dv-form-section dv-form-options">
+          <div class="gf-eyebrow">Opções</div>
+          <label class="dv-priority-label">
+            <input type="checkbox" [(ngModel)]="addForm.priority" name="priority" />
+            <span class="dv-option-copy">
+              <span class="dv-option-title">Marcar como prioridade
+                <app-help-tip text="Exibe este empréstimo no topo da lista e no card de Foco do painel — útil para o que você quer quitar primeiro." />
+              </span>
+              <small>Exibe este empréstimo primeiro.</small>
+            </span>
+          </label>
+          <label class="dv-priority-label">
+            <input type="checkbox"
+                   [ngModel]="addForm.payrollDeducted"
+                   (ngModelChange)="setPayrollDeducted($event)"
+                   name="payrollDeducted" />
+            <span class="dv-option-copy">
+              <span class="dv-option-title">Desconto em folha (consignado)
+                <app-help-tip text="A parcela é descontada direto do salário no vencimento: dá baixa sozinha, sem gerar saída no caixa nem lançamento (seu salário registrado já é líquido). Não pode ser 'acerto com o pai' ao mesmo tempo." />
+              </span>
+              <small>Baixa automática, sem movimentar o caixa.</small>
+            </span>
+          </label>
+          <label class="dv-priority-label">
+            <input type="checkbox"
+                   [ngModel]="addForm.settlement"
+                   (ngModelChange)="setSettlement($event)"
+                   name="settlement" />
+            <span class="dv-option-copy">
+              <span class="dv-option-title">Entra no acerto com o pai
+                <app-help-tip text="Cada parcela vira um item do Pix mensal em /acerto; a baixa acontece ao fechar o acerto, não aqui. Não pode ser 'desconto em folha' ao mesmo tempo." />
+              </span>
+              <small>A parcela compõe o Pix mensal do acerto.</small>
+            </span>
+          </label>
+        </div>
+      </div>
+      <div class="drawer-footer">
+        <button class="gf-btn gf-btn--ghost" [disabled]="isAddSaving()" (click)="closeAdd()">Cancelar</button>
+        <button class="gf-btn gf-btn--primary" [disabled]="isAddSaving()" (click)="saveAdd()">
+          {{ isAddSaving() ? 'Salvando...' : 'Cadastrar empréstimo' }}
+        </button>
+      </div>
+    </div>
+    </div>
+  }
+</div>

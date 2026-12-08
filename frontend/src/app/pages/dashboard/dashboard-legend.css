@@ -1,0 +1,54 @@
+/* ─── Legend + calendar inside the timeline card ─────── */
+/* Legend */
+.tl-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.tl-legend-items { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; animation: tl-label-in 300ms var(--tl-ease); }
+.tl-legend-items > span { display: inline-flex; align-items: center; gap: 7px; }
+.tl-legend-hint { color: var(--muted); white-space: nowrap; }
+.tl-legend-hint kbd {
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  font: 500 10.5px var(--font-mono);
+}
+
+.lg { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--k, var(--tone, var(--muted))); }
+.lg[data-k='income'] { --k: var(--positive); }
+.lg[data-k='expense'] { --k: var(--negative); }
+.lg[data-k='invoice'] { --k: var(--info); }
+.lg--line { width: 18px; height: 0; border-radius: 0; border-top: 2.25px solid var(--k, color-mix(in oklab, var(--positive) 60%, var(--accent))); background: none; }
+.lg--dashed { border-top-style: dashed; }
+.lg--ghost { border-top: 2px dashed var(--border-strong); }
+.lg--muted { border-top-color: var(--muted); }
+.lg--hatch { background: repeating-linear-gradient(-45deg, var(--ink-2) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px var(--ink-2); opacity: 0.6; }
+.lg--dot { border-radius: 50%; background: conic-gradient(var(--tone-card) 0 50%, var(--info) 50%); }
+.lg--pin { border-radius: 50%; }
+.lg--pin[data-s='paid'] { background: var(--ink-2); }
+.lg--pin[data-s='pending'] { background: var(--surface); box-shadow: inset 0 0 0 2px var(--negative); }
+.lg--pin[data-s='late'] { background: var(--warning); }
+.lg--pin[data-s='income'] { background: var(--positive); }
+.lg--pin[data-s='info'] { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--muted); }
+.lg--close { width: 2px; height: 12px; border-radius: 1px; background: var(--ink-2); }
+.lg--due { width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); background: var(--info); }
+.lg--area { background: linear-gradient(180deg, color-mix(in oklab, var(--tone-card) 60%, transparent), transparent); box-shadow: inset 0 2px 0 var(--tone-card); }
+.lg--best { width: 12px; height: 8px; border-radius: 999px; background: var(--positive-bg); box-shadow: inset 0 0 0 1px var(--positive); }
+
+/* Calendar inside the card */
+.tl-card .cm-heatmap-grid,
+.tl-card .cm-heatmap-weekrow { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.tl-card .cm-heatmap-weekrow { margin-bottom: -10px; }
+.tl-card .cm-heatmap-cell { height: clamp(78px, 9vh, 112px); }
+.cm-tiny { font-size: 9px; }
+
+@media (max-width: 760px) { .tl-legend-hint { display: none; } }

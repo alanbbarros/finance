@@ -1,0 +1,154 @@
+.uf-loadbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 500;
+  height: 3px;
+  overflow: hidden;
+  background: var(--accent-soft);
+}
+
+.uf-loadbar span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: uf-load 1.1s ease-in-out infinite;
+}
+
+.uf-stack {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 501;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 28px));
+  pointer-events: none;
+}
+
+.uf-toast {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 13px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 16px 40px color-mix(in oklab, var(--ink) 14%, transparent);
+  pointer-events: auto;
+  overflow: hidden;
+  animation: uf-in 160ms ease-out;
+}
+
+.uf-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  transform-origin: left;
+  background: color-mix(in oklab, var(--ink) 22%, transparent);
+  animation: uf-bar-shrink linear forwards;
+}
+
+.uf-toast--success .uf-bar { background: color-mix(in oklab, var(--positive) 55%, transparent); }
+.uf-toast--error .uf-bar   { background: color-mix(in oklab, var(--negative) 55%, transparent); }
+.uf-toast--warning .uf-bar { background: color-mix(in oklab, var(--warning) 55%, transparent); }
+
+@keyframes uf-bar-shrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uf-bar { display: none; }
+}
+
+.uf-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.uf-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.uf-copy strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.uf-copy span {
+  color: var(--ink-2);
+}
+
+.uf-close {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+}
+
+.uf-close:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.uf-toast--success .uf-icon {
+  background: var(--positive-bg);
+  color: var(--positive);
+}
+
+.uf-toast--error .uf-icon {
+  background: var(--negative-bg);
+  color: var(--negative);
+}
+
+.uf-toast--warning .uf-icon {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+@keyframes uf-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes uf-load {
+  0% { transform: translateX(-110%); }
+  55% { transform: translateX(130%); }
+  100% { transform: translateX(280%); }
+}
+
+@media (max-width: 640px) {
+  .uf-stack {
+    top: 10px;
+    right: 10px;
+    left: 10px;
+    width: auto;
+  }
+}

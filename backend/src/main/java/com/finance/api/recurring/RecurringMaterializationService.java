@@ -1,0 +1,117 @@
+package com.finance.api.recurring;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.time.YearMonth;
+
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.finance.api.transaction.Transaction;
+import com.finance.api.transaction.TransactionRepository;
+
+@Service
+public class RecurringMaterializationService {
+
+    private final RecurringTransactionRepository recurringRepository;
+    private final TransactionRepository transactionRepository;
+
+    public RecurringMaterializationService(
+            RecurringTransactionRepository recurringRepository,
+            TransactionRepository transactionRepository) {
+        this.recurringRepository = recurringRepository;
+        this.transactionRepository = transactionRepository;
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void materializeOnStartup() {
+        materializeDaily();
+    }
+
+    @Scheduled(cron = "0 5 0 * * *")
+    @Transactional
+    public void materializeDaily() {
+        LocalDate from = LocalDate.now();
+        LocalDate to = from.plusDays(90);
+        recurringRepository.findByActiveTrue().forEach(rule -> materializeRange(rule, from, to));
+    }
+
+    @Transactional
+    public void refreshFuture(RecurringTransaction rule) {
+        LocalDate from = LocalDate.now();
+        transactionRepository.deleteByRecurring_IdAndStatusAndDateGreaterThanEqual(
+                rule.getId(), "scheduled", from);
+        if (rule.isActive()) {
+            materializeRange(rule, from, from.plusDays(90));
+        }
+    }
+
+    public void materializeRange(RecurringTransaction rule, LocalDate from, LocalDate to) {
+        LocalDate effectiveFrom = from.isBefore(rule.getStartDate()) ? rule.getStartDate() : from;
+        LocalDate effectiveTo = rule.getEndDate() != null && rule.getEndDate().isBefore(to) ? rule.getEndDate() : to;
+        if (effectiveFrom.isAfter(effectiveTo)) return;
+
+        YearMonth month = YearMonth.from(effectiveFrom);
+        YearMonth endMonth = YearMonth.from(effectiveTo);
+        YearMonth firstOccurrenceMonth = firstOccurrenceMonth(rule);
+        while (!month.isAfter(endMonth)) {
+            LocalDate date = occurrenceDate(month, rule.getDayOfMonth());
+            if (!date.isBefore(effectiveFrom) && !date.isAfter(effectiveTo)
+                    && installmentNumber(rule, firstOccurrenceMonth, month) <= effectiveTotalInstallments(rule)
+                    && !transactionRepository.existsByRecurringAndDate(rule, date)) {
+                Transaction tx = new Transaction();
+                tx.setDate(date);
+                tx.setAmount(rule.getAmount());
+                tx.setCategory(rule.getCategory());
+                tx.setLabel(labelFor(rule, firstOccurrenceMonth, month));
+                tx.setStatus("scheduled");
+                tx.setCard(rule.getCard());
+                tx.setRecurring(rule);
+                transactionRepository.save(tx);
+            }
+            month = month.plusMonths(1);
+        }
+    }
+
+    private int effectiveTotalInstallments(RecurringTransaction rule) {
+        return rule.getTotalInstallments() == null ? Integer.MAX_VALUE : rule.getTotalInstallments();
+    }
+
+    private int installmentNumber(RecurringTransaction rule, YearMonth firstOccurrenceMonth, YearMonth month) {
+        if (rule.getCurrentInstallment() == null) {
+            return 1;
+        }
+        long offset = ChronoUnit.MONTHS.between(firstOccurrenceMonth, month);
+        return rule.getCurrentInstallment() + (int) offset;
+    }
+
+    private String labelFor(RecurringTransaction rule, YearMonth firstOccurrenceMonth, YearMonth month) {
+        if (rule.getCurrentInstallment() == null || rule.getTotalInstallments() == null) {
+            return rule.getLabel();
+        }
+        return rule.getLabel() + " - Parcela "
+                + installmentNumber(rule, firstOccurrenceMonth, month)
+                + "/" + rule.getTotalInstallments();
+    }
+
+    private YearMonth firstOccurrenceMonth(RecurringTransaction rule) {
+        YearMonth month = YearMonth.from(rule.getStartDate());
+        LocalDate date = occurrenceDate(month, rule.getDayOfMonth());
+        return date.isBefore(rule.getStartDate()) ? month.plusMonths(1) : month;
+    }
+
+    private LocalDate occurrenceDate(YearMonth month, int dayOfMonth) {
+        LocalDate date = month.atDay(Math.min(dayOfMonth, month.lengthOfMonth()));
+        if (dayOfMonth < 28) {
+            return date;
+        }
+        while (date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            date = date.minusDays(1);
+        }
+        return date;
+    }
+}

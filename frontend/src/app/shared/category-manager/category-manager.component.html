@@ -1,0 +1,91 @@
+@if (open()) {
+  <div class="modal-backdrop" (click)="close()">
+  <div class="modal-panel modal-panel--md" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="drawer-head">
+      <span class="drawer-title">Categorias</span>
+      <button class="gf-btn gf-btn--ghost gf-btn--icon" (click)="close()">✕</button>
+    </div>
+
+    <div class="drawer-body cm-body">
+      <button class="gf-btn gf-btn--primary cm-new-btn" [disabled]="isSaving()" (click)="startCreate()">+ Nova categoria</button>
+
+      @if (creating() || editingId()) {
+        <div class="cm-form-card">
+          @if (formError()) {
+            <div class="gf-form-alert">{{ formError() }}</div>
+          }
+
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label">Nome</label>
+              <input class="gf-input" type="text" placeholder="Ex: Pets"
+                     [(ngModel)]="form.label" name="cm-label" (blur)="suggestSlug()" />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label">Slug</label>
+              <input class="gf-input" type="text" placeholder="pets"
+                     [(ngModel)]="form.slug" name="cm-slug" />
+            </div>
+          </div>
+
+          <div class="gf-form-group">
+            <label class="gf-form-label">Tipo</label>
+            <div class="filter-group">
+              <button class="filter-btn" [class.filter-btn--active]="form.kind === 'expense'"
+                      (click)="form.kind = 'expense'">Saída</button>
+              <button class="filter-btn" [class.filter-btn--active]="form.kind === 'income'"
+                      (click)="form.kind = 'income'">Entrada</button>
+            </div>
+          </div>
+
+          <div class="gf-form-group">
+            <label class="gf-form-label">Cor</label>
+            <div class="cm-tone-grid">
+              @for (t of toneOptions; track t.value) {
+                <button
+                  type="button"
+                  class="cm-tone-btn"
+                  [class.cm-tone-btn--active]="form.tone === t.value"
+                  (click)="form.tone = t.value"
+                  [title]="t.label">
+                  <span class="cm-tone-swatch" [class]="'cm-tx-cat-bar--' + t.value"></span>
+                  <span class="cm-tone-label">{{ t.label }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="cm-form-actions">
+            <button class="gf-btn gf-btn--ghost" [disabled]="isSaving()" (click)="cancelEdit()">Cancelar</button>
+            <button class="gf-btn gf-btn--primary" [disabled]="isSaving()" (click)="save()">
+              {{ isSaving() ? 'Salvando...' : (editingId() ? 'Salvar alterações' : 'Criar categoria') }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <ul class="cm-list">
+        @for (c of categories(); track c.id) {
+          <li class="cm-row" [class.cm-row--archived]="c.archived">
+            <span class="cm-row-swatch" [class]="'cm-tx-cat-bar--' + c.tone"></span>
+            <div class="cm-row-body">
+              <span class="cm-row-label">{{ c.label }}</span>
+              <span class="cm-row-meta">{{ c.kind === 'income' ? 'Entrada' : 'Saída' }} · {{ c.slug }}</span>
+            </div>
+            @if (c.archived) {
+              <span class="gf-chip gf-chip--muted">arquivada</span>
+            } @else {
+              <div class="cm-row-actions">
+                <button class="gf-btn gf-btn--ghost gf-btn--icon" [gfTip]="'Editar'" [disabled]="isSaving() || isArchiving(c.id)" (click)="startEdit(c)">✎</button>
+                <button class="gf-btn gf-btn--ghost gf-btn--icon cm-row-archive" [gfTip]="'Arquivar'" [disabled]="isSaving() || isArchiving(c.id)" (click)="archive(c)">
+                  {{ isArchiving(c.id) ? '...' : '⌫' }}
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+  </div>
+}

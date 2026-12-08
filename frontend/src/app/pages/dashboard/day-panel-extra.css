@@ -1,0 +1,78 @@
+/* ─── Shared extras for the day panels (all lenses) ────── */
+/* Plain rows have no balance track: icon · text · amount. */
+.dd-plain-row { grid-template-columns: 30px minmax(0, 1fr) auto; }
+.dd-section--split { display: flex; justify-content: space-between; gap: 10px; }
+.dd-section--split .num { letter-spacing: 0; color: var(--ink-2); }
+
+/* Card purchase rows: tinted with the card colour */
+.dd-card-row { --k: var(--c, var(--tone-card)); --k-bg: color-mix(in oklab, var(--c, var(--tone-card)) 14%, transparent); }
+.dd-card-row .dd-step-amount { color: var(--ink); }
+.dd-card-row.is-pending .dd-step-icon { background: transparent; box-shadow: 0 0 0 3px var(--surface), inset 0 0 0 1.5px var(--k); }
+.dd-card-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--c, var(--muted)) 12%, transparent);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* Lens summaries */
+.dl-summary[data-lens='gastos'] { background: radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--negative) 7%, transparent), transparent 60%), var(--surface-2); }
+.dl-summary[data-lens='compromissos'] { background: radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--info) 9%, transparent), transparent 60%), var(--surface-2); }
+.dl-summary[data-lens='cartoes'] { background: radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--tone-card) 9%, transparent), transparent 60%), var(--surface-2); }
+.dl-plain { color: var(--ink) !important; }
+
+.dl-open { display: grid; gap: 7px; }
+.dl-open-row { display: grid; grid-template-columns: minmax(64px, auto) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 12px; }
+.dl-open-name { color: var(--ink-2); white-space: nowrap; }
+.dl-open-bar { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.dl-open-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c); transition: width 520ms cubic-bezier(0.22, 0.9, 0.24, 1); }
+.dl-open-row strong { font-weight: 600; }
+
+/* Category breakdown (Gastos) */
+.dl-cats { display: grid; gap: 8px; margin: 0 0 6px; padding: 0; list-style: none; }
+.dl-cat {
+  display: grid;
+  grid-template-columns: minmax(80px, 0.9fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  animation: dd-row-in 380ms cubic-bezier(0.22, 0.9, 0.24, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.dl-cat-name { display: inline-flex; align-items: center; gap: 6px; overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
+.dl-cat-name::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
+.dl-cat-bar { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.dl-cat-bar i { display: block; height: 100%; border-radius: inherit; background: var(--tone); }
+.dl-cat strong { font-weight: 600; }
+
+.dl-spend-row:not(.dd-card-row) { --k: var(--negative); --k-bg: var(--negative-bg); }
+.dl-spend-row .dd-step-amount { color: var(--ink); }
+
+/* Commitments */
+.dl-commit-row { --k: var(--negative); --k-bg: var(--negative-bg); }
+.dl-commit-row.dd-kind--income { --k: var(--positive); --k-bg: var(--positive-bg); }
+.dl-commit-row[data-status='paid'] { --k: var(--ink-2); --k-bg: var(--surface-3); }
+.dl-commit-row[data-status='paid'] .dd-step-amount { color: var(--ink-2); }
+.dl-commit-row[data-status='late'] { --k: var(--warning); --k-bg: var(--warning-bg); }
+.dl-commit-row[data-status='info'] { --k: var(--muted); --k-bg: var(--surface-3); }
+.dl-commit-row[data-status='info'] .dd-step-amount { color: var(--muted); }
+.dl-commit-row[data-status='pending'] .dd-step-icon,
+.dl-commit-row[data-status='projected'] .dd-step-icon { background: transparent; box-shadow: 0 0 0 3px var(--surface), inset 0 0 0 1.5px var(--k); }
+.dd-status[data-tone='info'] { font-style: italic; }
+
+/* Card cycle events */
+.dl-cycle-row { --k: var(--c); --k-bg: color-mix(in oklab, var(--c) 14%, transparent); }
+.dl-cycle-row[data-kind='best'] { --k: var(--positive); --k-bg: var(--positive-bg); }
+.dl-cycle-row[data-status='late'] .dd-step-amount { color: var(--warning); }
+.dl-cycle-row .dd-step-amount { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-cat { animation: none; }
+}
+:host-context([data-theme='dark']) .dd-card-row,
+:host-context([data-theme='dark']) .dl-cycle-row:not([data-kind='best']) { --k: color-mix(in oklab, var(--c, var(--tone-card)) 62%, white); }
+:host-context([data-theme='dark']) .dl-open-bar i { background: color-mix(in oklab, var(--c) 62%, white); }

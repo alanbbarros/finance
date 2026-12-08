@@ -1,0 +1,61 @@
+/* ─── Holerite ────────────────────────────────────────────────────────────── */
+.sl-badge {
+  font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  padding: 3px 8px; border-radius: 999px; color: var(--warning); background: var(--warning-bg); cursor: default;
+}
+.sl-badge--ok { color: var(--positive); background: var(--positive-bg); }
+.sl-payslip {
+  display: grid; grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--hairline); border-radius: var(--r-md); overflow: hidden;
+}
+.sl-col { display: flex; flex-direction: column; }
+.sl-col + .sl-col { border-left: 1px dashed var(--border); }
+.sl-col-head, .sl-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 14px; font-size: 12.5px; }
+.sl-col-head {
+  background: var(--surface-2); font-weight: 600; font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-2);
+}
+.sl-row + .sl-row { border-top: 1px solid var(--hairline); }
+.sl-row > span:first-child { color: var(--ink-2); display: flex; align-items: center; }
+.sl-est { font-style: normal; font-size: 10px; color: var(--warning); margin-left: 6px; }
+
+/* ─── Rodapé: sincronia com a agenda ──────────────────────────────────────── */
+.sl-sync { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); min-width: 0; flex-wrap: wrap; }
+.sl-sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+.sl-sync[data-state='synced'] .sl-sync-dot { background: var(--positive); box-shadow: 0 0 0 3px var(--positive-bg); }
+.sl-sync[data-state='stale'] .sl-sync-dot { background: var(--warning); box-shadow: 0 0 0 3px var(--warning-bg); }
+
+/* ─── Carregando ──────────────────────────────────────────────────────────── */
+.sl-loading { display: flex; flex-direction: column; gap: 14px; }
+.sl-skel { height: 18px; border-radius: 8px; background: var(--surface-3); animation: sl-pulse 1.2s ease-in-out infinite; }
+.sl-skel--hero { height: 96px; border-radius: var(--r-lg); }
+.sl-skel--short { width: 55%; }
+@keyframes sl-pulse { 50% { opacity: 0.5; } }
+
+@media (max-width: 640px) {
+  .sl-head, .sl-body, .sl-foot { padding-inline: 16px; }
+  .sl-head { flex-wrap: wrap; }
+  .sl-head-actions { margin-left: auto; }
+  .sl-legend { grid-template-columns: 1fr; }
+  .sl-hero, .sl-pays, .sl-payslip { grid-template-columns: 1fr; }
+  .sl-kpi { align-items: flex-start; }
+  .sl-col + .sl-col { border-left: 0; border-top: 1px dashed var(--border); }
+}
+
+/* ─── Próximos 90 dias ────────────────────────────────────────────────────── */
+.sl-upcoming { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: var(--r-md); overflow: hidden; }
+.sl-upcoming li { display: grid; grid-template-columns: 130px 1fr auto; gap: 12px; align-items: center; padding: 9px 14px; font-size: 12.5px; }
+.sl-upcoming li + li { border-top: 1px solid var(--hairline); }
+.sl-up-date { color: var(--muted); font-size: 12px; }
+.sl-up-kind { display: flex; align-items: center; color: var(--ink-2); min-width: 0; }
+.sl-up-val { font-weight: 500; }
+.sl-up--adj { background: color-mix(in oklab, var(--warning-bg) 55%, transparent); }
+.sl-up-tag {
+  font-style: normal; font-size: 10.5px; color: var(--warning); margin-left: 8px;
+  padding: 1px 7px; border-radius: 999px; background: var(--warning-bg);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px;
+}
+@media (max-width: 640px) {
+  .sl-upcoming li { grid-template-columns: 1fr auto; }
+  .sl-up-date { grid-column: 1 / -1; }
+}

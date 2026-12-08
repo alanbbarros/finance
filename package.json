@@ -1,0 +1,13 @@
+{
+  "name": "finance-platform",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev:db": "docker compose up postgres",
+    "dev:api": "cd backend && mvn spring-boot:run",
+    "dev:web": "cd frontend && npm start",
+    "dev:up": "docker compose up --build",
+    "build": "npm --prefix frontend run build && cd backend && mvn package",
+    "test": "npm --prefix frontend test && cd backend && mvn test"
+  }
+}

@@ -1,0 +1,422 @@
+.dv-hero {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.85fr) minmax(560px, 1.65fr);
+  gap: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+}
+
+.dv-hero-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 190px;
+  padding: 26px 28px;
+  color: var(--accent-ink);
+  background:
+    radial-gradient(circle at 92% 0%, color-mix(in oklab, white 13%, transparent), transparent 44%),
+    var(--accent);
+}
+
+.dv-hero-value {
+  margin-top: 5px;
+  font-size: clamp(34px, 4vw, 49px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.dv-hero-main .gf-eyebrow,
+.dv-hero-note {
+  color: color-mix(in oklab, var(--accent-ink) 74%, transparent);
+}
+
+.dv-hero-note {
+  margin-top: 13px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dv-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dv-hero-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 95px;
+  padding: 16px 18px;
+  border-left: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.dv-hero-stat:nth-child(n + 4) {
+  border-bottom: 0;
+}
+
+.dv-hero-stat strong {
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.dv-hero-stat small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.dv-hero-stat--positive strong {
+  color: var(--positive);
+}
+
+.dv-hero-stat--accent {
+  grid-column: span 2;
+  background: color-mix(in oklab, var(--accent) 5%, var(--surface));
+}
+
+.dv-toolbar,
+.dv-card-head,
+.dv-schedule-head,
+.dv-field-head,
+.dv-advance-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dv-section-title {
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.dv-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 44px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.dv-empty strong {
+  color: var(--ink);
+}
+
+.dv-debt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dv-debt-card--settled {
+  border-color: color-mix(in oklab, var(--positive) 28%, var(--hairline));
+}
+
+.dv-card-head {
+  align-items: flex-start;
+}
+
+.dv-card-sub,
+.dv-drawer-sub,
+.dv-field-help {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.dv-card-sub {
+  margin-top: 4px;
+}
+
+.dv-drawer-sub {
+  margin-top: 1px;
+}
+
+.dv-head-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.dv-chip-success {
+  color: var(--positive);
+  background: var(--positive-bg);
+}
+
+.dv-financial-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+}
+
+.dv-financial-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 13px 14px;
+  background: var(--surface-2);
+  border-right: 1px solid var(--hairline);
+}
+
+.dv-financial-stat:last-child {
+  border-right: 0;
+}
+
+.dv-financial-stat strong {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.dv-financial-stat--balance strong {
+  color: var(--negative);
+}
+
+.dv-financial-stat--saved strong {
+  color: var(--positive);
+}
+
+.dv-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dv-progress-head,
+.dv-progress-foot,
+.dv-range-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+
+.dv-progress-foot,
+.dv-range-labels {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.dv-seg--advanced {
+  background: var(--positive);
+}
+
+.dv-schedule {
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+}
+
+.dv-schedule-head {
+  padding: 13px 15px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.dv-schedule-head strong {
+  display: block;
+  font-size: 13.5px;
+}
+
+.dv-schedule-legend {
+  display: flex;
+  gap: 13px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.dv-schedule-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dv-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--surface-3);
+}
+
+.dv-dot--paid {
+  background: var(--accent);
+}
+
+.dv-dot--advanced {
+  background: var(--positive);
+}
+
+.dv-schedule-table {
+  overflow-x: auto;
+}
+
+.dv-schedule-row {
+  display: grid;
+  grid-template-columns: 70px minmax(110px, 1fr) minmax(100px, 1fr) repeat(3, minmax(100px, 1fr));
+  align-items: center;
+  min-width: 710px;
+  padding: 9px 15px;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+
+.dv-schedule-row:last-child {
+  border-bottom: 0;
+}
+
+.dv-schedule-row--header {
+  color: var(--muted);
+  background: color-mix(in oklab, var(--surface-2) 55%, var(--surface));
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dv-schedule-row--future {
+  color: var(--muted);
+}
+
+.dv-status {
+  width: fit-content;
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.dv-status--paid {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dv-status--advanced {
+  color: var(--positive);
+  background: var(--positive-bg);
+}
+
+.dv-schedule-note {
+  margin: 0;
+  padding: 10px 15px;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-top: 1px solid var(--hairline);
+  font-size: 10.5px;
+}
+
+.dv-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.dv-btn-danger {
+  margin-left: auto;
+  color: var(--negative);
+}
+.dv-btn-danger:hover {
+  background: var(--negative-bg);
+}
+
+/* Empty state acolhedor */
+.dv-empty-icon {
+  font-size: 30px;
+  line-height: 1;
+}
+.dv-empty .gf-btn {
+  margin-top: 6px;
+}
+
+.cm-val-pos {
+  color: var(--positive);
+}
+
+@media (max-width: 1100px) {
+  .dv-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .dv-hero-main {
+    min-height: 150px;
+  }
+
+  .dv-financial-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .dv-financial-stat {
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .dv-financial-stat:nth-child(3n) {
+    border-right: 0;
+  }
+
+  .dv-financial-stat:nth-child(n + 4) {
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .dv-hero-grid,
+  .dv-financial-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .dv-hero-stat,
+  .dv-hero-stat:nth-child(n + 4),
+  .dv-financial-stat,
+  .dv-financial-stat:nth-child(n + 4) {
+    border-right: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .dv-hero-stat:nth-child(even),
+  .dv-financial-stat:nth-child(even) {
+    border-right: 0;
+  }
+
+  .dv-financial-stat:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+
+  .dv-hero-stat--accent {
+    grid-column: span 2;
+    border-bottom: 0;
+  }
+
+  .dv-card-head,
+  .dv-toolbar,
+  .dv-schedule-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dv-head-right {
+    justify-content: flex-start;
+  }
+
+  .dv-progress-head,
+  .dv-progress-foot {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .dv-schedule-legend {
+    flex-wrap: wrap;
+  }
+}
