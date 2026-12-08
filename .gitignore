@@ -35,3 +35,7 @@ outputs/
 
 # Bank statement imports (personal data)
 imports/
+
+# Playwright
+frontend/playwright-report/
+frontend/test-results/
