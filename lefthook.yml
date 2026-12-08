@@ -13,7 +13,7 @@ pre-commit:
 
     - name: eslint
       root: frontend/
-      glob: "src/**/*.{ts,html}"
+      glob: "frontend/**/*.{ts,html}"
       run: node_modules/.bin/eslint {staged_files}
 
     - name: spotless
