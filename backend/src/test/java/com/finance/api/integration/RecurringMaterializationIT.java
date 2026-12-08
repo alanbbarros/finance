@@ -66,6 +66,7 @@ class RecurringMaterializationIT extends PostgresIntegrationTest {
     }
 
     private List<Transaction> occurrences(RecurringTransaction rule) {
+        flushAndClear();
         return transactions.findAll().stream()
                 .filter(t ->
                         t.getRecurring() != null && t.getRecurring().getId().equals(rule.getId()))

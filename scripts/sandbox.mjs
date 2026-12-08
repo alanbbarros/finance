@@ -19,7 +19,13 @@ const PORTS = { POSTGRES_PORT: '55432', API_PORT: '18080', WEB_PORT: '14200' };
 const API = `http://localhost:${PORTS.API_PORT}/api`;
 const WEB = `http://localhost:${PORTS.WEB_PORT}`;
 
-const env = { ...process.env, ...PORTS, CONTAINER_PREFIX: PROJECT };
+// Variáveis exportadas no seu shell venceriam o --env-file na interpolação do
+// compose; removê-las garante que o sandbox use só os valores do .env.example.
+const env = { ...process.env };
+for (const key of Object.keys(env)) {
+  if (/^(POSTGRES_(DB|USER|PASSWORD|PORT)|SPRING_DATASOURCE_\w+|API_PORT|WEB_PORT|CONTAINER_PREFIX)$/.test(key)) delete env[key];
+}
+Object.assign(env, PORTS, { CONTAINER_PREFIX: PROJECT });
 const compose = (...args) => {
   const result = spawnSync(
     'docker',

@@ -37,6 +37,7 @@ class CardInvoiceCashIT extends PostgresIntegrationTest {
         purchase(card, LocalDate.of(2026, 6, 10), "-50.00"); // ciclo seguinte, fica de fora
 
         payments.payInvoice(card.getId(), TODAY, null);
+        flushAndClear();
 
         List<Transaction> cash = cashEvents();
         assertThat(cash).singleElement().satisfies(payment -> {
@@ -60,6 +61,7 @@ class CardInvoiceCashIT extends PostgresIntegrationTest {
 
         payments.payInvoice(card.getId(), TODAY, null);
         payments.payInvoice(card.getId(), TODAY, null);
+        flushAndClear();
 
         assertThat(cashEvents()).hasSize(1);
     }

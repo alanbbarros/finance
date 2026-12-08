@@ -20,6 +20,12 @@ for (const { path, name } of pages) {
   test(`${name} (${path}) abre sem erros`, async ({ page }) => {
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(`JS: ${error.message}`));
+    // Falha sem resposta HTTP (API fora do ar, DNS, CORS): o evento 'response' não dispara.
+    page.on('requestfailed', (request) => {
+      if (request.url().includes('/api/')) {
+        problems.push(`API sem resposta (${request.failure()?.errorText}): ${request.method()} ${request.url()}`);
+      }
+    });
     page.on('response', (response) => {
       const url = response.url();
       const expected = response.status() === 404 && expectedErrors.some((pattern) => pattern.test(url));

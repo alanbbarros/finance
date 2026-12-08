@@ -87,6 +87,7 @@ class SettlementIT extends PostgresIntegrationTest {
     }
 
     private java.util.List<DebtInstallment> installments() {
+        flushAndClear();
         return debts.findById(debt.getId()).orElseThrow().getInstallments();
     }
 }

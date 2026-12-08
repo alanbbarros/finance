@@ -31,6 +31,7 @@ class PayrollDebtIT extends PostgresIntegrationTest {
         debts.saveAndFlush(debt);
 
         service.settleDueInstallments(LocalDate.of(2026, 2, 5)); // vencimento da 2ª parcela
+        flushAndClear();
 
         Debt reloaded = debts.findById(debt.getId()).orElseThrow();
         assertThat(reloaded.getInstallments())
