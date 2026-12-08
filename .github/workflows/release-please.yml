@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  issues: write # rótulos "autorelease: pending/tagged" do PR de release
   pull-requests: write
 
 jobs:

@@ -13,9 +13,14 @@ pre-commit:
 
     - name: eslint
       root: frontend/
-      glob: "frontend/**/*.{ts,html}"
+      glob:
+        - "frontend/*.{ts,html}"
+        - "frontend/**/*.{ts,html}"
       run: node_modules/.bin/eslint {staged_files}
 
+    # Roda no backend inteiro (o Spotless não recebe lista de arquivos aqui).
+    # Com o hook, o lefthook esconde as mudanças fora do stage, então só os
+    # arquivos já rastreados e em stage acabam reformatados e re-adicionados.
     - name: spotless
       glob: "backend/**/*.{java,xml}"
       run: mvn -q -f backend/pom.xml spotless:apply
