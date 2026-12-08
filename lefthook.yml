@@ -1,0 +1,30 @@
+# Hooks do Git (https://lefthook.dev). Instalados por `npm install` na raiz
+# (script "prepare"). Rodam só sobre os arquivos em stage, em paralelo.
+# Pular em emergência: LEFTHOOK=0 git commit ...  (o CI checa de novo).
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: prettier
+      root: frontend/
+      glob: "*.{ts,html,css,scss,json,js,mjs}"
+      run: node_modules/.bin/prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+    - name: eslint
+      root: frontend/
+      glob: "src/**/*.{ts,html}"
+      run: node_modules/.bin/eslint {staged_files}
+
+    - name: spotless
+      glob: "backend/**/*.{java,xml}"
+      run: mvn -q -f backend/pom.xml spotless:apply
+      stage_fixed: true
+
+    - name: gitleaks
+      run: sh scripts/hooks/gitleaks-staged.sh
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: node_modules/.bin/commitlint --edit {1}

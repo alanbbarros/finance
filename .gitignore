@@ -20,7 +20,7 @@ yarn-error.log*
 # Frontend
 frontend/.angular/
 frontend/dist/
-frontend/node_modules/
+node_modules/
 frontend/coverage/
 
 # Backend
