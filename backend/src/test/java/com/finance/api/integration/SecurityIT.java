@@ -3,6 +3,7 @@ package com.finance.api.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -99,6 +100,14 @@ class SecurityIT extends PostgresIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void writesToStaticFilesAreAlsoCheckedForCsrf() throws Exception {
+        // Só a leitura de arquivos estáticos tem cadeia própria; uma escrita cai
+        // na cadeia principal e o CSRF barra antes de qualquer outra coisa.
+        mvc.perform(post("/main-ABCD1234.js")).andExpect(status().isForbidden());
+        mvc.perform(delete("/favicon.ico")).andExpect(status().isForbidden());
     }
 
     @Test

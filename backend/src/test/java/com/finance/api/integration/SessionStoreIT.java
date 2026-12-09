@@ -2,7 +2,6 @@ package com.finance.api.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.finance.api.auth.SessionCleanupJob;
 import com.finance.api.support.PostgresIntegrationTest;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -19,7 +18,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Sessões no Postgres (ADR 0008) e limpeza uma vez por dia (ADR 0018). Sem a
+ * Sessões no Postgres (ADR 0008), sem a limpeza a cada minuto (ADR 0018). Sem a
  * transação desfeita da classe base: a sessão é gravada pelo servidor em outra
  * transação, e o teste precisa enxergar o que foi de fato gravado.
  */
@@ -32,9 +31,6 @@ class SessionStoreIT extends PostgresIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbc;
-
-    @Autowired
-    SessionCleanupJob cleanup;
 
     @Autowired
     Environment env;
@@ -78,6 +74,45 @@ class SessionStoreIT extends PostgresIntegrationTest {
     }
 
     @Test
+    void theCookieValueEchoedInTheHeaderPassesCsrf() throws Exception {
+        // O que o Angular faz: lê o cookie XSRF-TOKEN e devolve o valor cru no
+        // cabeçalho X-XSRF-TOKEN. Servidor real, sem login: o CSRF vem antes da
+        // autorização, então 401 = passou pelo CSRF e parou no login; 403 = o
+        // CSRF barrou.
+        HttpClient http = HttpClient.newHttpClient();
+        String token = http
+                .send(
+                        HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/actuator/health/liveness"))
+                                .build(),
+                        HttpResponse.BodyHandlers.discarding())
+                .headers()
+                .allValues("Set-Cookie")
+                .stream()
+                .filter(cookie -> cookie.startsWith("XSRF-TOKEN="))
+                .map(cookie -> cookie.substring("XSRF-TOKEN=".length(), cookie.indexOf(';')))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(post(http, "/api/categories", token, token).statusCode()).isEqualTo(401);
+        assertThat(post(http, "/api/categories", token, null).statusCode()).isEqualTo(403);
+        assertThat(post(http, "/api/categories", token, "outro-" + token).statusCode())
+                .isEqualTo(403);
+        assertThat(post(http, "/api/logout", token, token).statusCode()).isEqualTo(204);
+        assertThat(post(http, "/api/logout", token, null).statusCode()).isEqualTo(403);
+    }
+
+    private HttpResponse<Void> post(HttpClient http, String path, String cookie, String header) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Cookie", "XSRF-TOKEN=" + cookie)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{}"));
+        if (header != null) {
+            request.header("X-XSRF-TOKEN", header);
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.discarding());
+    }
+
+    @Test
     void anonymousApiCallsCreateNoSession() throws Exception {
         HttpResponse<Void> response = HttpClient.newHttpClient()
                 .send(
@@ -92,29 +127,7 @@ class SessionStoreIT extends PostgresIntegrationTest {
     }
 
     @Test
-    void dailyCleanupDeletesOnlyExpiredSessions() {
-        long now = System.currentTimeMillis();
-        insertSession("expired", now - 1_000);
-        insertSession("valid", now + 3_600_000);
-
-        cleanup.cleanUpExpiredSessions();
-
-        assertThat(jdbc.queryForList("select primary_id from spring_session", String.class))
-                .singleElement()
-                .satisfies(id -> assertThat(id.strip()).isEqualTo("valid"));
-    }
-
-    @Test
     void springSessionsOwnEveryMinuteCleanupIsOff() {
         assertThat(env.getProperty("spring.session.jdbc.cleanup-cron")).isEqualTo("-");
-    }
-
-    private void insertSession(String id, long expiryTime) {
-        jdbc.update(
-                "insert into spring_session (primary_id, session_id, creation_time, last_access_time,"
-                        + " max_inactive_interval, expiry_time) values (?, ?, 0, 0, 60, ?)",
-                id,
-                id,
-                expiryTime);
     }
 }

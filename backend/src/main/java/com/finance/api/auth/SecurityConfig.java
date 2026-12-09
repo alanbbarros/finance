@@ -1,5 +1,6 @@
 package com.finance.api.auth;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -52,24 +53,36 @@ public class SecurityConfig {
     static final String LOGOUT_URI = "/api/logout";
 
     /**
-     * Arquivos estáticos ({@code main-ABCD1234.js}, {@code favicon.ico}): públicos,
-     * sem CSRF e sem sessão. A resposta deles pode ir para cache público e não
-     * deve levar cookie de ninguém.
+     * Leitura de arquivos estáticos ({@code main-ABCD1234.js}, {@code favicon.ico}):
+     * pública e sem sessão. A resposta pode ir para cache público e não deve levar
+     * cookie de ninguém, nem o {@code XSRF-TOKEN}.
+     *
+     * <p>Só GET e HEAD entram aqui. O CSRF continua ligado (o padrão do Spring),
+     * mas não age: métodos de leitura não precisam de token, e o token, carregado
+     * sob demanda, nunca é gerado nem gravado. Um POST para um arquivo estático
+     * cai na cadeia principal, onde o CSRF barra como em qualquer escrita.
      */
     @Bean
     @Order(1)
     SecurityFilterChain staticFilesFilterChain(HttpSecurity http) throws Exception {
-        http.securityMatcher(SecurityConfig::isStaticFile)
+        http.securityMatcher(SecurityConfig::isStaticFileRead)
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
-                .csrf(csrf -> csrf.disable())
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         return http.build();
     }
 
-    static boolean isStaticFile(HttpServletRequest request) {
+    static boolean isStaticFileRead(HttpServletRequest request) {
+        String method = request.getMethod();
         String path = request.getRequestURI();
-        return !path.startsWith("/api/")
+        // Só pedidos do navegador. O "/" vira um forward interno para o
+        // index.html, que já passou pela cadeia principal com a sessão
+        // carregada; nesta cadeia sem sessão, o Spring Security trataria o
+        // usuário logado como um login novo e trocaria o id da sessão, com a
+        // resposta já enviada: o navegador ficaria com o id antigo e deslogado.
+        return request.getDispatcherType() == DispatcherType.REQUEST
+                && ("GET".equals(method) || "HEAD".equals(method))
+                && !path.startsWith("/api/")
                 && path.substring(path.lastIndexOf('/') + 1).contains(".");
     }
 
@@ -100,6 +113,10 @@ public class SecurityConfig {
                 // Lembrar exigiria criar uma sessão (linha no banco) para cada
                 // acesso anônimo à API, inclusive de robôs, acordando o Neon.
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
+                // spa() = CookieCsrfTokenRepository.withHttpOnlyFalse() mais o
+                // SpaCsrfTokenRequestHandler: aceita o valor cru do cookie no
+                // cabeçalho (o que o Angular manda) e mantém a proteção BREACH
+                // para o token renderizado no servidor.
                 .csrf(csrf -> csrf.spa())
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class);
         return http.build();

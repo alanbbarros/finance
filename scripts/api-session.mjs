@@ -11,6 +11,9 @@
 
 const SESSION = 'SESSION';
 const XSRF = 'XSRF-TOKEN';
+// Tela de login do Google (authorization endpoint do OIDC). Compara a origem
+// inteira: "termina com google.com" aceitaria evilgoogle.com.
+const GOOGLE_LOGIN_ORIGIN = 'https://accounts.google.com';
 
 export async function openSession(apiBase) {
   const jar = new Map();
@@ -45,15 +48,15 @@ export async function openSession(apiBase) {
         if (res.status >= 400) throw new Error(`Login falhou: ${res.status} em ${url}`);
         break;
       }
-      const next = new URL(location, url).toString();
-      if (new URL(next).hostname.endsWith('google.com')) {
+      const next = new URL(location, url);
+      if (next.origin === GOOGLE_LOGIN_ORIGIN) {
         throw new Error(
           'Esta API usa o login real do Google, que um script não consegue fazer.\n' +
             'Entre no app pelo navegador e rode de novo com API_SESSION=<valor do cookie SESSION>.',
         );
       }
-      if (new URL(next).origin === origin && !new URL(next).pathname.startsWith('/api/')) break;
-      url = next;
+      if (next.origin === origin && !next.pathname.startsWith('/api/')) break;
+      url = next.toString();
     }
   }
 
