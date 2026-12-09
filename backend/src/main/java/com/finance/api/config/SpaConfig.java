@@ -2,6 +2,7 @@ package com.finance.api.config;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.regex.Pattern;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
@@ -61,6 +62,10 @@ public class SpaConfig implements WebMvcConfigurer {
     /** Devolve o arquivo pedido ou, para rotas do Angular, o {@code index.html}. */
     static class SpaFallbackResolver extends PathResourceResolver {
 
+        private static final Pattern STATIC_FILE = Pattern.compile(
+                "\\.(?:js|mjs|map|css|html|ico|png|jpe?g|gif|svg|webp|woff2?|ttf|json|txt|xml|webmanifest)$",
+                Pattern.CASE_INSENSITIVE);
+
         @Override
         protected Resource getResource(String resourcePath, Resource location) throws IOException {
             Resource requested = location.createRelative(resourcePath);
@@ -79,10 +84,13 @@ public class SpaConfig implements WebMvcConfigurer {
             return path.equals(api) || path.startsWith(api + "/");
         }
 
-        /** {@code /favicon.ico} ausente deve dar 404, não o HTML do app. */
+        /**
+         * {@code /favicon.ico} ausente deve dar 404, não o HTML do app. Só
+         * extensões de arquivo estático contam, para uma rota com ponto
+         * (ex.: {@code /relatorio/v1.2}) continuar abrindo o Angular.
+         */
         private static boolean looksLikeAFile(String path) {
-            String last = path.substring(path.lastIndexOf('/') + 1);
-            return last.contains(".");
+            return STATIC_FILE.matcher(path).find();
         }
     }
 }

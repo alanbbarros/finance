@@ -49,7 +49,7 @@ class SpaRoutingIT extends PostgresIntegrationTest {
 
     @Test
     void angularRoutesFallBackToIndexWithoutCache() throws Exception {
-        for (String route : new String[] {"/", "/cartoes", "/lancamentos/2026-06"}) {
+        for (String route : new String[] {"/", "/cartoes", "/lancamentos/2026-06", "/relatorio/v1.2"}) {
             HttpResponse<String> response = get(route);
 
             assertThat(response.statusCode()).as(route).isEqualTo(200);

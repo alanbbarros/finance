@@ -24,7 +24,8 @@ RUN java -Djarmode=tools -jar target/finance-api.jar extract --destination /extr
 
 # --- 3. Runtime ------------------------------------------------------------
 FROM eclipse-temurin:21-jre-alpine
-RUN apk add --no-cache tzdata     && addgroup -S app && adduser -S -G app app
+RUN apk add --no-cache tzdata \
+    && addgroup -S app && adduser -S -G app app
 WORKDIR /app
 COPY --from=api --chown=app:app /extracted/ ./
 
@@ -42,12 +43,20 @@ ENV JAVA_FLAGS="-XX:+UseSerialGC -XX:MaxRAMPercentage=60 -Xss512k -XX:TieredStop
 # Treino do CDS: sobe o contexto do Spring sem banco e sai logo depois do
 # refresh, gravando as classes carregadas em app.jsa. Na subida real, a JVM
 # lê esse arquivo em vez de carregar e verificar cada classe de novo.
-RUN java $JAVA_FLAGS -XX:ArchiveClassesAtExit=app.jsa         -Dspring.context.exit=onRefresh         -Dspring.flyway.enabled=false         -Dspring.jpa.hibernate.ddl-auto=none         -Dspring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect         -Dspring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false         -jar finance-api.jar     && chown app:app app.jsa
+RUN java $JAVA_FLAGS -XX:ArchiveClassesAtExit=app.jsa \
+        -Dspring.context.exit=onRefresh \
+        -Dspring.flyway.enabled=false \
+        -Dspring.jpa.hibernate.ddl-auto=none \
+        -Dspring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect \
+        -Dspring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false \
+        -jar finance-api.jar \
+    && chown app:app app.jsa
 USER app
 
 # Fuso do container e da JVM (ADR 0009). O "hoje" do app já vem do Clock em
 # America/Sao_Paulo; isto acerta horários de log e datas de auditoria.
-ENV TZ=America/Sao_Paulo     SERVER_PORT=8080
+ENV TZ=America/Sao_Paulo \
+    SERVER_PORT=8080
 EXPOSE 8080
 # sh -c para expandir $JAVA_FLAGS; exec para o java ser o PID 1 e receber o
 # SIGTERM do Render (desligamento gracioso).
