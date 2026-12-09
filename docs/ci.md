@@ -94,4 +94,61 @@ Chega num PR próprio da Fase 4.
 
 ## release-please com GitHub App
 
-Chega num PR próprio da Fase 4.
+O workflow `release-please` usa o token de um **GitHub App** em vez do
+`GITHUB_TOKEN`.
+
+**Por quê:** tudo o que o `GITHUB_TOKEN` cria (PR, push, tag, release) não
+dispara outros workflows, de propósito, para evitar loops. Com ele:
+
+- o PR de release não roda o CI, e com checks obrigatórios fica preso;
+- a release criada não dispara o workflow de deploy (Fase 6).
+
+**Por que App e não um token pessoal (PAT):** o PAT age como você, em todos
+os seus repositórios, e costuma durar meses. O token do App é gerado a cada
+execução, vale 1 hora, só neste repositório e só com as permissões pedidas;
+os commits e o PR aparecem como o bot do App, não como você.
+
+**Onde ficam as credenciais:** no environment `release` do GitHub, que só a
+`main` pode usar (ADR 0021). Um workflow numa branch qualquer não lê a chave.
+O client ID não é segredo (vai em *variável*); a chave privada é (vai em
+*secret*).
+
+### Passo a passo (feito pelo dono do repositório)
+
+1. **Criar o App:** GitHub > foto do perfil > *Settings* > *Developer
+   settings* > *GitHub Apps* > *New GitHub App*.
+   - *GitHub App name:* um nome único, ex. `finance-release-<seu-usuario>`.
+   - *Homepage URL:* a URL do repositório.
+   - *Webhook:* desmarcar **Active** (o App não recebe eventos).
+   - *Repository permissions:* **Contents: Read and write**, **Pull requests:
+     Read and write**, **Issues: Read and write**. *Metadata: Read-only* vem
+     marcado e é obrigatório. Nada mais.
+   - *Where can this GitHub App be installed?* **Only on this account**.
+   - *Create GitHub App*.
+2. **Gerar a chave:** na página do App (*General*), anotar o **Client ID**
+   e, em *Private keys*, clicar em *Generate a private key*. O navegador
+   baixa um arquivo `.pem`.
+3. **Instalar só neste repositório:** menu lateral *Install App* >
+   *Install* na sua conta > **Only select repositories** > `finance` >
+   *Install*.
+4. **Cadastrar no environment:** no repositório, *Settings* >
+   *Environments* > *New environment* > nome **`release`** > *Configure
+   environment*.
+   - *Deployment branches and tags:* **Selected branches and tags** > *Add
+     deployment branch or tag rule* > `main`.
+   - *Environment variables* > *Add variable*: nome
+     **`RELEASE_APP_CLIENT_ID`**, valor = o Client ID do passo 2.
+   - *Environment secrets* > *Add secret*: nome
+     **`RELEASE_APP_PRIVATE_KEY`**, valor = o conteúdo inteiro do `.pem`
+     (de `-----BEGIN` até `-----END ... KEY-----`).
+5. **Apagar o `.pem` local** (e da lixeira). Se precisar de outra chave,
+   gere uma nova no App e revogue a antiga.
+6. Só então fazer o merge do PR que troca o token. O primeiro push na `main`
+   depois disso deve abrir/atualizar o PR de release **com** o CI rodando.
+
+O environment também é criado (e mantido) pelo `setup-repo.sh`; criar pelo
+painel antes não conflita.
+
+**Rotação ou vazamento da chave:** *Generate a private key* no App, trocar
+o secret, apagar a chave antiga no App. A chave só gera tokens deste App,
+que só tem acesso a este repositório.
