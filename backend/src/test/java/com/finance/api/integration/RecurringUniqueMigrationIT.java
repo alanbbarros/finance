@@ -34,6 +34,9 @@ class RecurringUniqueMigrationIT {
     // Grupo 3 (30/08): dois agendados, um referenciado por parcela de dívida.
     private static final UUID SCHEDULED_FREE = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID SCHEDULED_REFERENCED = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    // Grupo 4 (30/09): idem, mas referenciado por item de acerto mensal.
+    private static final UUID SETTLEMENT_FREE = UUID.fromString("00000000-0000-0000-0000-000000000003");
+    private static final UUID SETTLEMENT_REFERENCED = UUID.fromString("00000000-0000-0000-0000-000000000004");
 
     @BeforeAll
     static void migrateWithDuplicates() {
@@ -65,6 +68,18 @@ class RecurringUniqueMigrationIT {
                 UUID.randomUUID(),
                 debt,
                 SCHEDULED_REFERENCED);
+        insert(SETTLEMENT_FREE, "2026-09-30", "scheduled");
+        insert(SETTLEMENT_REFERENCED, "2026-09-30", "scheduled");
+        UUID settlement = UUID.randomUUID();
+        jdbc.update(
+                "insert into settlements (id, month_key, settled_on, total_amount) values (?, '2026-09', '2026-09-30', 10)",
+                settlement);
+        jdbc.update(
+                "insert into settlement_items (id, settlement_id, kind, label, amount, transaction_id)"
+                        + " values (?, ?, 'purchase', 'Compra', 10, ?)",
+                UUID.randomUUID(),
+                settlement,
+                SETTLEMENT_REFERENCED);
 
         flyway(dataSource, "9").migrate();
     }
@@ -92,6 +107,12 @@ class RecurringUniqueMigrationIT {
     void keepsTheReferencedForecastAndDropsTheFreeOne() {
         assertThat(recurringOf(SCHEDULED_REFERENCED)).isEqualTo(RULE);
         assertThat(exists(SCHEDULED_FREE)).isFalse();
+    }
+
+    @Test
+    void keepsTheForecastReferencedBySettlement() {
+        assertThat(recurringOf(SETTLEMENT_REFERENCED)).isEqualTo(RULE);
+        assertThat(exists(SETTLEMENT_FREE)).isFalse();
     }
 
     @Test
