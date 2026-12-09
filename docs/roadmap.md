@@ -85,7 +85,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 ## 7. Go-live 🔄
 
 - [x] Checklist do go-live e script de migração local → Neon, que exige
-  confirmação digitada e banco vazio (`docs/runbook.md#go-live`, #PR7)
+  confirmação digitada e banco vazio (`docs/runbook.md#go-live`, #71)
 - [ ] Migração dos dados reais (você, só com OK, antes do primeiro deploy)
 - [ ] Primeiro deploy em produção (você, com aprovação no environment)
 - [ ] CD testado de ponta a ponta com o `workflow_dispatch` (você)
