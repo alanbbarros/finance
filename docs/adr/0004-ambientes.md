@@ -1,6 +1,6 @@
 # 0004. Três ambientes: local, staging e produção
 
-- **Status:** Aceito
+- **Status:** Substituído por [0019](0019-ambientes-local-e-producao.md)
 - **Data:** 2026-12-08
 
 ## Contexto

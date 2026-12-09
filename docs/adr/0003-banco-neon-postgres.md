@@ -1,6 +1,6 @@
 # 0003. Banco Neon Postgres, um banco por ambiente
 
-- **Status:** Aceito
+- **Status:** Substituído por [0018](0018-banco-neon-sem-conexao-ociosa.md)
 - **Data:** 2026-12-08
 
 ## Contexto

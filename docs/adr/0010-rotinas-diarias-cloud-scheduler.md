@@ -1,6 +1,6 @@
 # 0010. Rotinas diárias disparadas pelo Cloud Scheduler
 
-- **Status:** Aceito
+- **Status:** Substituído por [0022](0022-rotinas-diarias-no-proprio-app.md)
 - **Data:** 2026-12-08
 
 ## Contexto

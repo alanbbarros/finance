@@ -13,17 +13,26 @@ Para criar um novo: copie `0000-template.md` para o próximo número livre.
 | Nº | Decisão | Status |
 |----|---------|--------|
 | [0001](0001-registrar-decisoes-em-adr.md) | Registrar decisões em ADRs | Aceito |
-| [0002](0002-hospedagem-cloud-run.md) | Hospedagem no Cloud Run, um container só | Aceito |
-| [0003](0003-banco-neon-postgres.md) | Banco Neon Postgres, um banco por ambiente | Aceito |
-| [0004](0004-ambientes.md) | Três ambientes: local, staging e produção | Aceito |
-| [0005](0005-ci-cd-github-actions-wif.md) | CI/CD no GitHub Actions com Workload Identity Federation | Aceito |
-| [0006](0006-artifact-registry.md) | Imagens no Artifact Registry com limpeza automática | Aceito |
-| [0007](0007-gestao-de-segredos.md) | Segredos no Secret Manager e GitHub Environments | Aceito |
+| [0002](0002-hospedagem-cloud-run.md) | Hospedagem no Cloud Run, um container só | Substituído por 0017 |
+| [0003](0003-banco-neon-postgres.md) | Banco Neon Postgres, um banco por ambiente | Substituído por 0018 |
+| [0004](0004-ambientes.md) | Três ambientes: local, staging e produção | Substituído por 0019 |
+| [0005](0005-ci-cd-github-actions-wif.md) | CI/CD no GitHub Actions com Workload Identity Federation | Substituído por 0020 |
+| [0006](0006-artifact-registry.md) | Imagens no Artifact Registry com limpeza automática | Substituído por 0020 |
+| [0007](0007-gestao-de-segredos.md) | Segredos no Secret Manager e GitHub Environments | Substituído por 0021 |
 | [0008](0008-autenticacao-google-oidc-bff.md) | Login com Google OIDC no padrão BFF | Aceito |
 | [0009](0009-fuso-horario.md) | Fuso horário fixo America/Sao_Paulo | Aceito |
-| [0010](0010-rotinas-diarias-cloud-scheduler.md) | Rotinas diárias disparadas pelo Cloud Scheduler | Aceito |
-| [0011](0011-observabilidade.md) | Logs JSON, Actuator, Sentry e monitor externo | Aceito |
-| [0012](0012-backup-r2.md) | Backup diário criptografado no Cloudflare R2 | Aceito |
+| [0010](0010-rotinas-diarias-cloud-scheduler.md) | Rotinas diárias disparadas pelo Cloud Scheduler | Substituído por 0022 |
+| [0011](0011-observabilidade.md) | Logs JSON, Actuator, Sentry e monitor externo | Substituído por 0023 |
+| [0012](0012-backup-r2.md) | Backup diário criptografado no Cloudflare R2 | Substituído por 0024 |
 | [0013](0013-versionamento-e-releases.md) | Conventional Commits, SemVer e release-please | Aceito |
 | [0014](0014-visibilidade-do-repositorio.md) | Repositório público, começando de uma foto limpa | Aceito |
 | [0015](0015-qualidade-local-e-hooks.md) | Formatadores, lint e hooks com lefthook | Aceito |
+| [0016](0016-custo-zero-sem-cartao.md) | Custo zero sem cartão de crédito cadastrado | Aceito |
+| [0017](0017-hospedagem-render.md) | Hospedagem no Render Free, um container sempre acordado | Aceito |
+| [0018](0018-banco-neon-sem-conexao-ociosa.md) | Banco Neon na Virgínia, só produção, sem conexões ociosas | Aceito |
+| [0019](0019-ambientes-local-e-producao.md) | Ambientes: local, sandbox e produção, sem staging | Aceito |
+| [0020](0020-imagens-ghcr-e-deploy-hook.md) | Imagens no GHCR e deploy por deploy hook do Render | Aceito |
+| [0021](0021-segredos-render-e-github-environments.md) | Segredos no Render e em GitHub Environments | Aceito |
+| [0022](0022-rotinas-diarias-no-proprio-app.md) | Rotinas diárias no próprio app, com recuperação na subida | Aceito |
+| [0023](0023-observabilidade-e-keep-alive.md) | Logs JSON, Actuator, Sentry, keep-alive e alerta de rotina | Aceito |
+| [0024](0024-backup-backblaze-b2.md) | Backup diário criptografado no Backblaze B2 | Aceito |
