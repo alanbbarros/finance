@@ -17,10 +17,12 @@ Decisões de fundo: ADRs [0013](adr/0013-versionamento-e-releases.md)
   que não roda nunca reporta o check, e o PR fica preso em "Expected".
 - **Ações fixadas por SHA** com a versão em comentário. Tag é mutável: em
   2026 as tags do `trivy-action` foram reapontadas para código malicioso, e
-  quem usava `@v0.x` rodou o ataque. O SHA não muda; o Dependabot atualiza o
-  SHA e o comentário juntos.
-- **Permissões mínimas.** Todo workflow começa com `contents: read`; só o job
-  que precisa escrever ganha mais (ex.: `security-events: write` para SARIF).
+  quem usava `@v0.x` rodou o ataque. O SHA não muda; o Dependabot
+  (`github-actions` no `dependabot.yml`) atualiza o SHA e o comentário juntos.
+- **Permissões mínimas.** Workflow começa com `contents: read`; só o job que
+  precisa escrever ganha mais (ex.: `security-events: write` para SARIF). O
+  `release-please` ainda pede escrita até passar a usar o token de um GitHub
+  App (seção no fim).
 - **`persist-credentials: false`** no checkout: o token não fica gravado no
   `.git/config` para os passos seguintes (que rodam código de dependências).
 - **Node pela `.nvmrc`** (24, LTS ativo): uma fonte só para dev, CI e
@@ -34,7 +36,7 @@ a execução anterior.
 | Job | O que faz | Por quê | Local |
 | --- | --- | --- | --- |
 | `backend` | `mvn verify` com Java 21 (Temurin) | Spotless, unitários e integração com Postgres real (Testcontainers; o runner já tem Docker) | `cd backend && mvn verify` |
-| `frontend` | `npm ci`, `format:check`, `lint`, `test` (Vitest), `build` | Formato, lint com catraca de avisos, testes da camada de cálculo e o build de produção do Angular | `npm run verify` (raiz) |
+| `frontend` | `npm ci`, `format:check`, `lint`, `test` (Vitest), `build` | Formato, lint com catraca de avisos, testes da camada de cálculo e o build de produção do Angular | `cd frontend && npm ci && npm run format:check && npm run lint && npm test && npm run build` |
 | `gitleaks` | gitleaks no histórico inteiro | Segredo apagado num commit antigo continua no histórico; o hook só olha o que está em stage | `sh scripts/hooks/gitleaks-staged.sh` |
 
 - **Cache:** `setup-java` guarda o `~/.m2` (chave: hash do `pom.xml`) e
