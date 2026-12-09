@@ -8,6 +8,7 @@ import io.sentry.protocol.Message;
 import io.sentry.protocol.Request;
 import io.sentry.protocol.SentryException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
@@ -24,8 +25,13 @@ public class SentryScrubber implements SentryOptions.BeforeSendCallback {
     private static final List<Map.Entry<Pattern, String>> MASKS = List.of(
             Map.entry(Pattern.compile("\\b\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}\\b"), "[cpf]"),
             Map.entry(Pattern.compile("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+"), "[email]"),
-            // 1.234,56 · 1234,56 · 1234.56 · -10.00
-            Map.entry(Pattern.compile("-?\\d{1,3}(?:[.\\s]\\d{3})*,\\d{2}\\b|-?\\d+[.,]\\d{2}\\b"), "[valor]"));
+            // Detalhe de constraint do Postgres: "Key (description)=(Mercado X)".
+            Map.entry(Pattern.compile("\\)=\\([^)]*\\)"), ")=([dado])"),
+            // 1.234,56 · 1234,56 · 1234.56 · -10.00, sem pegar pedaço de data
+            // (15.12.2026) nem de IP (192.168.10.20).
+            Map.entry(
+                    Pattern.compile("(?<![\\d.,])-?(?:\\d{1,3}(?:[.\\s]\\d{3})*,\\d{2}|\\d+[.,]\\d{2})(?![.,]?\\d)"),
+                    "[valor]"));
 
     private static final List<String> SAFE_HEADERS = List.of("user-agent", "content-type", "accept");
 
@@ -68,7 +74,7 @@ public class SentryScrubber implements SentryOptions.BeforeSendCallback {
         request.setQueryString(null);
         request.setEnvs(null);
         if (request.getHeaders() != null) {
-            request.getHeaders().keySet().removeIf(name -> !SAFE_HEADERS.contains(name.toLowerCase()));
+            request.getHeaders().keySet().removeIf(name -> !SAFE_HEADERS.contains(name.toLowerCase(Locale.ROOT)));
         }
     }
 

@@ -70,8 +70,16 @@ class SentryScrubberTest {
     }
 
     @Test
-    void keepsIdsAndDatesReadable() {
+    void keepsIdsDatesAndAddressesReadable() {
         assertThat(SentryScrubber.mask("Recorrência 42 em 2026-12-15 não encontrada"))
                 .isEqualTo("Recorrência 42 em 2026-12-15 não encontrada");
+        assertThat(SentryScrubber.mask("vencimento 15.12.2026 via 192.168.10.20"))
+                .isEqualTo("vencimento 15.12.2026 via 192.168.10.20");
+    }
+
+    @Test
+    void masksPostgresConstraintDetails() {
+        assertThat(SentryScrubber.mask("Detail: Key (description, amount)=(Mercado X, 10.50) already exists."))
+                .isEqualTo("Detail: Key (description, amount)=([dado]) already exists.");
     }
 }
