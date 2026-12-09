@@ -39,11 +39,13 @@ echo "2/4 Subindo Postgres 17 descartável..."
 docker run -d --name "$container" \
   -e POSTGRES_PASSWORD=restore-test -e POSTGRES_DB=finance \
   postgres:17-alpine > /dev/null
-for _ in $(seq 1 30); do
-  docker exec "$container" pg_isready -U postgres -d finance > /dev/null 2>&1 && break
+# -h 127.0.0.1: durante a inicialização a imagem sobe um servidor temporário
+# só no socket e depois reinicia; pelo TCP, "pronto" é o servidor definitivo.
+for _ in $(seq 1 60); do
+  docker exec "$container" pg_isready -h 127.0.0.1 -U postgres -d finance > /dev/null 2>&1 && break
   sleep 1
 done
-docker exec "$container" pg_isready -U postgres -d finance > /dev/null
+docker exec "$container" pg_isready -h 127.0.0.1 -U postgres -d finance > /dev/null
 
 echo "3/4 Restaurando..."
 docker cp "$workdir/finance.dump" "$container:/tmp/finance.dump"
@@ -52,7 +54,8 @@ docker exec "$container" pg_restore --exit-on-error --no-owner --no-privileges \
 
 echo "4/4 Conferindo (só contagens)..."
 docker exec "$container" psql -U postgres -d finance -v ON_ERROR_STOP=1 -At -c \
-  "SELECT 'última migration: ' || max(version) FROM flyway_schema_history WHERE success;"
+  "SELECT 'última migration: V' || version FROM flyway_schema_history
+   WHERE success ORDER BY installed_rank DESC LIMIT 1;"
 # Contagem estimada pelas estatísticas, que o ANALYZE atualiza.
 docker exec "$container" psql -U postgres -d finance -v ON_ERROR_STOP=1 -c "ANALYZE;" > /dev/null
 docker exec "$container" psql -U postgres -d finance -v ON_ERROR_STOP=1 -c "

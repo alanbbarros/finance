@@ -37,8 +37,10 @@ jobs:
     env:
       HC_URL: ${{ secrets.HEALTHCHECKS_BACKUP_URL }}
     steps:
+      # Healthchecks.io fora do ar não pode impedir o backup: quem avisa é o
+      # ping de sucesso (ou a falta dele).
       - name: Avisar início ao Healthchecks.io
-        run: curl -fsS -m 10 --retry 3 -o /dev/null "$HC_URL/start"
+        run: curl -fsS -m 10 --retry 3 -o /dev/null "$HC_URL/start" || true
 
       # pg_dump precisa ser da mesma major do servidor ou mais nova (Neon e
       # compose em Postgres 17). O runner traz outra versão: instala a 17 do
@@ -71,8 +73,10 @@ jobs:
           ls -l finance.dump.age
 
       # B2 pela API S3 (AWS CLI já vem no runner). A região está no endpoint:
-      # https://s3.<região>.backblazeb2.com. A chave só escreve neste bucket;
-      # a retenção é a regra de ciclo de vida do próprio bucket.
+      # https://s3.<região>.backblazeb2.com (aceita com ou sem https://). A
+      # chave só escreve neste bucket; a retenção é a regra de ciclo de vida
+      # do próprio bucket. As duas variáveis *_CHECKSUM_*: o AWS CLI v2 recente
+      # manda checksums CRC por padrão, que a API S3 do B2 não aceita.
       - name: Enviar ao Backblaze B2
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY_ID }}
@@ -84,7 +88,7 @@ jobs:
           export AWS_DEFAULT_REGION
           key="finance/$(date -u +%Y/%m)/finance-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
           aws s3 cp finance.dump.age "s3://$B2_BUCKET/$key" \
-            --endpoint-url "$B2_S3_ENDPOINT" --only-show-errors
+            --endpoint-url "$endpoint" --only-show-errors
           echo "Enviado: $key"
 
       - name: Avisar sucesso ao Healthchecks.io
