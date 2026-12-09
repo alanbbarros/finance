@@ -45,3 +45,13 @@ uma URL secreta que, chamada, faz o deploy.
 Em nuvem com IAM (GCP, AWS, Azure), voltar à federação OIDC do ADR 0005: sem
 segredo permanente. Em PaaS sem OIDC, o deploy hook com escopo mínimo e
 aprovação manual no environment é o padrão.
+
+## Revisões (2026-12-09)
+- O rollback por imagem anterior depende de migrations compatíveis com essa
+  versão, e o plano B (build no Render) troca "imagem idêntica" por "mesmo
+  commit + smoke test no publicado". Ambos no ADR
+  [0026](0026-migrations-compativeis-e-rollback.md).
+- O release-please com `GITHUB_TOKEN` não dispara outro workflow a partir da
+  tag ou da release que ele cria. A Fase 4 troca pelo token de um GitHub App
+  (PR #38); o deploy deve escutar a release criada por esse token ou ser
+  encadeado no mesmo workflow pelo output `release_created`.

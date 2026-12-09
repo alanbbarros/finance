@@ -11,7 +11,7 @@ O que precisa existir antes de cada fase, e como conferir.
 | Docker Desktop | 27+ | `docker version` (cliente **e** servidor) | ok (29.4) |
 | Java (Temurin) | 21 | `java -version` | ok (21.0.10) |
 | Maven | 3.9 | `mvn -version` | ok (3.9.15) |
-| Node.js | 22 ou 24 LTS | `node --version` | **atualizar**: 20.19 saiu de suporte em abr/2026 |
+| Node.js | 22.13+ ou 24 LTS (Angular e ESLint exigem 22.13 na série 22) | `node --version` | **atualizar**: 20.19 saiu de suporte em abr/2026 |
 | age | 1.2+ | `age --version` | **instalar** (Fase 8, criptografia do backup) |
 | gitleaks | opcional | roda via Docker: `docker run --rm -v ${PWD}:/repo ghcr.io/gitleaks/gitleaks:latest git /repo` | ok via Docker |
 

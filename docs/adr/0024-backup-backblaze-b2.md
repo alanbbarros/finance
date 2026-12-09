@@ -14,6 +14,9 @@ Backblaze B2 dá 10 GB grátis e anuncia cadastro sem cartão.
 - `pg_dump` diário via GitHub Actions (cron), **criptografado com `age`
   usando só a chave pública** antes de sair do runner, enviado a um bucket
   privado no **Backblaze B2**.
+- O `pg_dump` conecta com o role **só leitura** `finance_backup` (ADR 0021),
+  cuja URL fica no environment `backup` do GitHub. O role do app, que
+  escreve, nunca sai do Render.
 - Chave do B2 restrita a esse bucket, só com permissão de escrita e
   listagem, guardada no environment `backup` do GitHub.
 - Retenção por regra de ciclo de vida do bucket (ex.: 30 diários).
@@ -41,3 +44,7 @@ Backblaze B2 dá 10 GB grátis e anuncia cadastro sem cartão.
 
 ## Como replicar no SaaS
 Igual, com restauração testada de forma agendada e retenção alinhada à LGPD.
+
+## Errata (2026-12-09)
+O texto original não dizia com qual credencial o runner lê o Neon. Agora
+diz: um role dedicado, só leitura, no environment `backup`.

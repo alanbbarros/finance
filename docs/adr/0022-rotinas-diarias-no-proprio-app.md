@@ -39,3 +39,13 @@ pode reiniciá-lo a qualquer momento.
 Com mais de uma instância, `@Scheduled` roda em todas: usar lock distribuído
 (ShedLock) ou mover as rotinas para um job ou fila. Rotinas por tenant
 sempre em fila.
+
+## Errata (2026-12-09)
+"Atrasa, mas não se perde" vale para a baixa do consignado, que procura todas
+as parcelas vencidas. Para as recorrências não valia: a rotina só gera de
+hoje até hoje + 90 dias, então uma parada de mais de 90 dias deixa
+ocorrências para trás; e a chave `(recurring_id, date)` recria ocorrências
+excluídas ou movidas. A correção (identidade pela competência, exceções
+preservadas e recuperação a partir do último ponto processado) está no ADR
+[0025](0025-recorrencias-por-competencia.md), proposto; quando ele for
+aceito, substitui esta parte.
