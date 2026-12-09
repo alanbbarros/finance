@@ -62,3 +62,25 @@ Ao fim de cada fase: o que aprendi, armadilhas e como replicar no SaaS.
   escopo mínimo e aprovação manual é a alternativa.
 - Para o SaaS: decidir o fornecedor só depois de criar a conta de teste e
   ver o que o cadastro exige.
+
+## Fase 4: CI (2026-12-09)
+- O check obrigatório é o **nome do job**. Renomear um job ou pôr `paths:`
+  num workflow obrigatório trava todo merge em "Expected"; por isso o
+  `setup-repo.sh` confere que os workflows existem antes de exigir os checks.
+- O que o `GITHUB_TOKEN` cria não dispara workflows. Com checks obrigatórios,
+  o PR de release do release-please ficaria preso; o token de um GitHub App
+  (1 hora, um repositório) resolve sem PAT.
+- Ação fixada por **SHA**, não por tag: tags do `trivy-action` foram
+  reapontadas para código malicioso em 2026. O Dependabot atualiza o SHA.
+- Armadilha: o Dependabot não aceita âncoras YAML no `dependabot.yml`; o
+  próprio PR mostra o erro num check de validação.
+- Armadilha: prefixo `build(deps)` em dependência de runtime faz a correção
+  de segurança ficar parada na `main` (release-please não gera versão). Runtime
+  usa `fix(deps)`; dev-dependency, `build(deps-dev)`.
+- Scanner novo num repositório antigo acha dívida antiga (CVEs no Angular e no
+  driver do Postgres, container como root). Ele entra como check obrigatório
+  só depois da limpeza, senão todo PR paga por um problema que não causou.
+- O smoke E2E com build Docker leva ~4 min contra ~1,5 min do resto: ficou
+  opcional (rótulo `e2e`) até rodar contra a imagem publicada (Fase 6).
+- Para o SaaS: CI, CodeQL, Dependabot agrupado e checks obrigatórios no
+  primeiro PR, quando ainda não há dívida para limpar.
