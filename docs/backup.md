@@ -30,10 +30,11 @@ Nunca cole segredo no chat nem em arquivo do repositório. Os comandos
    O comando mostra a chave pública (`age1...`). Copie o **conteúdo inteiro**
    do arquivo para o gerenciador de senhas e apague o arquivo.
 2. **Role `finance_backup` no Neon.** Gere uma senha forte no gerenciador de
-   senhas e rode com a URL do dono do banco (console do Neon → *Connect*):
+   senhas e rode com a URL do role que roda as migrations do app, o dono das
+   tabelas (console do Neon → *Connect*):
    ```bash
    FINANCE_BACKUP_PASSWORD='<senha>' FINANCE_APP_ROLE='<role das migrations>' \
-     psql "<URL do dono>" -v ON_ERROR_STOP=1 -f infra/backup/backup-role.sql
+     psql "<URL do role das migrations>" -v ON_ERROR_STOP=1 -f infra/backup/backup-role.sql
    ```
    A conferência no fim deve listar só `SELECT`. Monte a URL do backup com o
    host **direto** (sem `-pooler`: o pooler em modo transação atrapalha o

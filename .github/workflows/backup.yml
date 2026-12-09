@@ -83,8 +83,12 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
           B2_BUCKET: ${{ vars.B2_BUCKET }}
           B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
         run: |
-          AWS_DEFAULT_REGION="$(printf '%s' "$B2_S3_ENDPOINT" | sed -E 's#^https://s3\.([^.]+)\..*#\1#')"
+          host="${B2_S3_ENDPOINT#https://}"
+          endpoint="https://$host"
+          AWS_DEFAULT_REGION="$(printf '%s' "$host" | sed -E 's#^s3\.([^.]+)\..*#\1#')"
           export AWS_DEFAULT_REGION
           key="finance/$(date -u +%Y/%m)/finance-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
           aws s3 cp finance.dump.age "s3://$B2_BUCKET/$key" \

@@ -5,12 +5,15 @@
 -- Crie o role por SQL, NÃO pelo console do Neon: role criado no console entra
 -- no `neon_superuser` e poderia escrever.
 --
--- Uso (psql 15+, com a URL do dono do banco; nada disso vai para o repo):
+-- Uso (psql 15+; nada disso vai para o repo):
 --   FINANCE_BACKUP_PASSWORD='<senha gerada>' FINANCE_APP_ROLE='<role das migrations>' \
---     psql "<URL do dono>" -v ON_ERROR_STOP=1 -f infra/backup/backup-role.sql
+--     psql "<URL do role das migrations>" -v ON_ERROR_STOP=1 -f infra/backup/backup-role.sql
 --
--- FINANCE_APP_ROLE é o role que roda as migrations (dono das tabelas): as
--- permissões padrão abaixo valem para as tabelas que ele criar no futuro.
+-- Rode com a URL do role que roda as migrations (FINANCE_APP_ROLE, dono das
+-- tabelas): só o dono concede SELECT nelas, e ALTER DEFAULT PRIVILEGES FOR
+-- ROLE exige ser esse role. Se ele não puder criar roles (CREATEROLE), crie
+-- só o `finance_backup` com o role do console do Neon e rode o script de
+-- novo com o das migrations.
 
 \getenv backup_password FINANCE_BACKUP_PASSWORD
 \getenv app_role FINANCE_APP_ROLE
