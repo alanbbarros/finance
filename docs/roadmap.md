@@ -58,7 +58,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 
 ## 5. Infraestrutura 🔄
 
-- [x] Scripts do Neon e do Render e guia passo a passo (`docs/deploy.md`, #PR5)
+- [x] Scripts do Neon e do Render e guia passo a passo (`docs/deploy.md`, #67)
 - [ ] Contas no Neon e no Render, sem cartão (você)
 - [ ] Projeto Neon: `infra/neon/setup.sh` (você)
 - [ ] Primeira imagem no GHCR e pacote público (você, depende da Fase 6)
