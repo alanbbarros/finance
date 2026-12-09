@@ -57,6 +57,15 @@ USER app
 # America/Sao_Paulo; isto acerta horários de log e datas de auditoria.
 ENV TZ=America/Sao_Paulo \
     SERVER_PORT=8080
+
+# Versão da release em /api/actuator/info ({"app":{"version":"X.Y.Z"}}): o
+# workflow de deploy espera ela aparecer para saber que a versão nova entrou
+# no ar (a anterior também responde ao liveness). INFO_APP_VERSION vira a
+# propriedade info.app.version; o contribuidor "env" do info vem desligado no
+# Spring Boot. No fim do arquivo para não invalidar o cache das camadas acima.
+ARG APP_VERSION=dev
+ENV INFO_APP_VERSION=$APP_VERSION \
+    MANAGEMENT_INFO_ENV_ENABLED=true
 EXPOSE 8080
 # sh -c para expandir $JAVA_FLAGS; exec para o java ser o PID 1 e receber o
 # SIGTERM do Render (desligamento gracioso).
