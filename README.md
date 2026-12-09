@@ -29,7 +29,8 @@ npm run sandbox    # sobe Postgres + API + Web isolados e roda o seed
 | --- | --- |
 | Frontend | <http://localhost:14200> |
 | API | <http://localhost:18080/api> |
-| Health check | <http://localhost:18080/api/actuator/health> |
+| Liveness (não consulta o banco; alvo do keep-alive) | <http://localhost:18080/api/actuator/health/liveness> |
+| Readiness (inclui o banco) | <http://localhost:18080/api/actuator/health/readiness> |
 
 `npm run sandbox:down` derruba e apaga o banco do sandbox. O sandbox é um
 projeto Docker separado (`finance-sandbox`), com volume e portas próprios e as
