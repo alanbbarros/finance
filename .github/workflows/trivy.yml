@@ -1,6 +1,6 @@
 # Trivy no repositório (modo fs): vulnerabilidades conhecidas nas dependências
-# (package-lock.json, pom.xml) e configuração insegura em IaC (Dockerfiles,
-# compose). O scan da imagem Docker fica para a Fase 6, quando a imagem única
+# (package-lock.json, pom.xml) e configuração insegura em IaC (Dockerfiles;
+# o Trivy não tem regras para docker-compose). O scan da imagem Docker fica para a Fase 6, quando a imagem única
 # da Fase 2 for publicada no GHCR.
 #
 # Política: falha só em HIGH/CRITICAL que já têm versão corrigida (sem
@@ -54,7 +54,9 @@ jobs:
           exit-code: "1"
 
       - name: Publicar SARIF
-        if: ${{ !cancelled() }}
+        # Só se o Trivy chegou a escrever o relatório; senão o erro real (ex.:
+        # falha ao baixar o banco de CVEs) fica escondido atrás deste passo.
+        if: ${{ !cancelled() && hashFiles('trivy-results.sarif') != '' }}
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: trivy-results.sarif

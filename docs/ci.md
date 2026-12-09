@@ -91,15 +91,16 @@ commit nosso). Os resultados ficam em *Security > Code scanning*.
 | Workflow / job | O que faz | Por quê |
 | --- | --- | --- |
 | `CodeQL` / `codeql (java-kotlin)`, `codeql (javascript-typescript)`, `codeql (actions)` | Análise estática (SAST): fluxo de dados de entrada não confiável até SQL, HTML, shell etc. | Pega vulnerabilidade no **nosso** código; grátis em repo público (ADR 0014) |
-| `Trivy` / `trivy` | Modo `fs` com `vuln` + `misconfig`: CVEs nas dependências (`package-lock.json`, `pom.xml`) e configuração insegura em Dockerfiles/compose | Pega vulnerabilidade no código **dos outros** e em IaC |
+| `Trivy` / `trivy` | Modo `fs` com `vuln` + `misconfig`: CVEs nas dependências (`package-lock.json`, `pom.xml`) e configuração insegura em Dockerfiles | Pega vulnerabilidade no código **dos outros** e em IaC |
 
 - **CodeQL com `build-mode: none`:** analisa o fonte sem compilar. No Java
   evita um segundo `mvn` (o job `backend` já compila), com perda pequena de
   precisão. A linguagem `actions` analisa os próprios workflows.
 - **Trivy falha só em HIGH/CRITICAL com correção disponível**
-  (`ignore-unfixed`). Sem correção, o PR não tem o que fazer; o achado fica
-  visível no Code scanning mesmo assim. O SARIF é publicado também quando o
-  job falha.
+  (`ignore-unfixed`). Sem correção, o PR não tem o que fazer. O SARIF tem
+  exatamente o que reprova o job e é publicado também quando ele falha. CVEs
+  de dependência sem correção ou de severidade menor aparecem nos alertas do
+  Dependabot (*Security > Dependabot*), não aqui.
 - **`fs` + `config` numa passada:** o modo `config` é o `fs` restrito ao
   scanner `misconfig`; rodar os dois scanners juntos lê o repositório uma vez.
 - **Scan da imagem** (pacotes do sistema operacional na imagem final) fica
