@@ -71,7 +71,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 
 ## 8. Operação 🔄
 
-- [x] Sentry no backend, com filtro de valores e dados pessoais (#PRNUM)
+- [x] Sentry no backend, com filtro de valores e dados pessoais (#68)
 - [ ] Sentry no frontend (depois do login, #60)
 - [ ] Projeto no Sentry e SENTRY_DSN no Render
 - [ ] UptimeRobot
