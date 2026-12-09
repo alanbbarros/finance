@@ -1,5 +1,13 @@
 package com.finance.api.transaction;
 
+import com.finance.api.card.Card;
+import com.finance.api.card.CardBillingService;
+import com.finance.api.card.CardRepository;
+import com.finance.api.common.NotFoundException;
+import com.finance.api.settlement.SettlementItemRepository;
+import com.finance.api.transaction.dto.TransactionDto;
+import com.finance.api.transaction.dto.TransactionRequest;
+import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -7,7 +15,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -19,16 +26,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.finance.api.card.Card;
-import com.finance.api.card.CardBillingService;
-import com.finance.api.card.CardRepository;
-import com.finance.api.common.NotFoundException;
-import com.finance.api.settlement.SettlementItemRepository;
-import com.finance.api.transaction.dto.TransactionDto;
-import com.finance.api.transaction.dto.TransactionRequest;
-
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/transactions")
@@ -82,8 +79,11 @@ public class TransactionController {
         Transaction tx = findForMutation(id);
         UUID previousCardId = tx.getCard() == null ? null : tx.getCard().getId();
         var cards = new HashMap<UUID, Card>();
-        Stream.of(previousCardId, body.cardId()).filter(Objects::nonNull)
-                .distinct().sorted().forEach(cardId -> cards.put(cardId, lockCard(cardId)));
+        Stream.of(previousCardId, body.cardId())
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted()
+                .forEach(cardId -> cards.put(cardId, lockCard(cardId)));
         ensureEditable(tx, cards.get(previousCardId));
         Card card = cards.get(body.cardId());
         ensureInvoiceOpen(card, body.date());
@@ -110,7 +110,9 @@ public class TransactionController {
     }
 
     private Transaction find(UUID id) {
-        return repository.findWithRelationsById(id).orElseThrow(() -> new NotFoundException("Transaction not found: " + id));
+        return repository
+                .findWithRelationsById(id)
+                .orElseThrow(() -> new NotFoundException("Transaction not found: " + id));
     }
 
     private Transaction findForMutation(UUID id) {
@@ -118,8 +120,9 @@ public class TransactionController {
     }
 
     private Card lockCard(UUID id) {
-        return id == null ? null : cardRepository.findForUpdate(id)
-                .orElseThrow(() -> new NotFoundException("Card not found: " + id));
+        return id == null
+                ? null
+                : cardRepository.findForUpdate(id).orElseThrow(() -> new NotFoundException("Card not found: " + id));
     }
 
     private TransactionDto toDto(Transaction tx, Set<UUID> settledIds) {

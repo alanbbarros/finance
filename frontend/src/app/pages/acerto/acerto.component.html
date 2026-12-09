@@ -7,24 +7,33 @@
 
   <div class="pg-summary pg-summary--3">
     <div class="pg-summary-cell">
-      <div class="pg-summary-label dv-label">Lado dele (carro, empréstimo, parcelas)
-        <app-help-tip text="Parcelas que são responsabilidade dele e vencem até o fim do mês — dívidas marcadas como 'acerto com o pai'. Aumentam o repasse." />
+      <div class="pg-summary-label dv-label">
+        Lado dele (carro, empréstimo, parcelas)
+        <app-help-tip
+          text="Parcelas que são responsabilidade dele e vencem até o fim do mês — dívidas marcadas como 'acerto com o pai'. Aumentam o repasse."
+        />
       </div>
       <div class="pg-summary-val cm-val-neg num">{{ fmtBRL(data()?.totalDebits ?? 0) }}</div>
     </div>
     <div class="pg-summary-cell">
-      <div class="pg-summary-label dv-label">Compras dele nos meus cartões
+      <div class="pg-summary-label dv-label">
+        Compras dele nos meus cartões
         <app-help-tip text="Lançamentos marcados como 'compra do pai'. Como você já pagou por ele, abatem o repasse." />
       </div>
       <div class="pg-summary-val cm-val-pos num">−{{ fmtBRL(data()?.totalCredits ?? 0) }}</div>
     </div>
     <div class="pg-summary-cell">
-      <div class="pg-summary-label dv-label">{{ isConfirmed() ? 'Pix enviado' : 'Pix projetado' }}
-        <app-help-tip text="Resultado do mês: parcelas do lado dele − compras dele + ajuste manual. É o valor do Pix único do acerto." />
+      <div class="pg-summary-label dv-label">
+        {{ isConfirmed() ? 'Pix enviado' : 'Pix projetado' }}
+        <app-help-tip
+          text="Resultado do mês: parcelas do lado dele − compras dele + ajuste manual. É o valor do Pix único do acerto."
+        />
       </div>
-      <div class="pg-summary-val num"
-           [class.cm-val-neg]="(data()?.total ?? 0) > 0"
-           [class.cm-val-pos]="(data()?.total ?? 0) <= 0">
+      <div
+        class="pg-summary-val num"
+        [class.cm-val-neg]="(data()?.total ?? 0) > 0"
+        [class.cm-val-pos]="(data()?.total ?? 0) <= 0"
+      >
         {{ fmtBRL(data()?.total ?? 0) }}
       </div>
     </div>
@@ -32,17 +41,21 @@
 
   @if (isConfirmed()) {
     <div class="cm-panel ac-status ac-status--done">
-      <span>✓ Acerto de {{ monthLabel() }} confirmado em {{ shortDate(data()?.settledOn ?? null) }}.
-        O Pix está registrado nos lançamentos.</span>
+      <span
+        >✓ Acerto de {{ monthLabel() }} confirmado em {{ shortDate(data()?.settledOn ?? null) }}. O Pix está registrado
+        nos lançamentos.</span
+      >
       <button class="gf-btn gf-btn--ghost" [disabled]="isUndoing()" (click)="undo()">
         {{ isUndoing() ? 'Desfazendo...' : 'Desfazer acerto' }}
       </button>
     </div>
   } @else if (!loading() && data() && data()!.items.length === 0) {
     <div class="cm-panel ac-status">
-      <span>Nada para acertar em {{ monthLabel() }}. Itens chegam aqui de duas formas:
-        dívidas marcadas como <strong>"do lado do pai"</strong> (em Dívidas) e lançamentos
-        marcados como <strong>"compra do pai"</strong> (em Lançamentos).</span>
+      <span
+        >Nada para acertar em {{ monthLabel() }}. Itens chegam aqui de duas formas: dívidas marcadas como
+        <strong>"do lado do pai"</strong> (em Dívidas) e lançamentos marcados como <strong>"compra do pai"</strong> (em
+        Lançamentos).</span
+      >
     </div>
   }
 
@@ -61,7 +74,9 @@
         <div class="ac-row">
           <span class="ac-row-date num">{{ shortDate(item.date) }}</span>
           <span class="ac-row-label">{{ item.label }}</span>
-          @if (item.kind === 'adjustment') { <span class="gf-chip">ajuste</span> }
+          @if (item.kind === 'adjustment') {
+            <span class="gf-chip">ajuste</span>
+          }
           <span class="ac-row-amt num cm-val-neg">{{ fmtBRL(item.amount) }}</span>
         </div>
       }
@@ -90,7 +105,9 @@
                 {{ item.cardName }}
               </span>
             }
-            @if (item.kind === 'adjustment') { <span class="gf-chip">ajuste</span> }
+            @if (item.kind === 'adjustment') {
+              <span class="gf-chip">ajuste</span>
+            }
           </span>
           <span class="ac-row-amt num cm-val-pos">{{ fmtBRL(item.amount, { sign: true }) }}</span>
         </div>
@@ -119,69 +136,82 @@
 
   @if (confirmOpen()) {
     <div class="modal-backdrop" (click)="closeConfirm()">
-    <div class="modal-panel modal-panel--md" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <div class="drawer-head">
-        <div>
-          <div class="drawer-title">Fechar acerto · {{ monthLabel() }}</div>
-          <div class="ac-drawer-sub">Gera um único Pix de {{ fmtBRL(data()?.total ?? 0) }} e dá baixa em tudo.</div>
+      <div class="modal-panel modal-panel--md" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <div class="drawer-head">
+          <div>
+            <div class="drawer-title">Fechar acerto · {{ monthLabel() }}</div>
+            <div class="ac-drawer-sub">Gera um único Pix de {{ fmtBRL(data()?.total ?? 0) }} e dá baixa em tudo.</div>
+          </div>
+          <button class="gf-btn gf-btn--ghost gf-btn--icon" (click)="closeConfirm()">×</button>
         </div>
-        <button class="gf-btn gf-btn--ghost gf-btn--icon" (click)="closeConfirm()">×</button>
-      </div>
-      <div class="drawer-body">
-        @if (confirmError()) {
-          <div class="gf-form-alert">{{ confirmError() }}</div>
-        }
+        <div class="drawer-body">
+          @if (confirmError()) {
+            <div class="gf-form-alert">{{ confirmError() }}</div>
+          }
 
-        <div class="gf-form-group">
-          <label class="gf-form-label">Data do Pix</label>
-          <input class="gf-input" type="date" [(ngModel)]="confirmForm.date" name="date" />
-        </div>
-
-        <div class="gf-form-row gf-form-row--2">
           <div class="gf-form-group">
-            <label class="gf-form-label dv-label">Ajuste manual (opcional)
-              <app-help-tip text="Corrige o valor do Pix por algo que aconteceu fora do app — uma conta dividida, um troco. Escolha ao lado se soma ou abate do repasse." />
-            </label>
-            <input class="gf-input" appCurrencyInput inputmode="numeric"
-                   [(ngModel)]="confirmForm.adjustment" name="adjustment" />
+            <label class="gf-form-label">Data do Pix</label>
+            <input class="gf-input" type="date" [(ngModel)]="confirmForm.date" name="date" />
           </div>
+
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label dv-label"
+                >Ajuste manual (opcional)
+                <app-help-tip
+                  text="Corrige o valor do Pix por algo que aconteceu fora do app — uma conta dividida, um troco. Escolha ao lado se soma ou abate do repasse."
+                />
+              </label>
+              <input
+                class="gf-input"
+                appCurrencyInput
+                inputmode="numeric"
+                [(ngModel)]="confirmForm.adjustment"
+                name="adjustment"
+              />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label">O ajuste...</label>
+              <select class="gf-select" [(ngModel)]="confirmForm.adjustmentKind" name="adjustmentKind">
+                <option value="add">soma no repasse</option>
+                <option value="subtract">abate do repasse</option>
+              </select>
+            </div>
+          </div>
+
           <div class="gf-form-group">
-            <label class="gf-form-label">O ajuste...</label>
-            <select class="gf-select" [(ngModel)]="confirmForm.adjustmentKind" name="adjustmentKind">
-              <option value="add">soma no repasse</option>
-              <option value="subtract">abate do repasse</option>
-            </select>
+            <label class="gf-form-label">Descrição do ajuste</label>
+            <input
+              class="gf-input"
+              type="text"
+              placeholder="Ex: conta dividida fora do app"
+              [(ngModel)]="confirmForm.adjustmentLabel"
+              name="adjustmentLabel"
+            />
+          </div>
+
+          <div class="ac-confirm-summary">
+            <div class="ac-row">
+              <span class="ac-row-label">Parcelas do lado dele</span>
+              <span class="ac-row-amt num">{{ fmtBRL(data()?.totalDebits ?? 0) }}</span>
+            </div>
+            <div class="ac-row">
+              <span class="ac-row-label">Compras dele comigo</span>
+              <span class="ac-row-amt num">−{{ fmtBRL(data()?.totalCredits ?? 0) }}</span>
+            </div>
+            <div class="ac-row ac-row--total">
+              <span class="ac-row-label">Pix (antes do ajuste)</span>
+              <span class="ac-row-amt num">{{ fmtBRL(data()?.total ?? 0) }}</span>
+            </div>
           </div>
         </div>
-
-        <div class="gf-form-group">
-          <label class="gf-form-label">Descrição do ajuste</label>
-          <input class="gf-input" type="text" placeholder="Ex: conta dividida fora do app"
-                 [(ngModel)]="confirmForm.adjustmentLabel" name="adjustmentLabel" />
-        </div>
-
-        <div class="ac-confirm-summary">
-          <div class="ac-row">
-            <span class="ac-row-label">Parcelas do lado dele</span>
-            <span class="ac-row-amt num">{{ fmtBRL(data()?.totalDebits ?? 0) }}</span>
-          </div>
-          <div class="ac-row">
-            <span class="ac-row-label">Compras dele comigo</span>
-            <span class="ac-row-amt num">−{{ fmtBRL(data()?.totalCredits ?? 0) }}</span>
-          </div>
-          <div class="ac-row ac-row--total">
-            <span class="ac-row-label">Pix (antes do ajuste)</span>
-            <span class="ac-row-amt num">{{ fmtBRL(data()?.total ?? 0) }}</span>
-          </div>
+        <div class="drawer-footer">
+          <button class="gf-btn gf-btn--ghost" [disabled]="isConfirming()" (click)="closeConfirm()">Cancelar</button>
+          <button class="gf-btn gf-btn--primary" [disabled]="isConfirming()" (click)="saveConfirm()">
+            {{ isConfirming() ? 'Confirmando...' : 'Confirmar acerto' }}
+          </button>
         </div>
       </div>
-      <div class="drawer-footer">
-        <button class="gf-btn gf-btn--ghost" [disabled]="isConfirming()" (click)="closeConfirm()">Cancelar</button>
-        <button class="gf-btn gf-btn--primary" [disabled]="isConfirming()" (click)="saveConfirm()">
-          {{ isConfirming() ? 'Confirmando...' : 'Confirmar acerto' }}
-        </button>
-      </div>
-    </div>
     </div>
   }
 </div>

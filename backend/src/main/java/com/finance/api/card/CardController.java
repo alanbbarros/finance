@@ -1,11 +1,20 @@
 package com.finance.api.card;
 
+import com.finance.api.card.dto.AddPurchaseRequest;
+import com.finance.api.card.dto.CardDto;
+import com.finance.api.card.dto.CardInstallmentDto;
+import com.finance.api.card.dto.CardInvoiceDto;
+import com.finance.api.card.dto.CardRequest;
+import com.finance.api.common.NotFoundException;
+import com.finance.api.debt.DebtRepository;
+import com.finance.api.recurring.RecurringTransactionRepository;
+import com.finance.api.transaction.dto.TransactionDto;
+import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,23 +22,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.finance.api.card.dto.AddPurchaseRequest;
-import com.finance.api.card.dto.CardDto;
-import com.finance.api.card.dto.CardInvoiceDto;
-import com.finance.api.card.dto.CardRequest;
-import com.finance.api.common.NotFoundException;
-import com.finance.api.debt.DebtRepository;
-import com.finance.api.recurring.RecurringTransactionRepository;
-import com.finance.api.card.dto.CardInstallmentDto;
-import com.finance.api.transaction.dto.TransactionDto;
-
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/cards")
@@ -57,7 +54,9 @@ public class CardController {
     @GetMapping
     @Transactional(readOnly = true)
     public List<CardDto> list() {
-        return repository.findAll().stream().map(card -> CardDto.from(card, billingService)).toList();
+        return repository.findAll().stream()
+                .map(card -> CardDto.from(card, billingService))
+                .toList();
     }
 
     @GetMapping("/{id}")
@@ -80,7 +79,8 @@ public class CardController {
         Card card = findForUpdate(id);
         if ((card.getCloseDay() != body.closeDay() || card.getInvoiceDue() != body.invoiceDue())
                 && !billingService.canChangeCycle(card)) {
-            throw new IllegalArgumentException("Cartões com histórico financeiro mantêm o fechamento e o vencimento registrados.");
+            throw new IllegalArgumentException(
+                    "Cartões com histórico financeiro mantêm o fechamento e o vencimento registrados.");
         }
         apply(card, body);
         return CardDto.from(repository.save(card), billingService);
@@ -91,7 +91,8 @@ public class CardController {
     @Transactional
     public void delete(@PathVariable UUID id) {
         Card card = findForUpdate(id);
-        if (!billingService.canChangeCycle(card) || debtRepository.existsByCard(card)
+        if (!billingService.canChangeCycle(card)
+                || debtRepository.existsByCard(card)
                 || recurringRepository.existsByCard(card)) {
             throw new IllegalArgumentException("Este cartão tem histórico ou vínculos financeiros e deve ser mantido.");
         }
@@ -101,7 +102,8 @@ public class CardController {
     @PostMapping("/{id}/mark-paid")
     public CardDto markPaid(@PathVariable UUID id, @RequestParam(required = false) LocalDate closeDate) {
         LocalDate today = LocalDate.now();
-        Card card = closeDate == null ? paymentService.payLastClosedInvoice(id, today)
+        Card card = closeDate == null
+                ? paymentService.payLastClosedInvoice(id, today)
                 : paymentService.payInvoice(id, today, closeDate);
         return CardDto.from(card, billingService);
     }
@@ -114,9 +116,12 @@ public class CardController {
         return CardInvoiceDto.from(
                 cycle,
                 billingService.computeBill(card, cycle),
-                billingService.invoiceTransactions(card, cycle).stream().map(TransactionDto::from).toList(),
-                billingService.installmentsInCycle(card, cycle).stream().map(CardInstallmentDto::from).toList()
-        );
+                billingService.invoiceTransactions(card, cycle).stream()
+                        .map(TransactionDto::from)
+                        .toList(),
+                billingService.installmentsInCycle(card, cycle).stream()
+                        .map(CardInstallmentDto::from)
+                        .toList());
     }
 
     @PostMapping("/{id}/purchases")

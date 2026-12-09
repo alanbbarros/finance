@@ -1,5 +1,12 @@
 package com.finance.api.settlement;
 
+import com.finance.api.common.NotFoundException;
+import com.finance.api.debt.Debt;
+import com.finance.api.debt.DebtAggregates;
+import com.finance.api.debt.DebtInstallment;
+import com.finance.api.debt.DebtRepository;
+import com.finance.api.transaction.Transaction;
+import com.finance.api.transaction.TransactionRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -10,17 +17,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.finance.api.common.NotFoundException;
-import com.finance.api.debt.Debt;
-import com.finance.api.debt.DebtAggregates;
-import com.finance.api.debt.DebtInstallment;
-import com.finance.api.debt.DebtRepository;
-import com.finance.api.transaction.Transaction;
-import com.finance.api.transaction.TransactionRepository;
 
 /**
  * Acerto mensal com o pai: junta as parcelas do lado dele (dividas marcadas
@@ -171,7 +169,8 @@ public class SettlementService {
 
     @Transactional
     public void undo(String monthKey) {
-        Settlement settlement = settlementRepository.findByMonthKey(monthKey)
+        Settlement settlement = settlementRepository
+                .findByMonthKey(monthKey)
                 .orElseThrow(() -> new NotFoundException("Settlement not found: " + monthKey));
 
         Set<Debt> touchedDebts = new LinkedHashSet<>();

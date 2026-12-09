@@ -1,8 +1,7 @@
 import { DestroyRef, Directive, ElementRef, effect, inject, input } from '@angular/core';
 import { fmtBRL } from '../../data/finance.data';
 
-const REDUCED_MOTION = typeof matchMedia === 'function'
-  && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Renders a BRL amount that glides from its previous value to the new one,
@@ -47,8 +46,7 @@ export class CountUpDirective {
   }
 
   private paint(value: number | null): void {
-    this.host.nativeElement.textContent = value === null
-      ? '—'
-      : fmtBRL(Math.round(value * 100) / 100, { sign: this.gfCountUpSign() });
+    this.host.nativeElement.textContent =
+      value === null ? '—' : fmtBRL(Math.round(value * 100) / 100, { sign: this.gfCountUpSign() });
   }
 }

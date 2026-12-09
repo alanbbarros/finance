@@ -8,19 +8,23 @@
   @for (message of feedback.messages(); track message.id) {
     <article class="uf-toast" [class]="'uf-toast--' + message.kind">
       <div class="uf-icon">
-        @if (message.kind === 'success') { <span>✓</span> }
-        @else if (message.kind === 'error') { <span>!</span> }
-        @else if (message.kind === 'warning') { <span>!</span> }
-        @else { <span>i</span> }
+        @if (message.kind === 'success') {
+          <span>✓</span>
+        } @else if (message.kind === 'error') {
+          <span>!</span>
+        } @else if (message.kind === 'warning') {
+          <span>!</span>
+        } @else {
+          <span>i</span>
+        }
       </div>
       <div class="uf-copy">
         <strong>{{ message.title }}</strong>
-        @if (message.detail) { <span>{{ message.detail }}</span> }
+        @if (message.detail) {
+          <span>{{ message.detail }}</span>
+        }
       </div>
-      <button type="button"
-              class="uf-close"
-              aria-label="Dispensar"
-              (click)="feedback.dismiss(message.id)">×</button>
+      <button type="button" class="uf-close" aria-label="Dispensar" (click)="feedback.dismiss(message.id)">×</button>
       @if (message.durationMs && message.durationMs > 0) {
         <span class="uf-bar" [style.animation-duration.ms]="message.durationMs"></span>
       }

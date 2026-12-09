@@ -1,13 +1,38 @@
-.cx-nobalance { fill: url(#cx-nobalance); opacity: 0.55; }
-.cx-nobalance-line { stroke: var(--hairline); stroke-width: 2; }
-.cx-ref rect { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.cx-nobalance {
+  fill: url(#cx-nobalance);
+  opacity: 0.55;
+}
+.cx-nobalance-line {
+  stroke: var(--hairline);
+  stroke-width: 2;
+}
+.cx-ref rect {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
 
-.cx-bar--pending { stroke: var(--k); stroke-width: 1; stroke-opacity: 0.7; }
-.cx-bar--linked { stroke: var(--ink); stroke-width: 1.5; stroke-opacity: 1; filter: drop-shadow(0 0 6px color-mix(in oklab, var(--info) 55%, transparent)); }
+.cx-bar--pending {
+  stroke: var(--k);
+  stroke-width: 1;
+  stroke-opacity: 0.7;
+}
+.cx-bar--linked {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-opacity: 1;
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--info) 55%, transparent));
+}
 
 /* ─── Card lane ─────────────────────────────────────────── */
-.cx-card-rail { stroke: var(--hairline); stroke-width: 1; stroke-dasharray: 2 5; }
-.cx-dots { transition: opacity 200ms; }
+.cx-card-rail {
+  stroke: var(--hairline);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+}
+.cx-dots {
+  transition: opacity 200ms;
+}
 .cx-dot {
   fill: color-mix(in oklab, var(--c) 82%, var(--surface));
   stroke: var(--surface);
@@ -16,12 +41,26 @@
   transform-origin: center;
   animation: cf-pop 460ms var(--cf-ease) backwards;
   animation-delay: calc(var(--i, 0) * 14ms + 260ms);
-  transition: r 200ms var(--cf-ease), filter 200ms;
+  transition:
+    r 200ms var(--cf-ease),
+    filter 200ms;
 }
-.cx-dot--pending { fill: color-mix(in oklab, var(--c) 22%, var(--surface)); stroke: var(--c); stroke-dasharray: 2 2; }
-.cx-dot--third { fill: var(--surface); stroke: var(--c); stroke-width: 2; }
-.is-hovering .cx-dots:not(.is-hot) { opacity: 0.45; }
-.cx-dots.is-hot .cx-dot { filter: drop-shadow(0 2px 5px color-mix(in oklab, var(--c) 55%, transparent)); }
+.cx-dot--pending {
+  fill: color-mix(in oklab, var(--c) 22%, var(--surface));
+  stroke: var(--c);
+  stroke-dasharray: 2 2;
+}
+.cx-dot--third {
+  fill: var(--surface);
+  stroke: var(--c);
+  stroke-width: 2;
+}
+.is-hovering .cx-dots:not(.is-hot) {
+  opacity: 0.45;
+}
+.cx-dots.is-hot .cx-dot {
+  filter: drop-shadow(0 2px 5px color-mix(in oklab, var(--c) 55%, transparent));
+}
 
 .cx-link {
   fill: none;
@@ -29,9 +68,15 @@
   stroke-width: 1.5;
   stroke-dasharray: 4 4;
   opacity: 0.85;
-  animation: cx-dash 700ms linear infinite, cf-fade 220ms ease-out;
+  animation:
+    cx-dash 700ms linear infinite,
+    cf-fade 220ms ease-out;
 }
-@keyframes cx-dash { to { stroke-dashoffset: -16; } }
+@keyframes cx-dash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
 
 .cx-link-label {
   position: absolute;
@@ -49,16 +94,32 @@
   box-shadow: 0 4px 12px -8px rgba(0, 0, 0, 0.35);
   animation: cf-fade 200ms ease-out;
 }
-.cx-link-label--out { transform: translate(-100%, -50%); }
+.cx-link-label--out {
+  transform: translate(-100%, -50%);
+}
 
-.cx-tip-card > i { background: var(--c) !important; border-radius: 50% !important; }
+.cx-tip-card > i {
+  background: var(--c) !important;
+  border-radius: 50% !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .cx-dot, .cx-link, .cx-link-label { animation: none; }
+  .cx-dot,
+  .cx-link,
+  .cx-link-label {
+    animation: none;
+  }
 }
 
 /* Dark theme: lift card colours (some brands are near-black) */
-:host-context([data-theme='dark']) .cx-dot { fill: color-mix(in oklab, var(--c) 62%, white); }
+:host-context([data-theme='dark']) .cx-dot {
+  fill: color-mix(in oklab, var(--c) 62%, white);
+}
 :host-context([data-theme='dark']) .cx-dot--pending,
-:host-context([data-theme='dark']) .cx-dot--third { fill: var(--surface); stroke: color-mix(in oklab, var(--c) 62%, white); }
-:host-context([data-theme='dark']) .cx-link { stroke: color-mix(in oklab, var(--c) 62%, white); }
+:host-context([data-theme='dark']) .cx-dot--third {
+  fill: var(--surface);
+  stroke: color-mix(in oklab, var(--c) 62%, white);
+}
+:host-context([data-theme='dark']) .cx-link {
+  stroke: color-mix(in oklab, var(--c) 62%, white);
+}

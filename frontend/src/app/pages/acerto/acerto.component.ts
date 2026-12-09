@@ -7,9 +7,7 @@ import { FinanceStoreService } from '../../services/finance-store.service';
 import { CalendarService } from '../../services/calendar.service';
 import { UiFeedbackService } from '../../services/ui-feedback.service';
 import { ConfirmService } from '../../services/confirm.service';
-import {
-  SettlementsApiService, SettlementMonth, SettlementSummary,
-} from '../../services/api/settlements-api.service';
+import { SettlementsApiService, SettlementMonth, SettlementSummary } from '../../services/api/settlements-api.service';
 import { fmtBRL } from '../../data/finance.data';
 
 @Component({
@@ -39,10 +37,8 @@ export class AcertoComponent {
   readonly loading = signal(false);
   readonly history = signal<SettlementSummary[]>([]);
 
-  readonly debits = computed(() =>
-    (this.data()?.items ?? []).filter(i => i.amount > 0));
-  readonly credits = computed(() =>
-    (this.data()?.items ?? []).filter(i => i.amount < 0));
+  readonly debits = computed(() => (this.data()?.items ?? []).filter((i) => i.amount > 0));
+  readonly credits = computed(() => (this.data()?.items ?? []).filter((i) => i.amount < 0));
   readonly isConfirmed = computed(() => this.data()?.status === 'confirmed');
   readonly canConfirm = computed(() => {
     const d = this.data();
@@ -55,7 +51,7 @@ export class AcertoComponent {
   confirmForm = this.blankConfirmForm();
 
   constructor() {
-    effect(onCleanup => {
+    effect((onCleanup) => {
       this.reload();
       const request = this.load(this.calendar.selectedMonth());
       onCleanup(() => request.unsubscribe());
@@ -76,17 +72,22 @@ export class AcertoComponent {
     this.loadedData.set(null);
     this.confirmMonth.set(null);
     this.loading.set(true);
-    return this.feedback.track(`settlement:load:${monthKey}`, this.api.month(monthKey), {
-      error: 'Não foi possível carregar o acerto do mês.',
-    }).subscribe({
-      next: data => { this.loadedData.set(data); this.loading.set(false); },
-      error: () => this.loading.set(false),
-    });
+    return this.feedback
+      .track(`settlement:load:${monthKey}`, this.api.month(monthKey), {
+        error: 'Não foi possível carregar o acerto do mês.',
+      })
+      .subscribe({
+        next: (data) => {
+          this.loadedData.set(data);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
   }
 
   private loadHistory(): void {
     this.api.list().subscribe({
-      next: list => this.history.set(list),
+      next: (list) => this.history.set(list),
       error: () => {},
     });
   }
@@ -109,9 +110,12 @@ export class AcertoComponent {
     if (!month || !this.confirmOpen() || !this.canConfirm()) return;
     this.confirmError.set(null);
 
-    const adjustment = this.confirmForm.adjustment > 0
-      ? (this.confirmForm.adjustmentKind === 'add' ? this.confirmForm.adjustment : -this.confirmForm.adjustment)
-      : null;
+    const adjustment =
+      this.confirmForm.adjustment > 0
+        ? this.confirmForm.adjustmentKind === 'add'
+          ? this.confirmForm.adjustment
+          : -this.confirmForm.adjustment
+        : null;
 
     const request = this.api.confirm(month, {
       date: this.confirmForm.date || this.calendar.today(),
@@ -120,25 +124,27 @@ export class AcertoComponent {
     });
 
     this.confirming.set(true);
-    this.feedback.track(`settlement:confirm:${month}`, request, {
-      success: 'Acerto confirmado. Pix registrado no caixa.',
-      error: 'Não foi possível confirmar o acerto.',
-    }).subscribe({
-      next: () => {
-        this.confirming.set(false);
-        if (this.calendar.selectedMonth() === month) {
-          this.confirmMonth.set(null);
-          this.loadedData.set(null);
-          this.reload.update(value => value + 1);
-        }
-        this.loadHistory();
-        this.store.refreshAfterSettlement().subscribe({ error: () => {} });
-      },
-      error: err => {
-        this.confirming.set(false);
-        if (this.confirmMonth() === month) this.confirmError.set(this.feedback.errorMessage(err));
-      },
-    });
+    this.feedback
+      .track(`settlement:confirm:${month}`, request, {
+        success: 'Acerto confirmado. Pix registrado no caixa.',
+        error: 'Não foi possível confirmar o acerto.',
+      })
+      .subscribe({
+        next: () => {
+          this.confirming.set(false);
+          if (this.calendar.selectedMonth() === month) {
+            this.confirmMonth.set(null);
+            this.loadedData.set(null);
+            this.reload.update((value) => value + 1);
+          }
+          this.loadHistory();
+          this.store.refreshAfterSettlement().subscribe({ error: () => {} });
+        },
+        error: (err) => {
+          this.confirming.set(false);
+          if (this.confirmMonth() === month) this.confirmError.set(this.feedback.errorMessage(err));
+        },
+      });
   }
 
   async undo(): Promise<void> {
@@ -152,20 +158,22 @@ export class AcertoComponent {
     });
     if (!ok || month !== this.calendar.selectedMonth() || !this.isConfirmed() || this.isUndoing()) return;
 
-    this.feedback.track(`settlement:undo:${month}`, this.api.undo(month), {
-      success: 'Acerto desfeito.',
-      error: 'Não foi possível desfazer o acerto.',
-    }).subscribe({
-      next: () => {
-        if (this.calendar.selectedMonth() === month) {
-          this.loadedData.set(null);
-          this.reload.update(value => value + 1);
-        }
-        this.loadHistory();
-        this.store.refreshAfterSettlement().subscribe({ error: () => {} });
-      },
-      error: () => {},
-    });
+    this.feedback
+      .track(`settlement:undo:${month}`, this.api.undo(month), {
+        success: 'Acerto desfeito.',
+        error: 'Não foi possível desfazer o acerto.',
+      })
+      .subscribe({
+        next: () => {
+          if (this.calendar.selectedMonth() === month) {
+            this.loadedData.set(null);
+            this.reload.update((value) => value + 1);
+          }
+          this.loadHistory();
+          this.store.refreshAfterSettlement().subscribe({ error: () => {} });
+        },
+        error: () => {},
+      });
   }
 
   isConfirming(): boolean {
@@ -184,7 +192,6 @@ export class AcertoComponent {
 
   monthKeyLabel(monthKey: string): string {
     const [year, month] = monthKey.split('-').map(Number);
-    return new Date(year, month - 1, 1)
-      .toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    return new Date(year, month - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
   }
 }

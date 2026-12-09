@@ -1,7 +1,6 @@
 export type TransactionStatus = 'done' | 'scheduled' | 'projected';
 export type CategoryKey = string;
-export type ToneKey =
-  | 'positive' | 'food' | 'transport' | 'home' | 'health' | 'leisure' | 'card' | 'debt' | 'misc';
+export type ToneKey = 'positive' | 'food' | 'transport' | 'home' | 'health' | 'leisure' | 'card' | 'debt' | 'misc';
 
 export interface Category {
   label: string;
@@ -181,10 +180,10 @@ export interface CalendarCell {
 }
 
 export function fmtBRL(v: number, opts: { sign?: boolean; compactZero?: boolean } = {}): string {
-  const sign = opts.sign ? (v > 0 ? '+' : v < 0 ? '-' : '') : (v < 0 ? '-' : '');
+  const sign = opts.sign ? (v > 0 ? '+' : v < 0 ? '-' : '') : v < 0 ? '-' : '';
   const abs = Math.abs(v);
   const formatted = abs.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return (opts.compactZero && abs === 0) ? 'R$ 0' : `${sign}R$ ${formatted}`;
+  return opts.compactZero && abs === 0 ? 'R$ 0' : `${sign}R$ ${formatted}`;
 }
 
 export function fmtBRLshort(v: number): string {
@@ -209,7 +208,7 @@ export function firstWeekday(monthKey: string): number {
 }
 
 export function filterByMonth(txList: Transaction[], monthKey: string): Transaction[] {
-  return txList.filter(t => (t.date ?? dateForDay(monthKey, t.day)).startsWith(monthKey));
+  return txList.filter((t) => (t.date ?? dateForDay(monthKey, t.day)).startsWith(monthKey));
 }
 
 function txDateKey(tx: Transaction, fallbackMonthKey: string): string {
@@ -217,19 +216,19 @@ function txDateKey(tx: Transaction, fallbackMonthKey: string): string {
 }
 
 export function txByDay(day: number, txList: Transaction[] = [], monthKey?: string): Transaction[] {
-  return txList.filter(t => t.day === day && (!monthKey || txDateKey(t, monthKey).startsWith(monthKey)));
+  return txList.filter((t) => t.day === day && (!monthKey || txDateKey(t, monthKey).startsWith(monthKey)));
 }
 
 export function dayTotals(day: number, txList: Transaction[] = [], monthKey?: string): DayTotals {
   const tx = txByDay(day, txList, monthKey);
-  const income = tx.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-  const expense = tx.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0);
+  const income = tx.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+  const expense = tx.filter((t) => t.amount < 0).reduce((s, t) => s + t.amount, 0);
   return { income, expense, net: income + expense, count: tx.length };
 }
 
 export function cumulativeBalance(throughDay: number, txList: Transaction[] = [], monthKey?: string): number {
   if (!monthKey) {
-    return txList.filter(t => t.day <= throughDay).reduce((s, t) => s + t.amount, 0);
+    return txList.filter((t) => t.day <= throughDay).reduce((s, t) => s + t.amount, 0);
   }
 
   const monthStart = dateForDay(monthKey, 1);
@@ -237,7 +236,7 @@ export function cumulativeBalance(throughDay: number, txList: Transaction[] = []
   const throughDate = cappedDay === 0 ? monthStart : dateForDay(monthKey, cappedDay);
 
   return txList
-    .filter(t => {
+    .filter((t) => {
       const date = txDateKey(t, monthKey);
       return cappedDay === 0 ? date < monthStart : date <= throughDate;
     })
@@ -257,18 +256,21 @@ export function balanceSeries(txList: Transaction[] = [], monthKey: string, toda
 
 export function monthSummary(txList: Transaction[] = [], monthKey: string, todayDay: number): MonthSummary {
   const list = filterByMonth(txList, monthKey);
-  const realized = list.filter(t => t.status === 'done');
-  const committed = list.filter(t => t.status === 'scheduled');
-  const projected = list.filter(t => t.status === 'projected');
-  const inFlow = realized.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-  const outRealized = -realized.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0);
-  const outCommitted = -committed.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0);
-  const outProjected = -projected.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0);
+  const realized = list.filter((t) => t.status === 'done');
+  const committed = list.filter((t) => t.status === 'scheduled');
+  const projected = list.filter((t) => t.status === 'projected');
+  const inFlow = realized.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+  const outRealized = -realized.filter((t) => t.amount < 0).reduce((s, t) => s + t.amount, 0);
+  const outCommitted = -committed.filter((t) => t.amount < 0).reduce((s, t) => s + t.amount, 0);
+  const outProjected = -projected.filter((t) => t.amount < 0).reduce((s, t) => s + t.amount, 0);
   const totalDays = daysInMonth(monthKey);
   const plannedTotal = Math.max(outRealized + outCommitted + outProjected, 1);
 
   return {
-    inFlow, outRealized, outCommitted, outProjected,
+    inFlow,
+    outRealized,
+    outCommitted,
+    outProjected,
     spentTotal: outRealized,
     plannedTotal,
     balanceNow: cumulativeBalance(todayDay, txList, monthKey),
@@ -278,9 +280,14 @@ export function monthSummary(txList: Transaction[] = [], monthKey: string, today
   };
 }
 
-export function upcomingCommitments(fromDay: number, days: number, txList: Transaction[] = [], monthKey: string): Transaction[] {
+export function upcomingCommitments(
+  fromDay: number,
+  days: number,
+  txList: Transaction[] = [],
+  monthKey: string,
+): Transaction[] {
   return filterByMonth(txList, monthKey)
-    .filter(t => t.day >= fromDay && t.day <= fromDay + days && t.amount < 0 && t.status !== 'projected')
+    .filter((t) => t.day >= fromDay && t.day <= fromDay + days && t.amount < 0 && t.status !== 'projected')
     .sort((a, b) => a.day - b.day);
 }
 
@@ -311,7 +318,7 @@ export function buildCalendarCells(
   txList: Transaction[] = [],
   monthKey: string,
   todayDay: number,
-  balanceForDay: (day: number) => number | null = day => cumulativeBalance(day, txList, monthKey),
+  balanceForDay: (day: number) => number | null = (day) => cumulativeBalance(day, txList, monthKey),
 ): CalendarCell[] {
   const grid = calendarGrid(monthKey);
   const dailyBudget = monthSummary(txList, monthKey, todayDay).plannedTotal / daysInMonth(monthKey);
@@ -319,8 +326,21 @@ export function buildCalendarCells(
   const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const isCurrentMonth = monthKey === currentMonth;
   const isPastMonth = monthKey < currentMonth;
-  return grid.map(d => {
-    if (d === null) return { d: null, tx: [], totals: { income: 0, expense: 0, net: 0, count: 0 }, cumBal: 0, isToday: false, isPast: false, dots: [], heatIntensity: 0, commits: [], hasCommit: false, isScheduled: false };
+  return grid.map((d) => {
+    if (d === null)
+      return {
+        d: null,
+        tx: [],
+        totals: { income: 0, expense: 0, net: 0, count: 0 },
+        cumBal: 0,
+        isToday: false,
+        isPast: false,
+        dots: [],
+        heatIntensity: 0,
+        commits: [],
+        hasCommit: false,
+        isScheduled: false,
+      };
     const tx = txByDay(d, txList, monthKey);
     const totals = dayTotals(d, txList, monthKey);
     const cumBal = balanceForDay(d);
@@ -328,8 +348,23 @@ export function buildCalendarCells(
     const isPast = isPastMonth || (isCurrentMonth && d < todayDay);
     const spend = Math.abs(totals.expense);
     const heatIntensity = Math.min(1, spend / (dailyBudget * 2 || 1));
-    const dots = tx.filter(t => t.amount < 0).slice(0, 3).map(t => t.category) as CategoryKey[];
-    const commits = tx.filter(t => t.status === 'scheduled' || t.status === 'projected');
-    return { d, tx, totals, cumBal, isToday, isPast, dots, heatIntensity, commits, hasCommit: commits.length > 0, isScheduled: commits.some(t => t.status === 'scheduled') };
+    const dots = tx
+      .filter((t) => t.amount < 0)
+      .slice(0, 3)
+      .map((t) => t.category) as CategoryKey[];
+    const commits = tx.filter((t) => t.status === 'scheduled' || t.status === 'projected');
+    return {
+      d,
+      tx,
+      totals,
+      cumBal,
+      isToday,
+      isPast,
+      dots,
+      heatIntensity,
+      commits,
+      hasCommit: commits.length > 0,
+      isScheduled: commits.some((t) => t.status === 'scheduled'),
+    };
   });
 }

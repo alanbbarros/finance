@@ -11,21 +11,42 @@ import { CardBrand, CreditCard, fmtBRL } from '../../data/finance.data';
 import { CardInvoice, CardPayload, CardsApiService } from '../../services/api/cards-api.service';
 
 const COLOR_PALETTE = [
-  '#8a05be', '#FF7A00', '#EC7000', '#0a2540', '#0f9d58',
-  '#d62828', '#1d4ed8', '#0891b2', '#7f1d1d', '#374151',
+  '#8a05be',
+  '#FF7A00',
+  '#EC7000',
+  '#0a2540',
+  '#0f9d58',
+  '#d62828',
+  '#1d4ed8',
+  '#0891b2',
+  '#7f1d1d',
+  '#374151',
 ];
 
 const BRAND_OPTIONS: { value: CardBrand; label: string }[] = [
-  { value: 'VISA',   label: 'Visa' },
+  { value: 'VISA', label: 'Visa' },
   { value: 'MASTER', label: 'Master' },
-  { value: 'ELO',    label: 'Elo' },
-  { value: 'AMEX',   label: 'Amex' },
-  { value: 'HIPER',  label: 'Hipercard' },
-  { value: 'OUTRO',  label: 'Outra' },
+  { value: 'ELO', label: 'Elo' },
+  { value: 'AMEX', label: 'Amex' },
+  { value: 'HIPER', label: 'Hipercard' },
+  { value: 'OUTRO', label: 'Outra' },
 ];
 
-const MONTHS_SHORT = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const MONTHS_FULL  = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MONTHS_FULL = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
 const LAST_CLOSED_INVOICE_OFFSET = 0;
 const OPEN_INVOICE_OFFSET = 1;
 
@@ -51,10 +72,10 @@ export interface InvoiceWindow {
   key: string;
   label: string;
   period: string;
-  closeDate: string;   // ISO: '2026-06-08'
-  dueDate: string;     // ISO: '2026-06-16'
+  closeDate: string; // ISO: '2026-06-08'
+  dueDate: string; // ISO: '2026-06-16'
   displayClose: string; // '08/06'
-  displayDue: string;   // '16/06'
+  displayDue: string; // '16/06'
   status: InvoiceStatus;
 }
 
@@ -76,20 +97,20 @@ interface CardForm {
   styleUrl: './cartoes.component.css',
 })
 export class CartoesComponent {
-  private store    = inject(FinanceStoreService);
+  private store = inject(FinanceStoreService);
   private cardsApi = inject(CardsApiService);
   private feedback = inject(UiFeedbackService);
-  private confirm  = inject(ConfirmService);
+  private confirm = inject(ConfirmService);
 
-  readonly fmtBRL     = fmtBRL;
-  readonly palette    = COLOR_PALETTE;
-  readonly brands     = BRAND_OPTIONS;
-  readonly cards      = this.store.cards;
+  readonly fmtBRL = fmtBRL;
+  readonly palette = COLOR_PALETTE;
+  readonly brands = BRAND_OPTIONS;
+  readonly cards = this.store.cards;
 
   // ─── Per-card invoice navigator state ────────────────────────────────────
   private readonly _invoiceOffset = signal<Record<string, number>>({});
   private readonly _expandedMap = signal<Record<string, boolean>>({});
-  private readonly _invoiceCache= signal<Record<string, CardInvoice | null>>({});
+  private readonly _invoiceCache = signal<Record<string, CardInvoice | null>>({});
   private readonly _loadingKeys = signal<Set<string>>(new Set());
   private invoiceRevision = 0;
 
@@ -113,22 +134,30 @@ export class CartoesComponent {
   // ─── KPI summary ─────────────────────────────────────────────────────────
   readonly summary = computed<CardsSummary>(() => {
     const cs = this.cards();
-    let openTotal = 0, openCount = 0, paidTotal = 0, paidCount = 0;
+    let openTotal = 0,
+      openCount = 0,
+      paidTotal = 0,
+      paidCount = 0;
     const urgentCandidates: UrgentCard[] = [];
 
     const today = this.todayDate();
 
-    cs.forEach(card => {
+    cs.forEach((card) => {
       for (const invoice of card.unpaidInvoices ?? []) {
         openTotal += invoice.total;
         openCount++;
         const due = this.parseISODate(invoice.dueDate);
         const diffDays = this.diffDays(today, due);
-        urgentCandidates.push({ value: invoice.total, name: card.name, diffDays,
-          status: diffDays < 0 ? 'vencida' : 'aberta' });
+        urgentCandidates.push({
+          value: invoice.total,
+          name: card.name,
+          diffDays,
+          status: diffDays < 0 ? 'vencida' : 'aberta',
+        });
       }
       if (card.paid) {
-        paidTotal += card.bill; paidCount++;
+        paidTotal += card.bill;
+        paidCount++;
       }
     });
 
@@ -143,30 +172,44 @@ export class CartoesComponent {
     const selected = this._invoiceOffset()[card.id] ?? OPEN_INVOICE_OFFSET;
     const maxFutureOffset = Math.max(2, selected + 1);
     const headlineClose = this.lastClosedDate(card, today);
-    const hy = headlineClose.getFullYear(), hm = headlineClose.getMonth();
-    const history = [...(card.paidCloseDates ?? []), ...(card.unpaidInvoices ?? []).map(invoice => invoice.closeDate)];
+    const hy = headlineClose.getFullYear(),
+      hm = headlineClose.getMonth();
+    const history = [
+      ...(card.paidCloseDates ?? []),
+      ...(card.unpaidInvoices ?? []).map((invoice) => invoice.closeDate),
+    ];
     if (card.legacyLastPaidCloseDate) history.push(card.legacyLastPaidCloseDate);
     for (const tx of this.store.transactions()) {
       if (tx.cardId === card.id) history.push(tx.date);
     }
-    const first = history.reduce((offset, date) => {
-      const past = this.parseISODate(date);
-      return Math.min(offset, (past.getFullYear() - hy) * 12 + past.getMonth() - hm);
-    }, Math.min(-2, selected));
-    const unpaid = new Set(card.unpaidInvoices?.map(invoice => invoice.closeDate));
+    const first = history.reduce(
+      (offset, date) => {
+        const past = this.parseISODate(date);
+        return Math.min(offset, (past.getFullYear() - hy) * 12 + past.getMonth() - hm);
+      },
+      Math.min(-2, selected),
+    );
+    const unpaid = new Set(card.unpaidInvoices?.map((invoice) => invoice.closeDate));
     const paid = new Set(card.paidCloseDates);
 
     const windows: InvoiceWindow[] = [];
     for (let offset = first; offset <= maxFutureOffset; offset++) {
-      let yr = hy, mo = hm + offset;
-      while (mo < 0)  { mo += 12; yr--; }
-      while (mo >= 12){ mo -= 12; yr++; }
+      let yr = hy,
+        mo = hm + offset;
+      while (mo < 0) {
+        mo += 12;
+        yr--;
+      }
+      while (mo >= 12) {
+        mo -= 12;
+        yr++;
+      }
 
-      const thisClose  = this.dateInMonth(yr, mo, card.closeDay);
+      const thisClose = this.dateInMonth(yr, mo, card.closeDay);
       const closeDate = this.toISO(thisClose);
-      const prevClose  = this.dateInMonth(yr, mo - 1, card.closeDay);
+      const prevClose = this.dateInMonth(yr, mo - 1, card.closeDay);
       const periodStart = new Date(prevClose.getTime() + 86400000);
-      const thisDue    = this.dueDateFor(thisClose, card.closeDay, card.invoiceDue);
+      const thisDue = this.dueDateFor(thisClose, card.closeDay, card.invoiceDue);
 
       let status: InvoiceStatus;
       if (paid.has(closeDate) || card.legacyLastPaidCloseDate === closeDate) {
@@ -174,8 +217,7 @@ export class CartoesComponent {
       } else if (unpaid.has(closeDate)) {
         status = thisDue < today ? 'vencida' : 'aberta';
       } else if (offset <= LAST_CLOSED_INVOICE_OFFSET) {
-        status = card.legacyLastPaidCloseDate && closeDate < card.legacyLastPaidCloseDate
-          ? 'sem-confirmacao' : 'vazia';
+        status = card.legacyLastPaidCloseDate && closeDate < card.legacyLastPaidCloseDate ? 'sem-confirmacao' : 'vazia';
       } else if (offset === OPEN_INVOICE_OFFSET) {
         status = 'atual';
       } else {
@@ -199,7 +241,7 @@ export class CartoesComponent {
 
   // ─── Navigation ───────────────────────────────────────────────────────────
   getInvoiceIdx(cardId: string, windows: InvoiceWindow[]): number {
-    return windows.findIndex(win => win.offset === (this._invoiceOffset()[cardId] ?? OPEN_INVOICE_OFFSET));
+    return windows.findIndex((win) => win.offset === (this._invoiceOffset()[cardId] ?? OPEN_INVOICE_OFFSET));
   }
 
   isExpanded(cardId: string): boolean {
@@ -210,8 +252,8 @@ export class CartoesComponent {
     const idx = this.getInvoiceIdx(card.id, windows);
     if (idx <= 0) return;
     const target = windows[idx - 1];
-    this._invoiceOffset.update(m => ({...m, [card.id]: target.offset}));
-    this._expandedMap.update(m => ({...m, [card.id]: false}));
+    this._invoiceOffset.update((m) => ({ ...m, [card.id]: target.offset }));
+    this._expandedMap.update((m) => ({ ...m, [card.id]: false }));
     if (target.offset !== LAST_CLOSED_INVOICE_OFFSET) this.ensureLoaded(card.id, target);
   }
 
@@ -219,8 +261,8 @@ export class CartoesComponent {
     const idx = this.getInvoiceIdx(card.id, windows);
     if (!this.canNavigateNext(card, windows[idx])) return;
     const target = windows[idx + 1];
-    this._invoiceOffset.update(m => ({...m, [card.id]: target.offset}));
-    this._expandedMap.update(m => ({...m, [card.id]: false}));
+    this._invoiceOffset.update((m) => ({ ...m, [card.id]: target.offset }));
+    this._expandedMap.update((m) => ({ ...m, [card.id]: false }));
     if (target.offset !== LAST_CLOSED_INVOICE_OFFSET) this.ensureLoaded(card.id, target);
   }
 
@@ -236,7 +278,7 @@ export class CartoesComponent {
       const idx = this.getInvoiceIdx(card.id, windows);
       this.ensureLoaded(card.id, windows[idx]);
     }
-    this._expandedMap.update(m => ({...m, [card.id]: !expanded}));
+    this._expandedMap.update((m) => ({ ...m, [card.id]: !expanded }));
   }
 
   private ensureLoaded(cardId: string, win: InvoiceWindow): void {
@@ -245,22 +287,32 @@ export class CartoesComponent {
     if (cache[key]) return;
     const loading = this._loadingKeys();
     if (loading.has(key)) return;
-    this._loadingKeys.update(s => new Set([...s, key]));
+    this._loadingKeys.update((s) => new Set([...s, key]));
     const revision = this.invoiceRevision;
-    this.feedback.track(`invoice:load:${key}`, this.cardsApi.invoice(cardId, win.closeDate), {
-      error: 'Nao foi possivel carregar a fatura.',
-    }).subscribe({
-      next: inv => {
-        if (revision !== this.invoiceRevision) return;
-        this._invoiceCache.update(m => ({...m, [key]: inv}));
-        this._loadingKeys.update(s => { const n = new Set(s); n.delete(key); return n; });
-      },
-      error: () => {
-        if (revision !== this.invoiceRevision) return;
-        this._invoiceCache.update(m => ({...m, [key]: null}));
-        this._loadingKeys.update(s => { const n = new Set(s); n.delete(key); return n; });
-      },
-    });
+    this.feedback
+      .track(`invoice:load:${key}`, this.cardsApi.invoice(cardId, win.closeDate), {
+        error: 'Nao foi possivel carregar a fatura.',
+      })
+      .subscribe({
+        next: (inv) => {
+          if (revision !== this.invoiceRevision) return;
+          this._invoiceCache.update((m) => ({ ...m, [key]: inv }));
+          this._loadingKeys.update((s) => {
+            const n = new Set(s);
+            n.delete(key);
+            return n;
+          });
+        },
+        error: () => {
+          if (revision !== this.invoiceRevision) return;
+          this._invoiceCache.update((m) => ({ ...m, [key]: null }));
+          this._loadingKeys.update((s) => {
+            const n = new Set(s);
+            n.delete(key);
+            return n;
+          });
+        },
+      });
   }
 
   cacheKey(cardId: string, win: InvoiceWindow): string {
@@ -282,25 +334,27 @@ export class CartoesComponent {
     if (cached !== undefined && cached !== null) return cached.total;
     if (win.offset === LAST_CLOSED_INVOICE_OFFSET) return card.bill;
     if (win.offset === OPEN_INVOICE_OFFSET) return card.nextBill;
-    return card.unpaidInvoices?.find(invoice => invoice.closeDate === win.closeDate)?.total ?? null;
+    return card.unpaidInvoices?.find((invoice) => invoice.closeDate === win.closeDate)?.total ?? null;
   }
 
   limitParcelado(card: CreditCard): number {
-    return card.installments.reduce((s, i) => s + (i.monthly * Math.max(0, i.remaining)), 0);
+    return card.installments.reduce((s, i) => s + i.monthly * Math.max(0, i.remaining), 0);
   }
 
   limitAVista(card: CreditCard): number {
     const startDate = this.limitUsageStartDate(card);
-    const unpaid = new Set(card.unpaidInvoices?.map(invoice => invoice.closeDate));
-    return this.store.transactions()
-      .filter(tx => tx.cardId === card.id)
-      .filter(tx => tx.amount < 0)
-      .filter(tx => {
+    const unpaid = new Set(card.unpaidInvoices?.map((invoice) => invoice.closeDate));
+    return this.store
+      .transactions()
+      .filter((tx) => tx.cardId === card.id)
+      .filter((tx) => tx.amount < 0)
+      .filter((tx) => {
         const date = this.parseISODate(tx.date);
         if (date >= startDate) return true;
         const month = date.getMonth();
         const sameMonthClose = this.dateInMonth(date.getFullYear(), month, card.closeDay);
-        const close = date <= sameMonthClose ? sameMonthClose : this.dateInMonth(date.getFullYear(), month + 1, card.closeDay);
+        const close =
+          date <= sameMonthClose ? sameMonthClose : this.dateInMonth(date.getFullYear(), month + 1, card.closeDay);
         return unpaid.has(this.toISO(close));
       })
       .reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
@@ -342,32 +396,32 @@ export class CartoesComponent {
   }
 
   urgentDiffText(diff: number): string {
-    if (diff < 0)  return `vencida há ${-diff}d`;
+    if (diff < 0) return `vencida há ${-diff}d`;
     if (diff === 0) return 'vence hoje';
     if (diff === 1) return 'vence amanhã';
     return `vence em ${diff} dias`;
   }
 
   dueText(win: InvoiceWindow, effStatus: InvoiceStatus): string {
-    if (effStatus === 'paga')    return 'paga';
-    if (effStatus === 'atual')   return 'acumulando';
+    if (effStatus === 'paga') return 'paga';
+    if (effStatus === 'atual') return 'acumulando';
     if (effStatus === 'proxima') return 'ainda não fechou';
     if (effStatus === 'vazia') return 'sem valor a pagar';
     if (effStatus === 'sem-confirmacao') return 'histórico sem confirmação de baixa';
     const diff = this.daysFromDue(win.dueDate);
-    if (diff < 0)  return `vencida há ${-diff} ${-diff === 1 ? 'dia' : 'dias'}`;
+    if (diff < 0) return `vencida há ${-diff} ${-diff === 1 ? 'dia' : 'dias'}`;
     if (diff === 0) return 'vence hoje';
     if (diff === 1) return 'vence amanhã';
     return `vence em ${diff} dias`;
   }
 
   formatTxDate(isoDate: string): string {
-    const [,m,d] = isoDate.split('-');
+    const [, m, d] = isoDate.split('-');
     return `${d}/${m}`;
   }
 
   getCategoryLabel(slug: string): string {
-    return this.store.categories().find(c => c.slug === slug)?.label ?? slug;
+    return this.store.categories().find((c) => c.slug === slug)?.label ?? slug;
   }
 
   markPaidForCard(card: CreditCard, win: InvoiceWindow): void {
@@ -381,18 +435,18 @@ export class CartoesComponent {
   }
 
   brandLabel(b: CardBrand | null | undefined): string {
-    return this.brands.find(x => x.value === b)?.label ?? '';
+    return this.brands.find((x) => x.value === b)?.label ?? '';
   }
 
   // ─── Add-purchase drawer ──────────────────────────────────────────────────
-  readonly purchaseOpen   = signal(false);
+  readonly purchaseOpen = signal(false);
   readonly selectedCardId = signal<string | null>(null);
   readonly purchaseFormError = signal<string | null>(null);
   addForm = { label: '', total: 0, installments: 1 };
 
   readonly selectedCard = computed(() => {
     const id = this.selectedCardId();
-    return id ? this.cards().find(c => c.id === id) ?? null : null;
+    return id ? (this.cards().find((c) => c.id === id) ?? null) : null;
   });
 
   openAddPurchase(cardId: string): void {
@@ -417,11 +471,10 @@ export class CartoesComponent {
       this.feedback.warning('Revise a compra.', message);
       return;
     }
-    this.store.addCardPurchase(id, this.addForm.label.trim(), this.addForm.total, this.addForm.installments)
-      .subscribe({
-        next: () => this.purchaseOpen.set(false),
-        error: err => this.purchaseFormError.set(this.feedback.errorMessage(err)),
-      });
+    this.store.addCardPurchase(id, this.addForm.label.trim(), this.addForm.total, this.addForm.installments).subscribe({
+      next: () => this.purchaseOpen.set(false),
+      error: (err) => this.purchaseFormError.set(this.feedback.errorMessage(err)),
+    });
   }
 
   isPurchaseSaving(): boolean {
@@ -430,12 +483,12 @@ export class CartoesComponent {
   }
 
   // ─── Card form drawer (create/edit) ──────────────────────────────────────
-  readonly cardFormOpen    = signal(false);
-  readonly editingCardId   = signal<string | null>(null);
-  readonly cardFormSaving  = signal(false);
-  readonly cardFormError   = signal<string | null>(null);
+  readonly cardFormOpen = signal(false);
+  readonly editingCardId = signal<string | null>(null);
+  readonly cardFormSaving = signal(false);
+  readonly cardFormError = signal<string | null>(null);
   readonly cycleLocked = computed(() => {
-    const card = this.cards().find(c => c.id === this.editingCardId());
+    const card = this.cards().find((c) => c.id === this.editingCardId());
     return card?.canChangeCycle === false;
   });
   cardForm: CardForm = this.blankCardForm();
@@ -453,8 +506,13 @@ export class CartoesComponent {
 
   openEditCard(c: CreditCard): void {
     this.cardForm = {
-      name: c.name, brand: (c.brand ?? 'OUTRO') as CardBrand, last4: c.last4,
-      creditLimit: c.creditLimit ?? 0, closeDay: c.closeDay, invoiceDue: c.invoiceDue, color: c.color,
+      name: c.name,
+      brand: (c.brand ?? 'OUTRO') as CardBrand,
+      last4: c.last4,
+      creditLimit: c.creditLimit ?? 0,
+      closeDay: c.closeDay,
+      invoiceDue: c.invoiceDue,
+      color: c.color,
     };
     this.cardFormError.set(null);
     this.editingCardId.set(c.id);
@@ -478,7 +536,7 @@ export class CartoesComponent {
       return;
     }
 
-    const last4 = this.cardForm.last4.replace(/\D/g,'').slice(0,4);
+    const last4 = this.cardForm.last4.replace(/\D/g, '').slice(0, 4);
     if (last4.length !== 4) {
       const message = 'Informe os 4 digitos finais do cartao.';
       this.cardFormError.set(message);
@@ -487,7 +545,7 @@ export class CartoesComponent {
     }
 
     const invoiceDue = Number(this.cardForm.invoiceDue);
-    const closeDay   = Number(this.cardForm.closeDay);
+    const closeDay = Number(this.cardForm.closeDay);
     if (!Number.isInteger(invoiceDue) || invoiceDue < 1 || invoiceDue > 31) {
       const message = 'O vencimento precisa ser um dia entre 1 e 31.';
       this.cardFormError.set(message);
@@ -503,23 +561,37 @@ export class CartoesComponent {
 
     const id = this.editingCardId();
     const payload: CardPayload = {
-      name: this.cardForm.name.trim(), color: this.cardForm.color, last4,
-      brand: this.cardForm.brand, creditLimit: this.cardForm.creditLimit > 0 ? this.cardForm.creditLimit : null,
-      invoiceDue, closeDay,
+      name: this.cardForm.name.trim(),
+      color: this.cardForm.color,
+      last4,
+      brand: this.cardForm.brand,
+      creditLimit: this.cardForm.creditLimit > 0 ? this.cardForm.creditLimit : null,
+      invoiceDue,
+      closeDay,
     };
 
     this.cardFormSaving.set(true);
     const req = id ? this.store.updateCard(id, payload) : this.store.addCard(payload);
     req.subscribe({
-      next: () => { this.cardFormSaving.set(false); this.cardFormOpen.set(false); this.cardFormError.set(null); },
-      error: err => { this.cardFormSaving.set(false); this.cardFormError.set(this.cardSaveError(err)); },
+      next: () => {
+        this.cardFormSaving.set(false);
+        this.cardFormOpen.set(false);
+        this.cardFormError.set(null);
+      },
+      error: (err) => {
+        this.cardFormSaving.set(false);
+        this.cardFormError.set(this.cardSaveError(err));
+      },
     });
   }
 
   private cardSaveError(error: unknown): string {
-    const err = error as { error?: { message?: string; errors?: Record<string,string> } };
+    const err = error as { error?: { message?: string; errors?: Record<string, string> } };
     const fe = err.error?.errors;
-    if (fe && Object.keys(fe).length > 0) return Object.entries(fe).map(([f,m]) => `${f}: ${m}`).join('; ');
+    if (fe && Object.keys(fe).length > 0)
+      return Object.entries(fe)
+        .map(([f, m]) => `${f}: ${m}`)
+        .join('; ');
     return err.error?.message ?? 'Não foi possível salvar o cartão.';
   }
 
@@ -541,13 +613,16 @@ export class CartoesComponent {
   }
 
   isCardBusy(cardId: string): boolean {
-    return this.feedback.isPending(`card:delete:${cardId}`)
-      || this.feedback.isPending(`card:paid:${cardId}`)
-      || this.feedback.isPending(`card:purchase:${cardId}`);
+    return (
+      this.feedback.isPending(`card:delete:${cardId}`) ||
+      this.feedback.isPending(`card:paid:${cardId}`) ||
+      this.feedback.isPending(`card:purchase:${cardId}`)
+    );
   }
 
   periodPreview(): string {
-    const close = this.cardForm.closeDay, due = this.cardForm.invoiceDue;
+    const close = this.cardForm.closeDay,
+      due = this.cardForm.invoiceDue;
     if (!close || !due) return '';
     const now = new Date();
     const closeDate = this.dateInMonth(now.getFullYear(), now.getMonth(), close);
@@ -594,10 +669,10 @@ export class CartoesComponent {
   }
 
   private dayStr(date: Date): string {
-    return `${String(date.getDate()).padStart(2,'0')}/${String(date.getMonth()+1).padStart(2,'0')}`;
+    return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
   }
 
   private toISO(date: Date): string {
-    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 }

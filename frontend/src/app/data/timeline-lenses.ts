@@ -77,7 +77,7 @@ export interface CardPurchase {
 
 /** Card purchases inside `range`, each tagged with the invoice it goes into. */
 export function cardPurchases(events: CashEvent[], cards: CreditCard[], range: TimelineRange): CardPurchase[] {
-  const byId = new Map(cards.map(card => [card.id, card]));
+  const byId = new Map(cards.map((card) => [card.id, card]));
   const out: CardPurchase[] = [];
   for (const event of events) {
     if (!event.cardId || event.amount >= 0 || !inRange(event.date, range)) continue;
@@ -179,14 +179,17 @@ export interface SpendSeries {
 
 export function spendingSeries(items: SpendItem[], range: TimelineRange, today: string): SpendSeries {
   const length = daysBetween(range.start, range.end) + 1;
-  const buckets = Array.from({ length }, (_, i) => [] as SpendItem[]);
+  const buckets = Array.from({ length }, () => [] as SpendItem[]);
   for (const item of items) buckets[item.index - 1]?.push(item);
 
-  let running = 0, realized = 0, pending = 0;
+  let running = 0,
+    realized = 0,
+    pending = 0;
   const totals = new Map<string, number>();
   const days = buckets.map((dayItems, i) => {
     const grouped = new Map<string, SpendSegment>();
-    let total = 0, dayPending = 0;
+    let total = 0,
+      dayPending = 0;
     for (const item of dayItems) {
       const key = `${item.category}|${item.pending}`;
       const segment = grouped.get(key) ?? { category: item.category, amount: 0, pending: item.pending };
@@ -211,7 +214,7 @@ export function spendingSeries(items: SpendItem[], range: TimelineRange, today: 
   });
 
   const elapsed = today < range.start ? 0 : Math.min(length, daysBetween(range.start, today) + 1);
-  const peak = days.reduce<SpendDay | null>((best, day) => day.total > (best?.total ?? 0) ? day : best, null);
+  const peak = days.reduce<SpendDay | null>((best, day) => (day.total > (best?.total ?? 0) ? day : best), null);
   return {
     days,
     total: running / 100,
@@ -246,7 +249,7 @@ export interface Commitment {
   event: CashEvent | null;
 }
 
-const INSTALLMENT_SUFFIX = /\s*[(\[]?\d+\s*\/\s*\d+[)\]]?\s*$/;
+const INSTALLMENT_SUFFIX = /\s*[([]?\d+\s*\/\s*\d+[)\]]?\s*$/;
 
 function eventStatus(event: CashEvent, today: string): CommitmentStatus {
   if (event.status === 'done') return 'paid';
@@ -273,11 +276,25 @@ export function commitments(
     if (!within(event.date) || !isCashTransaction(event) || event.type === 'balance_adjustment') continue;
     if (debtTx.has(event.id) || event.thirdParty) continue;
     const status = eventStatus(event, today);
-    const base = { id: event.id, date: event.date, label: event.label, amount: event.amount, status, via: 'conta' as const, event };
+    const base = {
+      id: event.id,
+      date: event.date,
+      label: event.label,
+      amount: event.amount,
+      status,
+      via: 'conta' as const,
+      event,
+    };
 
     if (isInvoiceDue(event) || event.type === 'invoice_payment') {
       const name = event.cardName ?? event.label.replace(/^Fatura\s+/i, '');
-      out.push({ ...base, kind: 'invoice', group: `invoice:${name}`, groupLabel: `Fatura ${name}`, color: event.cardColor ?? null });
+      out.push({
+        ...base,
+        kind: 'invoice',
+        group: `invoice:${name}`,
+        groupLabel: `Fatura ${name}`,
+        color: event.cardColor ?? null,
+      });
     } else if (event.type === 'settlement') {
       out.push({ ...base, kind: 'settlement', group: 'settlement', groupLabel: 'Acerto', color: null });
     } else if (event.amount > 0) {
@@ -286,8 +303,11 @@ export function commitments(
       out.push({ ...base, kind: 'income', group, groupLabel, color: null });
     } else if (event.recurringId) {
       out.push({
-        ...base, kind: 'fixed', group: `rec:${event.recurringId}`,
-        groupLabel: event.label.replace(INSTALLMENT_SUFFIX, ''), color: null,
+        ...base,
+        kind: 'fixed',
+        group: `rec:${event.recurringId}`,
+        groupLabel: event.label.replace(INSTALLMENT_SUFFIX, ''),
+        color: null,
       });
     } else if (event.status !== 'done') {
       out.push({ ...base, kind: 'scheduled', group: 'scheduled', groupLabel: 'Avulsos agendados', color: null });
@@ -295,18 +315,28 @@ export function commitments(
   }
 
   for (const debt of debts) {
-    const via: CommitmentVia = debt.payrollDeducted ? 'folha' : debt.settlement ? 'acerto' : debt.cardId ? 'cartao' : 'conta';
+    const via: CommitmentVia = debt.payrollDeducted
+      ? 'folha'
+      : debt.settlement
+        ? 'acerto'
+        : debt.cardId
+          ? 'cartao'
+          : 'conta';
     for (const inst of debt.installments) {
       if (!within(inst.dueDate)) continue;
       const paid = inst.status !== 'pending';
-      const status: CommitmentStatus = paid ? 'paid'
-        : via !== 'conta' ? 'info'
-        : inst.dueDate < today ? 'late' : 'pending';
+      const status: CommitmentStatus = paid
+        ? 'paid'
+        : via !== 'conta'
+          ? 'info'
+          : inst.dueDate < today
+            ? 'late'
+            : 'pending';
       out.push({
         id: `debt:${inst.id}`,
         date: inst.dueDate,
         label: `${debt.label} · ${inst.sequenceNo}/${debt.totalInstallments}`,
-        amount: -(paid ? inst.paidAmount ?? inst.plannedAmount : inst.plannedAmount),
+        amount: -(paid ? (inst.paidAmount ?? inst.plannedAmount) : inst.plannedAmount),
         kind: 'debt',
         status,
         via,
@@ -343,20 +373,31 @@ export function upcomingPayments(
   limit = 8,
 ): UpcomingGroup[] {
   const horizon = addDays(today, horizonDays);
-  const payable = commitments(events, debts, null, today).filter(item =>
-    item.amount < 0 && (item.status === 'pending' || item.status === 'late' || item.status === 'projected')
-    && item.date <= horizon);
+  const payable = commitments(events, debts, null, today).filter(
+    (item) =>
+      item.amount < 0 &&
+      (item.status === 'pending' || item.status === 'late' || item.status === 'projected') &&
+      item.date <= horizon,
+  );
 
   const groups = new Map<string, UpcomingGroup>();
   for (const item of payable) {
     const late = item.status === 'late';
     const key = late ? 'late' : item.date;
     const group = groups.get(key) ?? {
-      key, date: item.date, daysAway: daysBetween(today, item.date), late, items: [], total: 0,
+      key,
+      date: item.date,
+      daysAway: daysBetween(today, item.date),
+      late,
+      items: [],
+      total: 0,
     };
     group.items.push(item);
     group.total = (cents(group.total) + cents(item.amount)) / 100;
-    if (late && item.date < group.date) { group.date = item.date; group.daysAway = daysBetween(today, item.date); }
+    if (late && item.date < group.date) {
+      group.date = item.date;
+      group.daysAway = daysBetween(today, item.date);
+    }
     groups.set(key, group);
   }
   for (const group of groups.values()) group.items.sort((a, b) => a.amount - b.amount);
@@ -398,8 +439,9 @@ function closesAround(card: CycleCard, range: TimelineRange, monthsBefore: numbe
 }
 
 function invoiceStatus(card: CreditCard, closeDate: string, dueDate: string, today: string): InvoiceStatus {
-  const paid = card.paidCloseDates?.includes(closeDate)
-    || (!!card.legacyLastPaidCloseDate && closeDate <= card.legacyLastPaidCloseDate);
+  const paid =
+    card.paidCloseDates?.includes(closeDate) ||
+    (!!card.legacyLastPaidCloseDate && closeDate <= card.legacyLastPaidCloseDate);
   if (paid) return 'paid';
   if (closeDate >= today) return 'open';
   return dueDate < today ? 'late' : 'pending';
@@ -407,8 +449,8 @@ function invoiceStatus(card: CreditCard, closeDate: string, dueDate: string, tod
 
 export function cardLanes(cards: CreditCard[], events: CashEvent[], range: TimelineRange, today: string): CardLane[] {
   const length = daysBetween(range.start, range.end) + 1;
-  return cards.map(card => {
-    const all = events.filter(event => event.cardId === card.id && event.amount < 0);
+  return cards.map((card) => {
+    const all = events.filter((event) => event.cardId === card.id && event.amount < 0);
     const perClose = new Map<string, number>();
     for (const event of all) {
       const { closeDate } = invoiceCycle(card, event.date);
@@ -420,8 +462,9 @@ export function cardLanes(cards: CreditCard[], events: CashEvent[], range: Timel
     }
 
     const closeDates = closesAround(card, range, 2, 1);
-    const closes = closeDates.filter(date => inRange(date, range))
-      .map(date => ({ date, index: indexIn(range, date), dueDate: dueDateForClose(card, date) }));
+    const closes = closeDates
+      .filter((date) => inRange(date, range))
+      .map((date) => ({ date, index: indexIn(range, date), dueDate: dueDateForClose(card, date) }));
     const dues: CardDue[] = [];
     for (const closeDate of closeDates) {
       const dueDate = dueDateForClose(card, closeDate);
@@ -447,9 +490,7 @@ export function cardLanes(cards: CreditCard[], events: CashEvent[], range: Timel
       invoice.push(total / 100);
     }
 
-    const bestDays = closes
-      .map(close => close.index + 1)
-      .filter(index => index <= length);
+    const bestDays = closes.map((close) => close.index + 1).filter((index) => index <= length);
     if (closeDates.includes(addDays(range.start, -1))) bestDays.unshift(1);
 
     return {

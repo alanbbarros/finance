@@ -5,19 +5,17 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import org.junit.jupiter.api.Test;
-
 import com.finance.api.card.dto.AddPurchaseRequest;
 import com.finance.api.card.dto.CardDto;
 import com.finance.api.debt.DebtRepository;
 import com.finance.api.recurring.RecurringTransactionRepository;
 import com.finance.api.transaction.TransactionRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
 
 class CardControllerTest {
 
@@ -26,9 +24,12 @@ class CardControllerTest {
     private final CardBillingService billingService = new CardBillingService(transactionRepository);
     private final CardPaymentService paymentService =
             new CardPaymentService(cardRepository, billingService, transactionRepository);
-    private final CardController controller =
-            new CardController(cardRepository, billingService, paymentService,
-                    mock(DebtRepository.class), mock(RecurringTransactionRepository.class));
+    private final CardController controller = new CardController(
+            cardRepository,
+            billingService,
+            paymentService,
+            mock(DebtRepository.class),
+            mock(RecurringTransactionRepository.class));
 
     private Card card(UUID id) {
         Card card = new Card();
@@ -78,8 +79,8 @@ class CardControllerTest {
         card.setCloseDay(LocalDate.now().getDayOfMonth() == 1 ? 2 : 1);
         stub(card);
 
-        CardDto dto = controller.addPurchase(
-                card.getId(), new AddPurchaseRequest("Notebook", new BigDecimal("900.00"), 3));
+        CardDto dto =
+                controller.addPurchase(card.getId(), new AddPurchaseRequest("Notebook", new BigDecimal("900.00"), 3));
 
         assertThat(dto.bill()).isEqualByComparingTo("0.00");
         assertThat(dto.nextBill()).isEqualByComparingTo("300.00");

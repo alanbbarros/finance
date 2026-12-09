@@ -1,52 +1,101 @@
 @let g = frame();
 @if (g.width) {
   @for (month of months(); track month.day) {
-    <span class="tl-month-line" aria-hidden="true"
-          [style.left.px]="month.x" [style.top.px]="bandTop()" [style.height.px]="g.bottom - bandTop()"></span>
-    <span class="tl-month-label" aria-hidden="true" [style.left.px]="month.x + month.shift" [style.top.px]="bandTop() - 2">{{ month.label }}</span>
+    <span
+      class="tl-month-line"
+      aria-hidden="true"
+      [style.left.px]="month.x"
+      [style.top.px]="bandTop()"
+      [style.height.px]="g.bottom - bandTop()"
+    ></span>
+    <span
+      class="tl-month-label"
+      aria-hidden="true"
+      [style.left.px]="month.x + month.shift"
+      [style.top.px]="bandTop() - 2"
+      >{{ month.label }}</span
+    >
   }
 
-  <div class="tl-band tl-band--selected" aria-hidden="true"
-       [style.width.px]="g.colW" [style.top.px]="bandTop()" [style.height.px]="bandHeight()"
-       [style.transform]="'translateX(' + (g.cx(selectedDay()) - g.colW / 2) + 'px)'"></div>
+  <div
+    class="tl-band tl-band--selected"
+    aria-hidden="true"
+    [style.width.px]="g.colW"
+    [style.top.px]="bandTop()"
+    [style.height.px]="bandHeight()"
+    [style.transform]="'translateX(' + (g.cx(selectedDay()) - g.colW / 2) + 'px)'"
+  ></div>
   @if (hoveredDay() !== null) {
-    <div class="tl-band tl-band--hover" aria-hidden="true"
-         [style.width.px]="g.colW" [style.top.px]="bandTop()" [style.height.px]="bandHeight()"
-         [style.transform]="'translateX(' + (g.cx(hoveredDay()!) - g.colW / 2) + 'px)'"></div>
+    <div
+      class="tl-band tl-band--hover"
+      aria-hidden="true"
+      [style.width.px]="g.colW"
+      [style.top.px]="bandTop()"
+      [style.height.px]="bandHeight()"
+      [style.transform]="'translateX(' + (g.cx(hoveredDay()!) - g.colW / 2) + 'px)'"
+    ></div>
   }
 
   @if (todayX(); as x) {
-    <span class="tl-today-line" aria-hidden="true" [style.left.px]="x" [style.top.px]="g.top - 4" [style.height.px]="g.bottom - g.top + 4"></span>
+    <span
+      class="tl-today-line"
+      aria-hidden="true"
+      [style.left.px]="x"
+      [style.top.px]="g.top - 4"
+      [style.height.px]="g.bottom - g.top + 4"
+    ></span>
     <span class="tl-today-pill" aria-hidden="true" [style.left.px]="x" [style.top.px]="g.top - 26">Hoje</span>
   }
 
   <div class="tl-axis" aria-hidden="true" [style.top.px]="g.bottom" [style.height.px]="axisH">
     @for (label of labels(); track label.day) {
       @if (label.show) {
-        <span class="tl-day" [style.left.px]="label.x"
-              [class.tl-day--weekend]="label.weekend"
-              [class.tl-day--today]="label.isToday"
-              [class.tl-day--selected]="label.selected"
-              [class.tl-day--hovered]="label.day === hoveredDay()">
-          <span class="tl-day-date"><b>{{ label.dd }}</b>@if (label.full) {<small>/{{ label.mm }}</small>}</span>
-          @if (showWeekday()) { <span class="tl-day-week">{{ label.weekday }}</span> }
+        <span
+          class="tl-day"
+          [style.left.px]="label.x"
+          [class.tl-day--weekend]="label.weekend"
+          [class.tl-day--today]="label.isToday"
+          [class.tl-day--selected]="label.selected"
+          [class.tl-day--hovered]="label.day === hoveredDay()"
+        >
+          <span class="tl-day-date"
+            ><b>{{ label.dd }}</b>
+            @if (label.full) {
+              <small>/{{ label.mm }}</small>
+            }
+          </span>
+          @if (showWeekday()) {
+            <span class="tl-day-week">{{ label.weekday }}</span>
+          }
         </span>
       }
     }
   </div>
 }
 
-<div class="tl-hits" role="listbox" aria-label="Dias do período. Use as setas para navegar." aria-orientation="horizontal"
-     (keydown)="onKey($event)" (mouseleave)="dayHover.emit(null)">
+<div
+  class="tl-hits"
+  role="listbox"
+  aria-label="Dias do período. Use as setas para navegar."
+  aria-orientation="horizontal"
+  (keydown)="onKey($event)"
+  (mouseleave)="dayHover.emit(null)"
+>
   @for (day of days(); track day.date) {
-    <button type="button" role="option" class="tl-hit"
-            [style.left.px]="g.cx(day.day) - g.colW / 2" [style.width.px]="g.colW"
-            [style.top.px]="bandTop()" [style.height.px]="g.height - bandTop()"
-            [attr.aria-selected]="day.day === selectedDay()"
-            [attr.tabindex]="day.day === selectedDay() ? 0 : -1"
-            [attr.aria-label]="ariaLabel()(day)"
-            (mouseenter)="dayHover.emit(day.day)"
-            (focus)="dayHover.emit(null)"
-            (click)="daySelect.emit(day.day)"></button>
+    <button
+      type="button"
+      role="option"
+      class="tl-hit"
+      [style.left.px]="g.cx(day.day) - g.colW / 2"
+      [style.width.px]="g.colW"
+      [style.top.px]="bandTop()"
+      [style.height.px]="g.height - bandTop()"
+      [attr.aria-selected]="day.day === selectedDay()"
+      [attr.tabindex]="day.day === selectedDay() ? 0 : -1"
+      [attr.aria-label]="ariaLabel()(day)"
+      (mouseenter)="dayHover.emit(day.day)"
+      (focus)="dayHover.emit(null)"
+      (click)="daySelect.emit(day.day)"
+    ></button>
   }
 </div>

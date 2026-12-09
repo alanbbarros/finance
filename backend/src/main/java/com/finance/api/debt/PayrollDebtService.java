@@ -1,7 +1,6 @@
 package com.finance.api.debt;
 
 import java.time.LocalDate;
-
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -33,7 +32,8 @@ public class PayrollDebtService {
         debtRepository.findByPayrollDeductedTrue().forEach(debt -> {
             boolean changed = false;
             for (DebtInstallment installment : debt.getInstallments()) {
-                if ("pending".equals(installment.getStatus()) && !installment.getDueDate().isAfter(today)) {
+                if ("pending".equals(installment.getStatus())
+                        && !installment.getDueDate().isAfter(today)) {
                     installment.setStatus("paid");
                     installment.setPaidAmount(installment.getPlannedAmount());
                     installment.setPaidAt(installment.getDueDate());

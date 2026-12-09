@@ -27,7 +27,11 @@ describe('projectedInvoiceTransactions', () => {
 
     expect(out).toHaveLength(2);
     expect(out[0]).toMatchObject({
-      date: '2026-06-16', amount: -400, category: 'cartao', status: 'scheduled', virtual: true,
+      date: '2026-06-16',
+      amount: -400,
+      category: 'cartao',
+      status: 'scheduled',
+      virtual: true,
     });
     expect(out[1]).toMatchObject({ date: '2026-07-16', amount: -250 });
   });
@@ -50,34 +54,43 @@ describe('projectedInvoiceTransactions', () => {
 
   it('vencimento antes ou igual ao fechamento cai no mes seguinte', () => {
     // Fecha dia 20, vence dia 5: fatura de 20/06 vence 05/07.
-    const out = projectedInvoiceTransactions(
-      [card({ closeDay: 20, invoiceDue: 5, bill: 400 })], '2026-06-25');
+    const out = projectedInvoiceTransactions([card({ closeDay: 20, invoiceDue: 5, bill: 400 })], '2026-06-25');
     expect(out[0].date).toBe('2026-07-05');
   });
 
   it('dia de fechamento maior que o mes e ajustado para o ultimo dia', () => {
     // Fechamento dia 31 visto em 15/03: ciclo fechou em 28/02 (fevereiro clampado).
-    const out = projectedInvoiceTransactions(
-      [card({ closeDay: 31, invoiceDue: 10, bill: 400 })], '2026-03-15');
+    const out = projectedInvoiceTransactions([card({ closeDay: 31, invoiceDue: 10, bill: 400 })], '2026-03-15');
     expect(out[0].date).toBe('2026-03-10');
   });
 
   it('projeta as faturas seguintes a aberta somando os lancamentos de cada ciclo', () => {
     const tx = (id: string, date: string, amount: number, cardId = 'c1'): Transaction => ({
-      id, date, day: Number(date.slice(8)), amount, label: id, category: '', status: 'projected', cardId,
+      id,
+      date,
+      day: Number(date.slice(8)),
+      amount,
+      label: id,
+      category: '',
+      status: 'projected',
+      cardId,
     });
     const open = { closeDate: '2026-12-08', dueDate: '2026-12-16', total: 600 };
-    const out = projectedInvoiceTransactions([card({ openInvoice: open, paidCloseDates: ['2027-03-08'] })], '2026-12-01', [
-      tx('aberta', '2026-12-05', -600),       // ja coberta pela fatura aberta
-      tx('jan-a', '2027-01-08', -100),         // fecha 08/01 (dia do fechamento incluso)
-      tx('jan-b', '2026-12-20', -50.25),       // depois do fechamento de 08/12 -> ciclo de 08/01
-      tx('fev', '2027-02-03', -80),
-      tx('estorno', '2027-02-04', 30),         // credito nao vira pagamento
-      tx('mar-paga', '2027-03-01', -70),       // ciclo ja pago
-      tx('outro', '2027-01-02', -999, 'c2'),   // outro cartao
-    ]);
+    const out = projectedInvoiceTransactions(
+      [card({ openInvoice: open, paidCloseDates: ['2027-03-08'] })],
+      '2026-12-01',
+      [
+        tx('aberta', '2026-12-05', -600), // ja coberta pela fatura aberta
+        tx('jan-a', '2027-01-08', -100), // fecha 08/01 (dia do fechamento incluso)
+        tx('jan-b', '2026-12-20', -50.25), // depois do fechamento de 08/12 -> ciclo de 08/01
+        tx('fev', '2027-02-03', -80),
+        tx('estorno', '2027-02-04', 30), // credito nao vira pagamento
+        tx('mar-paga', '2027-03-01', -70), // ciclo ja pago
+        tx('outro', '2027-01-02', -999, 'c2'), // outro cartao
+      ],
+    );
 
-    expect(out.map(o => [o.date, o.amount])).toEqual([
+    expect(out.map((o) => [o.date, o.amount])).toEqual([
       ['2026-12-16', -600],
       ['2027-01-16', -150.25],
       ['2027-02-16', -80],

@@ -1,7 +1,6 @@
 package com.finance.api.category;
 
 import java.util.UUID;
-
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 

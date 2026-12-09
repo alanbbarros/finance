@@ -1,6 +1,15 @@
-.cp-strip-line { stroke-width: 1.75; opacity: 0.85; }
-.cp-min { fill: var(--surface); stroke: var(--cf-line); stroke-width: 2; }
-.cp-min--neg { stroke: var(--negative); }
+.cp-strip-line {
+  stroke-width: 1.75;
+  opacity: 0.85;
+}
+.cp-min {
+  fill: var(--surface);
+  stroke: var(--cf-line);
+  stroke-width: 2;
+}
+.cp-min--neg {
+  stroke: var(--negative);
+}
 .cp-min-label {
   position: absolute;
   left: 0;
@@ -17,16 +26,36 @@
   pointer-events: none;
   animation: cf-fade 400ms ease-out;
 }
-.cp-min-label--neg { color: var(--negative); box-shadow: 0 0 0 1px color-mix(in oklab, var(--negative) 40%, transparent); }
+.cp-min-label--neg {
+  color: var(--negative);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--negative) 40%, transparent);
+}
 
 /* Rows */
-.cp-row { --k: var(--negative); animation: cf-fade 420ms ease-out backwards; animation-delay: calc(var(--i, 0) * 40ms); }
-.cp-row[data-kind='income'] { --k: var(--positive); }
-.cp-row[data-kind='invoice'] { --k: var(--info); }
-.cp-row[data-kind='debt'] { --k: var(--tone-debt); }
-.cp-row[data-kind='fixed'] { --k: var(--tone-home); }
-.cp-row-line { stroke: var(--hairline); stroke-width: 1; }
-.cp-row-chip { fill: var(--c, var(--k)); }
+.cp-row {
+  --k: var(--negative);
+  animation: cf-fade 420ms ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.cp-row[data-kind='income'] {
+  --k: var(--positive);
+}
+.cp-row[data-kind='invoice'] {
+  --k: var(--info);
+}
+.cp-row[data-kind='debt'] {
+  --k: var(--tone-debt);
+}
+.cp-row[data-kind='fixed'] {
+  --k: var(--tone-home);
+}
+.cp-row-line {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+.cp-row-chip {
+  fill: var(--c, var(--k));
+}
 .cp-row-label {
   font-size: 12px;
   font-weight: 550;
@@ -35,8 +64,13 @@
 }
 
 /* Pins: status drives the look */
-.cp-pin { --p: var(--negative); transition: opacity 200ms; }
-.cp-pin--in { --p: var(--positive); }
+.cp-pin {
+  --p: var(--negative);
+  transition: opacity 200ms;
+}
+.cp-pin--in {
+  --p: var(--positive);
+}
 .cp-dot {
   fill: var(--surface);
   stroke: var(--p);
@@ -47,17 +81,46 @@
   animation-delay: 220ms;
   transition: transform 200ms var(--cf-ease);
 }
-.cp-pin[data-status='paid'] { --p: var(--ink-2); }
-.cp-pin[data-status='paid'] .cp-dot { fill: var(--ink-2); }
-.cp-pin[data-status='late'] { --p: var(--warning); }
-.cp-pin[data-status='late'] .cp-dot { fill: var(--warning); }
-.cp-pin[data-status='projected'] .cp-dot { stroke-dasharray: 2.5 2; }
-.cp-pin[data-status='info'] { --p: var(--muted); }
-.cp-pin[data-status='info'] .cp-dot { stroke-width: 1.5; }
-.cp-pin--in[data-status='paid'] .cp-dot { fill: var(--positive); stroke: var(--positive); }
-.cp-pin.is-hot .cp-dot { transform: scale(1.25); }
-.is-hovering .cp-pin:not(.is-hot) { opacity: 0.55; }
-.cp-check, .cp-bang { fill: none; stroke: var(--surface); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.cp-pin[data-status='paid'] {
+  --p: var(--ink-2);
+}
+.cp-pin[data-status='paid'] .cp-dot {
+  fill: var(--ink-2);
+}
+.cp-pin[data-status='late'] {
+  --p: var(--warning);
+}
+.cp-pin[data-status='late'] .cp-dot {
+  fill: var(--warning);
+}
+.cp-pin[data-status='projected'] .cp-dot {
+  stroke-dasharray: 2.5 2;
+}
+.cp-pin[data-status='info'] {
+  --p: var(--muted);
+}
+.cp-pin[data-status='info'] .cp-dot {
+  stroke-width: 1.5;
+}
+.cp-pin--in[data-status='paid'] .cp-dot {
+  fill: var(--positive);
+  stroke: var(--positive);
+}
+.cp-pin.is-hot .cp-dot {
+  transform: scale(1.25);
+}
+.is-hovering .cp-pin:not(.is-hot) {
+  opacity: 0.55;
+}
+.cp-check,
+.cp-bang {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
 .cp-amount {
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -65,18 +128,48 @@
   fill: var(--ink-2);
   dominant-baseline: middle;
 }
-.cp-amount--above { font-size: 10px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
-.cp-pin[data-status='late'] .cp-amount { fill: var(--warning); font-weight: 600; }
-.cp-pin.is-hot .cp-amount { fill: var(--ink); font-weight: 600; }
+.cp-amount--above {
+  font-size: 10px;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.cp-pin[data-status='late'] .cp-amount {
+  fill: var(--warning);
+  font-weight: 600;
+}
+.cp-pin.is-hot .cp-amount {
+  fill: var(--ink);
+  font-weight: 600;
+}
 
-.cp-tip-row { --k: var(--negative); }
-.cp-tip-row--in { --k: var(--positive); }
-.cp-tip-row[data-status='paid'] { --k: var(--ink-2); }
-.cp-tip-row[data-status='late'] { --k: var(--warning); }
-.cp-tip-row[data-status='info'] { --k: var(--muted); }
-.cp-tip-row > i { border-radius: 50% !important; }
+.cp-tip-row {
+  --k: var(--negative);
+}
+.cp-tip-row--in {
+  --k: var(--positive);
+}
+.cp-tip-row[data-status='paid'] {
+  --k: var(--ink-2);
+}
+.cp-tip-row[data-status='late'] {
+  --k: var(--warning);
+}
+.cp-tip-row[data-status='info'] {
+  --k: var(--muted);
+}
+.cp-tip-row > i {
+  border-radius: 50% !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .cp-row, .cp-dot, .cp-min-label { animation: none; }
+  .cp-row,
+  .cp-dot,
+  .cp-min-label {
+    animation: none;
+  }
 }
-:host-context([data-theme='dark']) .cp-row-chip { fill: color-mix(in oklab, var(--c, var(--k)) 62%, white); }
+:host-context([data-theme='dark']) .cp-row-chip {
+  fill: color-mix(in oklab, var(--c, var(--k)) 62%, white);
+}

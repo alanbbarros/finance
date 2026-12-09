@@ -4,8 +4,14 @@ import { CashEvent } from './cash-timeline';
 
 function event(date: string, amount: number, fields: Partial<CashEvent> = {}): CashEvent {
   return {
-    id: `${date}:${amount}`, date, day: Number(date.slice(8)), amount,
-    category: 'contas', label: 'Lançamento', status: 'done', ...fields,
+    id: `${date}:${amount}`,
+    date,
+    day: Number(date.slice(8)),
+    amount,
+    category: 'contas',
+    label: 'Lançamento',
+    status: 'done',
+    ...fields,
   };
 }
 
@@ -33,10 +39,14 @@ describe('budgetMonthCash', () => {
       event('2026-12-22', -50, { status: 'scheduled' }),
     ];
 
-    expect(budgetMonthCash('2026-12', '2026-12-01', reference, events))
-      .toMatchObject({ openingBalance: 1000.17, paymentTotal: 80 });
-    expect(budgetMonthCash('2027-01', '2026-12-01', reference, events))
-      .toMatchObject({ openingBalance: 1320.17, paymentTotal: 0 });
+    expect(budgetMonthCash('2026-12', '2026-12-01', reference, events)).toMatchObject({
+      openingBalance: 1000.17,
+      paymentTotal: 80,
+    });
+    expect(budgetMonthCash('2027-01', '2026-12-01', reference, events)).toMatchObject({
+      openingBalance: 1320.17,
+      paymentTotal: 0,
+    });
   });
 
   it('desconsidera previsões no fechamento histórico e exige uma referência para informar saldo', () => {
@@ -46,8 +56,11 @@ describe('budgetMonthCash', () => {
       event('2026-12-26', -100, { type: 'invoice_payment' }),
     ];
 
-    expect(budgetMonthCash('2026-12', '2027-01-01', reference, events))
-      .toMatchObject({ openingBalance: 1000.17, expected: 0, paymentTotal: 100 });
+    expect(budgetMonthCash('2026-12', '2027-01-01', reference, events)).toMatchObject({
+      openingBalance: 1000.17,
+      expected: 0,
+      paymentTotal: 100,
+    });
     expect(budgetMonthCash('2026-11', '2027-01-01', reference, events).openingBalance).toBeNull();
     expect(budgetMonthCash('2026-12', '2027-01-01', null, events).openingBalance).toBeNull();
   });

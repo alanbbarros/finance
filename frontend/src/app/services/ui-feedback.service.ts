@@ -40,7 +40,7 @@ export class UiFeedbackService {
       createdAt: Date.now(),
     };
 
-    this._messages.update(messages => [toast, ...messages].slice(0, 5));
+    this._messages.update((messages) => [toast, ...messages].slice(0, 5));
 
     if (durationMs > 0) {
       const timer = setTimeout(() => this.dismiss(toast.id), durationMs);
@@ -70,15 +70,15 @@ export class UiFeedbackService {
     const timer = this.timers.get(id);
     if (timer) clearTimeout(timer);
     this.timers.delete(id);
-    this._messages.update(messages => messages.filter(message => message.id !== id));
+    this._messages.update((messages) => messages.filter((message) => message.id !== id));
   }
 
   start(key: string): void {
-    this._pending.update(pending => new Set(pending).add(key));
+    this._pending.update((pending) => new Set(pending).add(key));
   }
 
   finish(key: string): void {
-    this._pending.update(pending => {
+    this._pending.update((pending) => {
       const next = new Set(pending);
       next.delete(key);
       return next;
@@ -94,15 +94,17 @@ export class UiFeedbackService {
     if (options.loading) this.info(options.loading);
 
     return source.pipe(
-      tap(value => {
+      tap((value) => {
         if (!options.success) return;
         const title = typeof options.success === 'function' ? options.success(value) : options.success;
         this.success(title);
       }),
-      catchError(error => {
+      catchError((error) => {
         const detail = this.errorMessage(error);
         const title = options.error
-          ? (typeof options.error === 'function' ? options.error(error) : options.error)
+          ? typeof options.error === 'function'
+            ? options.error(error)
+            : options.error
           : 'Não foi possível concluir a ação.';
         this.error(title, detail);
         return throwError(() => error);
@@ -122,7 +124,9 @@ export class UiFeedbackService {
     if (err.error && typeof err.error === 'object') {
       if (err.error.message) return err.error.message;
       if (err.error.errors && Object.keys(err.error.errors).length > 0) {
-        return Object.entries(err.error.errors).map(([field, message]) => `${field}: ${message}`).join('; ');
+        return Object.entries(err.error.errors)
+          .map(([field, message]) => `${field}: ${message}`)
+          .join('; ');
       }
     }
     if (err.message) return err.message;

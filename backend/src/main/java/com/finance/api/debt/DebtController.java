@@ -1,5 +1,15 @@
 package com.finance.api.debt;
 
+import com.finance.api.card.Card;
+import com.finance.api.card.CardRepository;
+import com.finance.api.common.NotFoundException;
+import com.finance.api.debt.dto.DebtAdvanceRequest;
+import com.finance.api.debt.dto.DebtDto;
+import com.finance.api.debt.dto.DebtInstallmentDto;
+import com.finance.api.debt.dto.DebtRequest;
+import com.finance.api.transaction.Transaction;
+import com.finance.api.transaction.TransactionRepository;
+import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -7,7 +17,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -19,18 +28,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.finance.api.card.Card;
-import com.finance.api.card.CardRepository;
-import com.finance.api.common.NotFoundException;
-import com.finance.api.debt.dto.DebtAdvanceRequest;
-import com.finance.api.debt.dto.DebtDto;
-import com.finance.api.debt.dto.DebtInstallmentDto;
-import com.finance.api.debt.dto.DebtRequest;
-import com.finance.api.transaction.Transaction;
-import com.finance.api.transaction.TransactionRepository;
-
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/debts")
@@ -131,7 +128,8 @@ public class DebtController {
     @Transactional
     public DebtDto payInstallmentBySequence(@PathVariable UUID id, @PathVariable int seq) {
         Debt debt = findForUpdate(id);
-        DebtInstallment installment = installmentRepository.findByDebtAndSequenceNo(debt, seq)
+        DebtInstallment installment = installmentRepository
+                .findByDebtAndSequenceNo(debt, seq)
                 .orElseThrow(() -> new NotFoundException("Installment not found: " + seq));
         payInstallment(debt, installment);
         refreshAggregates(debt);
@@ -149,7 +147,8 @@ public class DebtController {
             throw new IllegalArgumentException("paidAmount must be positive");
         }
         List<DebtInstallment> selected = body.installmentIds().stream()
-                .map(installmentId -> installmentRepository.findById(installmentId)
+                .map(installmentId -> installmentRepository
+                        .findById(installmentId)
                         .orElseThrow(() -> new NotFoundException("Installment not found: " + installmentId)))
                 .sorted(Comparator.comparingInt(DebtInstallment::getSequenceNo))
                 .toList();
@@ -172,9 +171,8 @@ public class DebtController {
         if (selectedIds.size() != selected.size() || !selectedIds.equals(expectedIds)) {
             throw new IllegalArgumentException("Advance must start with the last pending installment");
         }
-        BigDecimal plannedAmount = selected.stream()
-                .map(DebtInstallment::getPlannedAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal plannedAmount =
+                selected.stream().map(DebtInstallment::getPlannedAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (body.paidAmount().compareTo(plannedAmount) > 0) {
             throw new IllegalArgumentException("paidAmount cannot exceed the planned amount");
         }
@@ -239,7 +237,8 @@ public class DebtController {
         if (body.cardId() == null) {
             debt.setCard(null);
         } else {
-            Card card = cardRepository.findById(body.cardId())
+            Card card = cardRepository
+                    .findById(body.cardId())
                     .orElseThrow(() -> new NotFoundException("Card not found: " + body.cardId()));
             debt.setCard(card);
         }
@@ -263,10 +262,7 @@ public class DebtController {
     }
 
     private boolean installmentStructureChanged(
-            Debt debt,
-            int oldTotalInstallments,
-            BigDecimal oldMonthlyAmount,
-            LocalDate oldNextDueDate) {
+            Debt debt, int oldTotalInstallments, BigDecimal oldMonthlyAmount, LocalDate oldNextDueDate) {
         return oldTotalInstallments != debt.getTotalInstallments()
                 || oldMonthlyAmount.compareTo(debt.getMonthlyAmount()) != 0
                 || !oldNextDueDate.equals(debt.getNextDueDate());
@@ -283,8 +279,8 @@ public class DebtController {
         int pendingOffset = 0;
         for (int i = 1; i <= debt.getTotalInstallments(); i++) {
             final int sequence = i;
-            boolean alreadyCompleted = debt.getInstallments().stream()
-                    .anyMatch(existing -> existing.getSequenceNo() == sequence);
+            boolean alreadyCompleted =
+                    debt.getInstallments().stream().anyMatch(existing -> existing.getSequenceNo() == sequence);
             if (alreadyCompleted) {
                 continue;
             }
@@ -304,8 +300,7 @@ public class DebtController {
             throw new IllegalArgumentException("Installment is not pending");
         }
         if (debt.isSettlement()) {
-            throw new IllegalArgumentException(
-                    "Parcela de divida do acerto: use a confirmacao do acerto mensal");
+            throw new IllegalArgumentException("Parcela de divida do acerto: use a confirmacao do acerto mensal");
         }
 
         installment.setStatus("paid");
@@ -319,7 +314,8 @@ public class DebtController {
             tx.setDate(LocalDate.now());
             tx.setAmount(installment.getPlannedAmount().negate());
             tx.setCategory(debt.getCategory());
-            tx.setLabel("Parcela " + installment.getSequenceNo() + "/" + debt.getTotalInstallments() + " - " + debt.getLabel());
+            tx.setLabel("Parcela " + installment.getSequenceNo() + "/" + debt.getTotalInstallments() + " - "
+                    + debt.getLabel());
             tx.setStatus("done");
             tx.setCard(debt.getCard());
             installment.setTransaction(transactionRepository.save(tx));

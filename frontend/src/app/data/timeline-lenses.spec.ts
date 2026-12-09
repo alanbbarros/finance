@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { CashEvent, buildCashTimeline, monthRange, previousRange, rollingRange } from './cash-timeline';
 import { CreditCard, Debt } from './finance.data';
 import {
-  cardLanes, cardPurchases, commitments, invoiceCycle, spendingItems, spendingSeries, upcomingPayments,
+  cardLanes,
+  cardPurchases,
+  commitments,
+  invoiceCycle,
+  spendingItems,
+  spendingSeries,
+  upcomingPayments,
 } from './timeline-lenses';
 
 function event(date: string, amount: number, fields: Partial<CashEvent> = {}): CashEvent {
@@ -19,8 +25,16 @@ function event(date: string, amount: number, fields: Partial<CashEvent> = {}): C
 }
 
 const nubank: CreditCard = {
-  id: 'nu', name: 'Nubank', color: '#8A05BE', last4: '0001', closeDay: 8, invoiceDue: 15,
-  bill: 0, paid: true, nextBill: 0, installments: [],
+  id: 'nu',
+  name: 'Nubank',
+  color: '#8A05BE',
+  last4: '0001',
+  closeDay: 8,
+  invoiceDue: 15,
+  bill: 0,
+  paid: true,
+  nextBill: 0,
+  installments: [],
 };
 
 const today = '2026-11-30';
@@ -29,9 +43,10 @@ describe('timeline ranges', () => {
   it('builds a rolling window that crosses months, keeping the day of month apart from the position', () => {
     const range = rollingRange(today, 30);
     expect(range).toEqual({ start: '2026-11-30', end: '2026-12-30' });
-    const { days } = buildCashTimeline([
-      event('2026-12-15', -600, { status: 'scheduled' }),
-    ], range, today, { date: today, amount: 1000 });
+    const { days } = buildCashTimeline([event('2026-12-15', -600, { status: 'scheduled' })], range, today, {
+      date: today,
+      amount: 1000,
+    });
     expect(days).toHaveLength(31);
     expect(days[0]).toMatchObject({ day: 1, dom: 30, isToday: true, balance: 1000 });
     expect(days[15]).toMatchObject({ day: 16, dom: 15, date: '2026-12-15', balance: 400 });
@@ -39,7 +54,10 @@ describe('timeline ranges', () => {
 
   it('steps back a whole month for month ranges and the same length for rolling ones', () => {
     expect(previousRange(monthRange('2026-03'))).toEqual(monthRange('2026-02'));
-    expect(previousRange({ start: '2026-11-30', end: '2026-12-09' })).toEqual({ start: '2026-11-20', end: '2026-11-29' });
+    expect(previousRange({ start: '2026-11-30', end: '2026-12-09' })).toEqual({
+      start: '2026-11-20',
+      end: '2026-11-29',
+    });
   });
 });
 
@@ -58,14 +76,18 @@ describe('invoiceCycle', () => {
 describe('cardPurchases', () => {
   it('keeps only card outflows in range, tagged with their invoice', () => {
     const range = monthRange('2026-12');
-    const purchases = cardPurchases([
-      event('2026-12-03', -120, { cardId: 'nu', label: 'Mercado' }),
-      event('2026-12-10', -45, { cardId: 'nu', status: 'scheduled' }),
-      event('2026-12-11', 30, { cardId: 'nu' }),
-      event('2026-12-12', -80),
-      event('2027-01-02', -10, { cardId: 'nu' }),
-    ], [nubank], range);
-    expect(purchases.map(p => [p.date, p.amount, p.dueDate, p.pending, p.index])).toEqual([
+    const purchases = cardPurchases(
+      [
+        event('2026-12-03', -120, { cardId: 'nu', label: 'Mercado' }),
+        event('2026-12-10', -45, { cardId: 'nu', status: 'scheduled' }),
+        event('2026-12-11', 30, { cardId: 'nu' }),
+        event('2026-12-12', -80),
+        event('2027-01-02', -10, { cardId: 'nu' }),
+      ],
+      [nubank],
+      range,
+    );
+    expect(purchases.map((p) => [p.date, p.amount, p.dueDate, p.pending, p.index])).toEqual([
       ['2026-12-03', 120, '2026-12-15', false, 3],
       ['2026-12-10', 45, '2027-01-15', true, 10],
     ]);
@@ -75,17 +97,21 @@ describe('cardPurchases', () => {
 describe('spending', () => {
   it('counts account and card consumption but leaves transfers, father purchases and placeholders out', () => {
     const range = monthRange('2026-12');
-    const items = spendingItems([
-      event('2026-12-02', -50, { id: 'cash' }),
-      event('2026-12-02', -30, { id: 'card', cardId: 'nu', category: 'lazer' }),
-      event('2026-12-03', -900, { id: 'pay', type: 'invoice_payment' }),
-      event('2026-12-03', -200, { id: 'dad', cardId: 'nu', thirdParty: true }),
-      event('2026-12-08', -6000, { id: 'opening', cardId: 'nu', status: 'projected' }),
-      event('2026-12-10', -80, { id: 'rent', recurringId: 'r1', status: 'scheduled', category: 'moradia' }),
-      event('2026-12-04', 3000, { id: 'salary' }),
-      event('2026-12-15', -600, { id: 'virtual:invoice:nu:2026-12-08', status: 'scheduled' }),
-    ], [], range);
-    expect(items.map(item => [item.id, item.via, item.pending, item.fixed])).toEqual([
+    const items = spendingItems(
+      [
+        event('2026-12-02', -50, { id: 'cash' }),
+        event('2026-12-02', -30, { id: 'card', cardId: 'nu', category: 'lazer' }),
+        event('2026-12-03', -900, { id: 'pay', type: 'invoice_payment' }),
+        event('2026-12-03', -200, { id: 'dad', cardId: 'nu', thirdParty: true }),
+        event('2026-12-08', -6000, { id: 'opening', cardId: 'nu', status: 'projected' }),
+        event('2026-12-10', -80, { id: 'rent', recurringId: 'r1', status: 'scheduled', category: 'moradia' }),
+        event('2026-12-04', 3000, { id: 'salary' }),
+        event('2026-12-15', -600, { id: 'virtual:invoice:nu:2026-12-08', status: 'scheduled' }),
+      ],
+      [],
+      range,
+    );
+    expect(items.map((item) => [item.id, item.via, item.pending, item.fixed])).toEqual([
       ['cash', 'conta', false, false],
       ['card', 'cartao', false, false],
       ['rent', 'conta', true, true],
@@ -106,16 +132,33 @@ describe('spending', () => {
 
 describe('commitments and upcoming payments', () => {
   const debt: Debt = {
-    id: 'd1', label: 'Empréstimo', creditor: 'Banco', originalAmount: 1000, totalAmount: 1200, paidAmount: 0,
-    remainingAmount: 1200, projectedTotalAmount: 1200, savedAmount: 0, totalInstallments: 12, paidInstallments: 0,
-    monthlyAmount: 100, nextDueDate: '2026-12-20', category: 'divida', priority: false, payrollDeducted: false,
-    settlement: false, installments: [
-      { id: 'i1', sequenceNo: 1, dueDate: '2026-12-20', plannedAmount: 100, status: 'pending' },
-    ],
+    id: 'd1',
+    label: 'Empréstimo',
+    creditor: 'Banco',
+    originalAmount: 1000,
+    totalAmount: 1200,
+    paidAmount: 0,
+    remainingAmount: 1200,
+    projectedTotalAmount: 1200,
+    savedAmount: 0,
+    totalInstallments: 12,
+    paidInstallments: 0,
+    monthlyAmount: 100,
+    nextDueDate: '2026-12-20',
+    category: 'divida',
+    priority: false,
+    payrollDeducted: false,
+    settlement: false,
+    installments: [{ id: 'i1', sequenceNo: 1, dueDate: '2026-12-20', plannedAmount: 100, status: 'pending' }],
   };
   const events = [
     event('2026-11-25', -70, { id: 'late-bill', status: 'scheduled', label: 'Luz' }),
-    event('2026-12-15', -600, { id: 'virtual:invoice:nu:2026-12-08', status: 'scheduled', label: 'Fatura Nubank', cardName: 'Nubank' }),
+    event('2026-12-15', -600, {
+      id: 'virtual:invoice:nu:2026-12-08',
+      status: 'scheduled',
+      label: 'Fatura Nubank',
+      cardName: 'Nubank',
+    }),
     event('2026-12-15', 4000, { id: 'salary', status: 'scheduled', recurringId: 'sal', label: 'Salário' }),
     event('2026-12-15', -150, { id: 'internet', status: 'scheduled', recurringId: 'net', label: 'Internet (3/12)' }),
     event('2026-12-02', -20, { id: 'coffee' }),
@@ -124,7 +167,7 @@ describe('commitments and upcoming payments', () => {
 
   it('lists dated obligations and incomes with their situation, skipping card subscriptions and one-off purchases', () => {
     const list = commitments(events, [debt], monthRange('2026-12'), today);
-    expect(list.map(item => [item.id, item.kind, item.status, item.groupLabel])).toEqual([
+    expect(list.map((item) => [item.id, item.kind, item.status, item.groupLabel])).toEqual([
       ['virtual:invoice:nu:2026-12-08', 'invoice', 'pending', 'Fatura Nubank'],
       ['internet', 'fixed', 'pending', 'Internet'],
       ['salary', 'income', 'pending', 'Salário'],
@@ -134,7 +177,7 @@ describe('commitments and upcoming payments', () => {
 
   it('groups payments by due date, overdue first, across months', () => {
     const groups = upcomingPayments(events, [debt], today);
-    expect(groups.map(group => [group.key, group.daysAway, group.total, group.items.length])).toEqual([
+    expect(groups.map((group) => [group.key, group.daysAway, group.total, group.items.length])).toEqual([
       ['late', -5, -70, 1],
       ['2026-12-15', 15, -750, 2],
       ['2026-12-20', 20, -100, 1],
@@ -146,13 +189,20 @@ describe('commitments and upcoming payments', () => {
 describe('cardLanes', () => {
   it('shows closings, dues and the invoice growing until it closes', () => {
     const range = monthRange('2026-12');
-    const [lane] = cardLanes([nubank], [
-      event('2026-11-20', -100, { cardId: 'nu' }),
-      event('2026-12-05', -50, { cardId: 'nu' }),
-      event('2026-12-12', -30, { cardId: 'nu' }),
-    ], range, today);
+    const [lane] = cardLanes(
+      [nubank],
+      [
+        event('2026-11-20', -100, { cardId: 'nu' }),
+        event('2026-12-05', -50, { cardId: 'nu' }),
+        event('2026-12-12', -30, { cardId: 'nu' }),
+      ],
+      range,
+      today,
+    );
     expect(lane.closes).toEqual([{ date: '2026-12-08', index: 8, dueDate: '2026-12-15' }]);
-    expect(lane.dues).toEqual([{ date: '2026-12-15', index: 15, closeDate: '2026-12-08', amount: 150, status: 'open' }]);
+    expect(lane.dues).toEqual([
+      { date: '2026-12-15', index: 15, closeDate: '2026-12-08', amount: 150, status: 'open' },
+    ]);
     expect(lane.invoice[0]).toBe(100);
     expect(lane.invoice[7]).toBe(150);
     expect(lane.invoice[8]).toBe(0);

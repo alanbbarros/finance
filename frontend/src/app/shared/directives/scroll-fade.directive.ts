@@ -25,7 +25,10 @@ export class ScrollFadeDirective {
       observer.observe(element);
       const mutations = new MutationObserver(() => this.update());
       mutations.observe(element, { childList: true });
-      destroyRef.onDestroy(() => { observer.disconnect(); mutations.disconnect(); });
+      destroyRef.onDestroy(() => {
+        observer.disconnect();
+        mutations.disconnect();
+      });
       this.update();
     });
   }

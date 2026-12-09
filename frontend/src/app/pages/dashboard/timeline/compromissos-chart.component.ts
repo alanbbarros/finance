@@ -13,7 +13,11 @@ const ROW_MAX = 46;
 const KIND_ORDER: CommitmentKind[] = ['income', 'invoice', 'fixed', 'debt', 'settlement', 'scheduled'];
 
 const STATUS_LABEL: Record<Commitment['status'], string> = {
-  paid: 'pago', pending: 'a pagar', late: 'em atraso', projected: 'previsto', info: 'fora da conta',
+  paid: 'pago',
+  pending: 'a pagar',
+  late: 'em atraso',
+  projected: 'previsto',
+  info: 'fora da conta',
 };
 
 interface Row {
@@ -66,14 +70,25 @@ export class CompromissosChartComponent {
   readonly frameDays = computed<FrameDay[]>(() => this.days());
 
   private readonly groups = computed(() => {
-    const map = new Map<string, { key: string; label: string; kind: CommitmentKind; color: string | null; items: Commitment[] }>();
+    const map = new Map<
+      string,
+      { key: string; label: string; kind: CommitmentKind; color: string | null; items: Commitment[] }
+    >();
     for (const item of this.items()) {
-      const group = map.get(item.group) ?? { key: item.group, label: item.groupLabel, kind: item.kind, color: item.color, items: [] };
+      const group = map.get(item.group) ?? {
+        key: item.group,
+        label: item.groupLabel,
+        kind: item.kind,
+        color: item.color,
+        items: [],
+      };
       group.items.push(item);
       map.set(item.group, group);
     }
-    return [...map.values()].sort((a, b) =>
-      KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.items[0].date.localeCompare(b.items[0].date));
+    return [...map.values()].sort(
+      (a, b) =>
+        KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.items[0].date.localeCompare(b.items[0].date),
+    );
   });
 
   /** Minimum stage height so every row stays readable. */
@@ -100,10 +115,13 @@ export class CompromissosChartComponent {
       color: group.color,
       y: rowsTop + rowH * (i + 0.5),
       total: group.items.reduce((sum, item) => sum + item.amount, 0),
-      items: this.placeLabels(group.items.map(item => {
-        const index = daysBetween(start, item.date) + 1;
-        return { ...item, index, x: g.cx(index), label: fmtBRLshort(item.amount), labelSide: 'right' as LabelSide };
-      }), g),
+      items: this.placeLabels(
+        group.items.map((item) => {
+          const index = daysBetween(start, item.date) + 1;
+          return { ...item, index, x: g.cx(index), label: fmtBRLshort(item.amount), labelSide: 'right' as LabelSide };
+        }),
+        g,
+      ),
     }));
   });
 
@@ -111,14 +129,15 @@ export class CompromissosChartComponent {
   readonly strip = computed(() => {
     const g = this.frame();
     const { stripTop, stripBottom } = this.layout();
-    const points = this.days().filter(day => day.balanceWithScheduled !== null)
-      .map(day => ({ day: day.day, v: day.balanceWithScheduled as number }));
+    const points = this.days()
+      .filter((day) => day.balanceWithScheduled !== null)
+      .map((day) => ({ day: day.day, v: day.balanceWithScheduled as number }));
     if (!points.length || !g.width) return null;
-    const scale = valueScale(points.map(p => p.v).concat(0), stripTop + 4, stripBottom - 2, { ticks: 1 });
+    const scale = valueScale(points.map((p) => p.v).concat(0), stripTop + 4, stripBottom - 2, { ticks: 1 });
     let d = `M ${g.cx(points[0].day) - g.colW / 2} ${scale.y(points[0].v)}`;
     for (const p of points) d += ` H ${g.cx(p.day)} V ${scale.y(p.v)}`;
     d += ` H ${g.right}`;
-    const min = points.reduce((lo, p) => p.v < lo.v ? p : lo, points[0]);
+    const min = points.reduce((lo, p) => (p.v < lo.v ? p : lo), points[0]);
     return {
       d,
       area: `${d} V ${scale.y(Math.max(scale.lo, 0))} H ${g.cx(points[0].day) - g.colW / 2} Z`,
@@ -131,7 +150,7 @@ export class CompromissosChartComponent {
     const hovered = this.hoveredDay();
     const day = hovered === null ? null : this.days()[hovered - 1];
     if (!day) return null;
-    const items = this.items().filter(item => item.date === day.date);
+    const items = this.items().filter((item) => item.date === day.date);
     return {
       ...tipPlacement(this.frame(), day.day),
       label: longDayLabel(day.date),
@@ -143,9 +162,9 @@ export class CompromissosChartComponent {
   });
 
   readonly ariaLabel = (frameDay: FrameDay): string => {
-    const items = this.items().filter(item => item.date === frameDay.date);
+    const items = this.items().filter((item) => item.date === frameDay.date);
     if (!items.length) return `${ddmm(frameDay.date)}, sem compromissos`;
-    return `${ddmm(frameDay.date)}, ${items.map(i => `${i.label} ${fmtBRL(i.amount)} ${STATUS_LABEL[i.status]}`).join('; ')}`;
+    return `${ddmm(frameDay.date)}, ${items.map((i) => `${i.label} ${fmtBRL(i.amount)} ${STATUS_LABEL[i.status]}`).join('; ')}`;
   };
 
   /**
@@ -153,19 +172,25 @@ export class CompromissosChartComponent {
    * left, else it stays in the tooltip. Labels never cover another marker.
    */
   private placeLabels(items: PlacedItem[], g: Frame): PlacedItem[] {
-    const boxes: [number, number][] = items.map(item => [item.x - 9, item.x + 9]);
-    const free = (a: number, b: number) => a >= g.left - 14 && b <= g.right + 20
-      && !boxes.some(([x1, x2]) => a < x2 && b > x1);
+    const boxes: [number, number][] = items.map((item) => [item.x - 9, item.x + 9]);
+    const free = (a: number, b: number) =>
+      a >= g.left - 14 && b <= g.right + 20 && !boxes.some(([x1, x2]) => a < x2 && b > x1);
     const above: [number, number][] = [];
     for (const item of [...items].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))) {
       const width = item.label.length * 6.4 + 4;
       const right: [number, number] = [item.x + 11, item.x + 11 + width];
       const left: [number, number] = [item.x - 11 - width, item.x - 11];
       const top: [number, number] = [item.x - width / 2, item.x + width / 2];
-      if (free(...right)) { item.labelSide = 'right'; boxes.push(right); }
-      else if (free(...left)) { item.labelSide = 'left'; boxes.push(left); }
-      else if (!above.some(([a, b]) => top[0] < b + 4 && top[1] > a - 4)) { item.labelSide = 'above'; above.push(top); }
-      else item.labelSide = 'none';
+      if (free(...right)) {
+        item.labelSide = 'right';
+        boxes.push(right);
+      } else if (free(...left)) {
+        item.labelSide = 'left';
+        boxes.push(left);
+      } else if (!above.some(([a, b]) => top[0] < b + 4 && top[1] > a - 4)) {
+        item.labelSide = 'above';
+        above.push(top);
+      } else item.labelSide = 'none';
     }
     return items;
   }

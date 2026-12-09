@@ -1,478 +1,720 @@
 <div class="modal-backdrop" (click)="closed.emit()">
-<div class="modal-panel modal-panel--xl sl-panel" role="dialog" aria-modal="true" aria-labelledby="sl-title"
-     (click)="$event.stopPropagation()">
-
-  <header class="sl-head">
-    <div class="sl-head-main">
-      <span class="sl-mark" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-          <rect x="2.5" y="4" width="13" height="10" rx="2" stroke="currentColor" stroke-width="1.4"/>
-          <circle cx="9" cy="9" r="2" stroke="currentColor" stroke-width="1.4"/>
-          <path d="M5 6.5v0M13 11.5v0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-      </span>
-      <div>
-        <h2 id="sl-title" class="sl-title">Salário</h2>
-        <p class="sl-sub">
-          @if (draft().employer || draft().role) {
-            {{ draft().employer }}@if (draft().employer && draft().role) { · }{{ draft().role }}
-          } @else {
-            Sua fonte de entrada, descrita como no contracheque
-          }
-        </p>
-      </div>
-    </div>
-
-    <div class="sl-head-actions">
-      @if (hasProfile()) {
-        <div class="filter-group" role="tablist">
-          <button class="filter-btn" role="tab" [class.filter-btn--active]="view() === 'resumo'"
-                  [attr.aria-selected]="view() === 'resumo'" (click)="view.set('resumo')">Resumo</button>
-          <button class="filter-btn" role="tab" [class.filter-btn--active]="view() === 'editar'"
-                  [attr.aria-selected]="view() === 'editar'" (click)="view.set('editar')">Contracheque</button>
+  <div
+    class="modal-panel modal-panel--xl sl-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sl-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="sl-head">
+      <div class="sl-head-main">
+        <span class="sl-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <rect x="2.5" y="4" width="13" height="10" rx="2" stroke="currentColor" stroke-width="1.4" />
+            <circle cx="9" cy="9" r="2" stroke="currentColor" stroke-width="1.4" />
+            <path d="M5 6.5v0M13 11.5v0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </span>
+        <div>
+          <h2 id="sl-title" class="sl-title">Salário</h2>
+          <p class="sl-sub">
+            @if (draft().employer || draft().role) {
+              {{ draft().employer }}
+              @if (draft().employer && draft().role) {
+                ·
+              }
+              {{ draft().role }}
+            } @else {
+              Sua fonte de entrada, descrita como no contracheque
+            }
+          </p>
         </div>
-      }
-      <button class="gf-btn gf-btn--ghost gf-btn--icon" aria-label="Fechar" (click)="closed.emit()">×</button>
-    </div>
-  </header>
-
-  <div class="sl-body" #body>
-    @if (loading()) {
-      <div class="sl-loading">
-        <span class="sl-skel sl-skel--hero"></span>
-        <span class="sl-skel"></span>
-        <span class="sl-skel sl-skel--short"></span>
       </div>
-    } @else if (view() === 'resumo') {
-      @let b = breakdown();
-      @let p = draft();
 
-      <!-- Hero: líquido + composição do bruto -->
-      <section class="sl-hero">
-        <div class="sl-hero-num">
-          <span class="sl-eyebrow">Líquido por mês</span>
-          <strong class="sl-net num" [gfCountUp]="b.net"></strong>
-          <span class="sl-hero-hint">
-            de <b class="num">{{ fmtBRL(b.totalEarnings) }}</b> em proventos ·
-            você fica com <b class="num">{{ pct(b.netShare) }}</b>
-          </span>
-        </div>
-        <div class="sl-hero-kpis">
-          <div class="sl-kpi">
-            <span class="sl-eyebrow">Descontos</span>
-            <span class="num sl-kpi-val sl-neg">−{{ fmtBRL(b.totalDeductions) }}</span>
+      <div class="sl-head-actions">
+        @if (hasProfile()) {
+          <div class="filter-group" role="tablist">
+            <button
+              class="filter-btn"
+              role="tab"
+              [class.filter-btn--active]="view() === 'resumo'"
+              [attr.aria-selected]="view() === 'resumo'"
+              (click)="view.set('resumo')"
+            >
+              Resumo
+            </button>
+            <button
+              class="filter-btn"
+              role="tab"
+              [class.filter-btn--active]="view() === 'editar'"
+              [attr.aria-selected]="view() === 'editar'"
+              (click)="view.set('editar')"
+            >
+              Contracheque
+            </button>
           </div>
-          <div class="sl-kpi">
-            <span class="sl-eyebrow dv-label">
-              Impostos
-              <app-help-tip text="Alíquota efetiva de INSS + IRRF sobre o total de proventos."/>
+        }
+        <button class="gf-btn gf-btn--ghost gf-btn--icon" aria-label="Fechar" (click)="closed.emit()">×</button>
+      </div>
+    </header>
+
+    <div class="sl-body" #body>
+      @if (loading()) {
+        <div class="sl-loading">
+          <span class="sl-skel sl-skel--hero"></span>
+          <span class="sl-skel"></span>
+          <span class="sl-skel sl-skel--short"></span>
+        </div>
+      } @else if (view() === 'resumo') {
+        @let b = breakdown();
+        @let p = draft();
+
+        <!-- Hero: líquido + composição do bruto -->
+        <section class="sl-hero">
+          <div class="sl-hero-num">
+            <span class="sl-eyebrow">Líquido por mês</span>
+            <strong class="sl-net num" [gfCountUp]="b.net"></strong>
+            <span class="sl-hero-hint">
+              de <b class="num">{{ fmtBRL(b.totalEarnings) }}</b> em proventos · você fica com
+              <b class="num">{{ pct(b.netShare) }}</b>
             </span>
-            <span class="num sl-kpi-val">{{ pct(b.effectiveTaxRate) }}</span>
           </div>
-        </div>
-      </section>
-
-      <section class="sl-block">
-        <div class="sl-block-head">
-          <h3 class="sl-h3">Para onde vai o bruto</h3>
-        </div>
-        <div class="sl-stack" role="img" aria-label="Composição do salário bruto">
-          @for (s of segments(); track s.id) {
-            <span class="sl-stack-seg" [style.flex-basis.%]="s.pct" [style.background]="s.color"
-                  [gfTip]="s.label + ' · ' + fmtBRL(s.amount) + ' (' + s.pct.toFixed(1) + '%)'"></span>
-          }
-        </div>
-        <ul class="sl-legend">
-          @for (s of segments(); track s.id) {
-            <li>
-              <span class="sl-dot" [style.background]="s.color"></span>
-              <span class="sl-legend-label">{{ s.label }}</span>
-              <span class="num sl-legend-val">{{ fmtBRL(s.amount) }}</span>
-              <span class="num sl-legend-pct">{{ s.pct.toFixed(1) }}%</span>
-            </li>
-          }
-        </ul>
-      </section>
-
-      <!-- Quinzena -->
-      <section class="sl-block">
-        <div class="sl-block-head">
-          <h3 class="sl-h3">Como cai na conta</h3>
-          <span class="sl-muted">de 15 em 15 dias</span>
-        </div>
-
-        <div class="sl-track" aria-hidden="true">
-          <span class="sl-track-line"></span>
-          <span class="sl-track-fill" [style.left.%]="payMarks().advance" [style.width.%]="payMarks().final - payMarks().advance"></span>
-          <span class="sl-track-pin sl-track-pin--adv" [style.left.%]="payMarks().advance"></span>
-          <span class="sl-track-pin sl-track-pin--fin" [style.left.%]="payMarks().final"></span>
-          <span class="sl-track-tick" style="left:0">1</span>
-          <span class="sl-track-tick" [style.left.%]="payMarks().advance">{{ p.advance.day }}</span>
-          <span class="sl-track-tick" [style.left.%]="payMarks().final">{{ p.finalDay >= 28 ? 'fim' : p.finalDay }}</span>
-        </div>
-
-        <div class="sl-pays">
-          <article class="sl-pay sl-pay--adv">
-            <header>
-              <span class="sl-pay-day num">{{ p.advance.day }}</span>
-              <div>
-                <span class="sl-pay-name">Adiantamento</span>
-                <span class="sl-pay-rule">{{ p.advance.percent }}% do {{ p.advance.base === 'liquido' ? 'líquido' : 'bruto' }} · sem descontos</span>
-              </div>
-            </header>
-            <strong class="num sl-pay-val">{{ fmtBRL(b.advance) }}</strong>
-            <span class="sl-pay-bar"><span [style.width.%]="b.net > 0 ? b.advance / b.net * 100 : 0"></span></span>
-          </article>
-
-          <article class="sl-pay sl-pay--fin">
-            <header>
-              <span class="sl-pay-day num">{{ p.finalDay >= 28 ? 'fim' : p.finalDay }}</span>
-              <div>
-                <span class="sl-pay-name">Saldo do salário</span>
-                <span class="sl-pay-rule">{{ dayLabel(p.finalDay) }} · com todos os descontos</span>
-              </div>
-            </header>
-            <strong class="num sl-pay-val">{{ fmtBRL(b.final) }}</strong>
-            <span class="sl-pay-bar"><span [style.width.%]="b.net > 0 ? b.final / b.net * 100 : 0"></span></span>
-          </article>
-        </div>
-
-        <div class="sl-formula num">
-          <span>{{ fmtBRL(b.totalEarnings) }}</span><i>−</i>
-          <span class="sl-neg">{{ fmtBRL(b.totalDeductions) }}</span><i>−</i>
-          <span>{{ fmtBRL(b.advance) }}</span><i>=</i>
-          <b>{{ fmtBRL(b.final) }}</b>
-          <small>proventos − descontos − adiantamento</small>
-        </div>
-      </section>
-
-      <!-- Próximos 90 dias -->
-      <section class="sl-block">
-        <div class="sl-block-head">
-          <h3 class="sl-h3 dv-label">
-            Próximos 90 dias
-            <app-help-tip text="As mesmas entradas que vão para a agenda e entram no saldo projetado da Visão."/>
-          </h3>
-          <span class="num sl-muted">{{ fmtBRL(upcomingTotal()) }}</span>
-        </div>
-        <ol class="sl-upcoming">
-          @for (u of upcoming(); track u.date + u.kind) {
-            <li [class.sl-up--adj]="u.adjusted">
-              <span class="sl-up-date">{{ shortDate(u.date) }}</span>
-              <span class="sl-up-kind">
-                <i class="sl-dot" [style.background]="u.kind === 'advance' ? 'var(--info)' : 'var(--positive)'"></i>
-                {{ u.kind === 'advance' ? 'Adiantamento' : 'Saldo do salário' }}
-                @if (u.adjusted) {
-                  <em class="sl-up-tag" [gfTip]="u.note || 'Mês com exceção'">{{ u.note || 'ajustado' }}</em>
-                }
+          <div class="sl-hero-kpis">
+            <div class="sl-kpi">
+              <span class="sl-eyebrow">Descontos</span>
+              <span class="num sl-kpi-val sl-neg">−{{ fmtBRL(b.totalDeductions) }}</span>
+            </div>
+            <div class="sl-kpi">
+              <span class="sl-eyebrow dv-label">
+                Impostos
+                <app-help-tip text="Alíquota efetiva de INSS + IRRF sobre o total de proventos." />
               </span>
-              <span class="num sl-up-val">{{ fmtBRL(u.amount) }}</span>
-            </li>
-          }
-        </ol>
-      </section>
+              <span class="num sl-kpi-val">{{ pct(b.effectiveTaxRate) }}</span>
+            </div>
+          </div>
+        </section>
 
-      <!-- Holerite -->
-      <section class="sl-block">
-        <div class="sl-block-head">
-          <h3 class="sl-h3">Holerite</h3>
-          @if (p.autoTaxes) {
-            <span class="sl-badge" gfTip="INSS e IRRF calculados pelas tabelas de 2026 — a mesma conta da folha, conferida centavo a centavo com os contracheques.">calculado</span>
-          } @else {
-            <span class="sl-badge sl-badge--ok">conforme contracheque</span>
-          }
-        </div>
-        <div class="sl-payslip">
-          <div class="sl-col">
-            <div class="sl-col-head"><span>Proventos</span><span class="num">{{ fmtBRL(b.totalEarnings) }}</span></div>
-            <div class="sl-row"><span>Salário base</span><span class="num">{{ fmtBRL(b.gross) }}</span></div>
-            @for (e of p.earnings; track e.id) {
-              <div class="sl-row"><span>{{ e.label || 'Provento' }}</span><span class="num">{{ fmtBRL(e.amount) }}</span></div>
+        <section class="sl-block">
+          <div class="sl-block-head">
+            <h3 class="sl-h3">Para onde vai o bruto</h3>
+          </div>
+          <div class="sl-stack" role="img" aria-label="Composição do salário bruto">
+            @for (s of segments(); track s.id) {
+              <span
+                class="sl-stack-seg"
+                [style.flex-basis.%]="s.pct"
+                [style.background]="s.color"
+                [gfTip]="s.label + ' · ' + fmtBRL(s.amount) + ' (' + s.pct.toFixed(1) + '%)'"
+              ></span>
             }
           </div>
-          <div class="sl-col">
-            <div class="sl-col-head"><span>Descontos</span><span class="num sl-neg">−{{ fmtBRL(b.totalDeductions) }}</span></div>
-            @for (d of b.deductions; track d.id) {
-              <div class="sl-row">
-                <span><i class="sl-dot" [style.background]="kindTone[d.kind]"></i>{{ d.label }}
-                  @if (d.estimated) { <em class="sl-est">calc.</em> }
+          <ul class="sl-legend">
+            @for (s of segments(); track s.id) {
+              <li>
+                <span class="sl-dot" [style.background]="s.color"></span>
+                <span class="sl-legend-label">{{ s.label }}</span>
+                <span class="num sl-legend-val">{{ fmtBRL(s.amount) }}</span>
+                <span class="num sl-legend-pct">{{ s.pct.toFixed(1) }}%</span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <!-- Quinzena -->
+        <section class="sl-block">
+          <div class="sl-block-head">
+            <h3 class="sl-h3">Como cai na conta</h3>
+            <span class="sl-muted">de 15 em 15 dias</span>
+          </div>
+
+          <div class="sl-track" aria-hidden="true">
+            <span class="sl-track-line"></span>
+            <span
+              class="sl-track-fill"
+              [style.left.%]="payMarks().advance"
+              [style.width.%]="payMarks().final - payMarks().advance"
+            ></span>
+            <span class="sl-track-pin sl-track-pin--adv" [style.left.%]="payMarks().advance"></span>
+            <span class="sl-track-pin sl-track-pin--fin" [style.left.%]="payMarks().final"></span>
+            <span class="sl-track-tick" style="left: 0">1</span>
+            <span class="sl-track-tick" [style.left.%]="payMarks().advance">{{ p.advance.day }}</span>
+            <span class="sl-track-tick" [style.left.%]="payMarks().final">{{
+              p.finalDay >= 28 ? 'fim' : p.finalDay
+            }}</span>
+          </div>
+
+          <div class="sl-pays">
+            <article class="sl-pay sl-pay--adv">
+              <header>
+                <span class="sl-pay-day num">{{ p.advance.day }}</span>
+                <div>
+                  <span class="sl-pay-name">Adiantamento</span>
+                  <span class="sl-pay-rule"
+                    >{{ p.advance.percent }}% do {{ p.advance.base === 'liquido' ? 'líquido' : 'bruto' }} · sem
+                    descontos</span
+                  >
+                </div>
+              </header>
+              <strong class="num sl-pay-val">{{ fmtBRL(b.advance) }}</strong>
+              <span class="sl-pay-bar"><span [style.width.%]="b.net > 0 ? (b.advance / b.net) * 100 : 0"></span></span>
+            </article>
+
+            <article class="sl-pay sl-pay--fin">
+              <header>
+                <span class="sl-pay-day num">{{ p.finalDay >= 28 ? 'fim' : p.finalDay }}</span>
+                <div>
+                  <span class="sl-pay-name">Saldo do salário</span>
+                  <span class="sl-pay-rule">{{ dayLabel(p.finalDay) }} · com todos os descontos</span>
+                </div>
+              </header>
+              <strong class="num sl-pay-val">{{ fmtBRL(b.final) }}</strong>
+              <span class="sl-pay-bar"><span [style.width.%]="b.net > 0 ? (b.final / b.net) * 100 : 0"></span></span>
+            </article>
+          </div>
+
+          <div class="sl-formula num">
+            <span>{{ fmtBRL(b.totalEarnings) }}</span><i>−</i>
+            <span class="sl-neg">{{ fmtBRL(b.totalDeductions) }}</span><i>−</i> <span>{{ fmtBRL(b.advance) }}</span><i
+              >=</i
+            >
+            <b>{{ fmtBRL(b.final) }}</b>
+            <small>proventos − descontos − adiantamento</small>
+          </div>
+        </section>
+
+        <!-- Próximos 90 dias -->
+        <section class="sl-block">
+          <div class="sl-block-head">
+            <h3 class="sl-h3 dv-label">
+              Próximos 90 dias
+              <app-help-tip text="As mesmas entradas que vão para a agenda e entram no saldo projetado da Visão." />
+            </h3>
+            <span class="num sl-muted">{{ fmtBRL(upcomingTotal()) }}</span>
+          </div>
+          <ol class="sl-upcoming">
+            @for (u of upcoming(); track u.date + u.kind) {
+              <li [class.sl-up--adj]="u.adjusted">
+                <span class="sl-up-date">{{ shortDate(u.date) }}</span>
+                <span class="sl-up-kind">
+                  <i class="sl-dot" [style.background]="u.kind === 'advance' ? 'var(--info)' : 'var(--positive)'"></i>
+                  {{ u.kind === 'advance' ? 'Adiantamento' : 'Saldo do salário' }}
+                  @if (u.adjusted) {
+                    <em class="sl-up-tag" [gfTip]="u.note || 'Mês com exceção'">{{ u.note || 'ajustado' }}</em>
+                  }
                 </span>
-                <span class="num">{{ fmtBRL(d.amount) }}</span>
-              </div>
+                <span class="num sl-up-val">{{ fmtBRL(u.amount) }}</span>
+              </li>
             }
-          </div>
-        </div>
-      </section>
-    } @else {
-      @let b = breakdown();
-      @let p = draft();
+          </ol>
+        </section>
 
-      <!-- Vínculo -->
-      <section class="se-section">
-        <h3 class="se-h">Vínculo</h3>
-        <div class="gf-form-row gf-form-row--2">
-          <div class="gf-form-group">
-            <label class="gf-form-label" for="se-employer">Empresa</label>
-            <input id="se-employer" class="gf-input" placeholder="Ex.: Empresa S.A."
-                   [ngModel]="p.employer" (ngModelChange)="setField('employer', $event)" />
-          </div>
-          <div class="gf-form-group">
-            <label class="gf-form-label" for="se-role">Cargo</label>
-            <input id="se-role" class="gf-input" placeholder="Ex.: Analista"
-                   [ngModel]="p.role" (ngModelChange)="setField('role', $event)" />
-          </div>
-        </div>
-      </section>
-
-      <!-- Proventos -->
-      <section class="se-section">
-        <div class="se-section-head">
-          <h3 class="se-h">Proventos</h3>
-          <span class="num se-total">{{ fmtBRL(b.totalEarnings) }}</span>
-        </div>
-        <div class="se-line se-line--main">
-          <span class="se-line-label">Salário base <small>bruto</small></span>
-          <input class="gf-input num se-amount" appCurrencyInput aria-label="Salário base"
-                 [ngModel]="p.gross" (ngModelChange)="setField('gross', $event)" />
-          <span class="se-line-x"></span>
-        </div>
-        @for (e of p.earnings; track e.id) {
-          <div class="se-line">
-            <input class="gf-input" placeholder="Ex.: Adicional, horas extras" aria-label="Descrição do provento"
-                   [ngModel]="e.label" (ngModelChange)="updateLine('earnings', e.id, { label: $event })" />
-            <input class="gf-input num se-amount" appCurrencyInput aria-label="Valor do provento"
-                   [ngModel]="e.amount" (ngModelChange)="updateLine('earnings', e.id, { amount: $event })" />
-            <button class="gf-btn gf-btn--ghost gf-btn--icon se-line-x" aria-label="Remover provento"
-                    (click)="removeLine('earnings', e.id)">×</button>
-          </div>
-        }
-        <button class="se-add" type="button" (click)="addEarning()">+ Provento</button>
-      </section>
-
-      <!-- Descontos -->
-      <section class="se-section">
-        <div class="se-section-head">
-          <h3 class="se-h">Descontos</h3>
-          <span class="num se-total sl-neg">−{{ fmtBRL(b.totalDeductions) }}</span>
-        </div>
-
-        <div class="se-tax-mode">
-          <div class="filter-group" role="group" aria-label="Origem do INSS e IRRF">
-            <button type="button" class="filter-btn" [class.filter-btn--active]="p.autoTaxes"
-                    (click)="setField('autoTaxes', true)">Estimar (tabelas 2026)</button>
-            <button type="button" class="filter-btn" [class.filter-btn--active]="!p.autoTaxes"
-                    (click)="useContrachequeTaxes()">Do contracheque</button>
-          </div>
-          <app-help-tip>
-            <b>Estimar</b> calcula INSS (progressivo, 7,5% a 14%) e IRRF 2026 (isento até R$ 5 mil, redutor até R$ 7.350).
-            Quando tiver o contracheque, troque para <b>valores do contracheque</b> e digite exatamente o que está lá.
-          </app-help-tip>
-        </div>
-
-        <div class="se-line" [class.se-line--auto]="p.autoTaxes">
-          <span class="se-line-label"><i class="sl-dot" [style.background]="kindTone.inss"></i>INSS</span>
-          @if (p.autoTaxes) {
-            <span class="num se-auto-val">{{ fmtBRL(b.inss) }}</span>
-          } @else {
-            <input class="gf-input num se-amount" appCurrencyInput aria-label="INSS"
-                   [ngModel]="p.inss" (ngModelChange)="setField('inss', $event)" />
-          }
-          <span class="se-line-x"></span>
-        </div>
-        <div class="se-line" [class.se-line--auto]="p.autoTaxes">
-          <span class="se-line-label"><i class="sl-dot" [style.background]="kindTone.irrf"></i>IRRF
+        <!-- Holerite -->
+        <section class="sl-block">
+          <div class="sl-block-head">
+            <h3 class="sl-h3">Holerite</h3>
             @if (p.autoTaxes) {
-              <span class="se-dep">
-                <input class="gf-input num" type="number" min="0" max="20" aria-label="Dependentes"
-                       [ngModel]="p.dependents" (ngModelChange)="setField('dependents', +$event || 0)" />
-                dependentes
-              </span>
+              <span
+                class="sl-badge"
+                gfTip="INSS e IRRF calculados pelas tabelas de 2026 — a mesma conta da folha, conferida centavo a centavo com os contracheques."
+                >calculado</span
+              >
+            } @else {
+              <span class="sl-badge sl-badge--ok">conforme contracheque</span>
             }
-          </span>
-          @if (p.autoTaxes) {
-            <span class="num se-auto-val">{{ fmtBRL(b.irrf) }}</span>
-          } @else {
-            <input class="gf-input num se-amount" appCurrencyInput aria-label="IRRF"
-                   [ngModel]="p.irrf" (ngModelChange)="setField('irrf', $event)" />
-          }
-          <span class="se-line-x"></span>
-        </div>
-
-        @for (d of p.deductions; track d.id) {
-          <div class="se-line se-line--ded">
-            <select class="gf-select se-kind" aria-label="Tipo do desconto"
-                    [style.--kind]="kindTone[d.kind ?? 'outro']"
-                    [ngModel]="d.kind ?? 'outro'" (ngModelChange)="updateLine('deductions', d.id, { kind: $event })">
-              @for (k of deductionKinds; track k) { <option [value]="k">{{ kindLabel[k] }}</option> }
-            </select>
-            <input class="gf-input" placeholder="Descrição" aria-label="Descrição do desconto"
-                   [ngModel]="d.label" (ngModelChange)="updateLine('deductions', d.id, { label: $event })" />
-            <input class="gf-input num se-amount" appCurrencyInput aria-label="Valor do desconto"
-                   [ngModel]="d.amount" (ngModelChange)="updateLine('deductions', d.id, { amount: $event })" />
-            <button class="gf-btn gf-btn--ghost gf-btn--icon se-line-x" aria-label="Remover desconto"
-                    (click)="removeLine('deductions', d.id)">×</button>
           </div>
-        }
+          <div class="sl-payslip">
+            <div class="sl-col">
+              <div class="sl-col-head">
+                <span>Proventos</span><span class="num">{{ fmtBRL(b.totalEarnings) }}</span>
+              </div>
+              <div class="sl-row">
+                <span>Salário base</span><span class="num">{{ fmtBRL(b.gross) }}</span>
+              </div>
+              @for (e of p.earnings; track e.id) {
+                <div class="sl-row">
+                  <span>{{ e.label || 'Provento' }}</span><span class="num">{{ fmtBRL(e.amount) }}</span>
+                </div>
+              }
+            </div>
+            <div class="sl-col">
+              <div class="sl-col-head">
+                <span>Descontos</span><span class="num sl-neg">−{{ fmtBRL(b.totalDeductions) }}</span>
+              </div>
+              @for (d of b.deductions; track d.id) {
+                <div class="sl-row">
+                  <span
+                    ><i class="sl-dot" [style.background]="kindTone[d.kind]"></i>{{ d.label }}
+                    @if (d.estimated) {
+                      <em class="sl-est">calc.</em>
+                    }
+                  </span>
+                  <span class="num">{{ fmtBRL(d.amount) }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+      } @else {
+        @let b = breakdown();
+        @let p = draft();
 
-        @if (payrollDebtHints().length) {
-          <div class="se-hint">
-            <span>Você tem consignado em Dívidas:
-              @for (d of payrollDebtHints(); track d.id; let last = $last) {
-                <b>{{ d.label }}</b> ({{ fmtBRL(d.monthlyAmount) }}/mês)@if (!last) {, }
+        <!-- Vínculo -->
+        <section class="se-section">
+          <h3 class="se-h">Vínculo</h3>
+          <div class="gf-form-row gf-form-row--2">
+            <div class="gf-form-group">
+              <label class="gf-form-label" for="se-employer">Empresa</label>
+              <input
+                id="se-employer"
+                class="gf-input"
+                placeholder="Ex.: Empresa S.A."
+                [ngModel]="p.employer"
+                (ngModelChange)="setField('employer', $event)"
+              />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label" for="se-role">Cargo</label>
+              <input
+                id="se-role"
+                class="gf-input"
+                placeholder="Ex.: Analista"
+                [ngModel]="p.role"
+                (ngModelChange)="setField('role', $event)"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Proventos -->
+        <section class="se-section">
+          <div class="se-section-head">
+            <h3 class="se-h">Proventos</h3>
+            <span class="num se-total">{{ fmtBRL(b.totalEarnings) }}</span>
+          </div>
+          <div class="se-line se-line--main">
+            <span class="se-line-label">Salário base <small>bruto</small></span>
+            <input
+              class="gf-input num se-amount"
+              appCurrencyInput
+              aria-label="Salário base"
+              [ngModel]="p.gross"
+              (ngModelChange)="setField('gross', $event)"
+            />
+            <span class="se-line-x"></span>
+          </div>
+          @for (e of p.earnings; track e.id) {
+            <div class="se-line">
+              <input
+                class="gf-input"
+                placeholder="Ex.: Adicional, horas extras"
+                aria-label="Descrição do provento"
+                [ngModel]="e.label"
+                (ngModelChange)="updateLine('earnings', e.id, { label: $event })"
+              />
+              <input
+                class="gf-input num se-amount"
+                appCurrencyInput
+                aria-label="Valor do provento"
+                [ngModel]="e.amount"
+                (ngModelChange)="updateLine('earnings', e.id, { amount: $event })"
+              />
+              <button
+                class="gf-btn gf-btn--ghost gf-btn--icon se-line-x"
+                aria-label="Remover provento"
+                (click)="removeLine('earnings', e.id)"
+              >
+                ×
+              </button>
+            </div>
+          }
+          <button class="se-add" type="button" (click)="addEarning()">+ Provento</button>
+        </section>
+
+        <!-- Descontos -->
+        <section class="se-section">
+          <div class="se-section-head">
+            <h3 class="se-h">Descontos</h3>
+            <span class="num se-total sl-neg">−{{ fmtBRL(b.totalDeductions) }}</span>
+          </div>
+
+          <div class="se-tax-mode">
+            <div class="filter-group" role="group" aria-label="Origem do INSS e IRRF">
+              <button
+                type="button"
+                class="filter-btn"
+                [class.filter-btn--active]="p.autoTaxes"
+                (click)="setField('autoTaxes', true)"
+              >
+                Estimar (tabelas 2026)
+              </button>
+              <button
+                type="button"
+                class="filter-btn"
+                [class.filter-btn--active]="!p.autoTaxes"
+                (click)="useContrachequeTaxes()"
+              >
+                Do contracheque
+              </button>
+            </div>
+            <app-help-tip>
+              <b>Estimar</b> calcula INSS (progressivo, 7,5% a 14%) e IRRF 2026 (isento até R$ 5 mil, redutor até R$
+              7.350). Quando tiver o contracheque, troque para <b>valores do contracheque</b> e digite exatamente o que
+              está lá.
+            </app-help-tip>
+          </div>
+
+          <div class="se-line" [class.se-line--auto]="p.autoTaxes">
+            <span class="se-line-label"><i class="sl-dot" [style.background]="kindTone.inss"></i>INSS</span>
+            @if (p.autoTaxes) {
+              <span class="num se-auto-val">{{ fmtBRL(b.inss) }}</span>
+            } @else {
+              <input
+                class="gf-input num se-amount"
+                appCurrencyInput
+                aria-label="INSS"
+                [ngModel]="p.inss"
+                (ngModelChange)="setField('inss', $event)"
+              />
+            }
+            <span class="se-line-x"></span>
+          </div>
+          <div class="se-line" [class.se-line--auto]="p.autoTaxes">
+            <span class="se-line-label"
+              ><i class="sl-dot" [style.background]="kindTone.irrf"></i>IRRF
+              @if (p.autoTaxes) {
+                <span class="se-dep">
+                  <input
+                    class="gf-input num"
+                    type="number"
+                    min="0"
+                    max="20"
+                    aria-label="Dependentes"
+                    [ngModel]="p.dependents"
+                    (ngModelChange)="setField('dependents', +$event || 0)"
+                  />
+                  dependentes
+                </span>
               }
             </span>
-            <button class="gf-btn" type="button" (click)="addPayrollDebts()">Usar no contracheque</button>
+            @if (p.autoTaxes) {
+              <span class="num se-auto-val">{{ fmtBRL(b.irrf) }}</span>
+            } @else {
+              <input
+                class="gf-input num se-amount"
+                appCurrencyInput
+                aria-label="IRRF"
+                [ngModel]="p.irrf"
+                (ngModelChange)="setField('irrf', $event)"
+              />
+            }
+            <span class="se-line-x"></span>
           </div>
-        }
 
-        <div class="se-chips">
-          @for (q of quickDeductions; track q.label) {
-            <button class="se-chip" type="button" (click)="addDeduction(q.label, q.kind)">
-              <i class="sl-dot" [style.background]="kindTone[q.kind]"></i>+ {{ q.label }}
-            </button>
+          @for (d of p.deductions; track d.id) {
+            <div class="se-line se-line--ded">
+              <select
+                class="gf-select se-kind"
+                aria-label="Tipo do desconto"
+                [style.--kind]="kindTone[d.kind ?? 'outro']"
+                [ngModel]="d.kind ?? 'outro'"
+                (ngModelChange)="updateLine('deductions', d.id, { kind: $event })"
+              >
+                @for (k of deductionKinds; track k) {
+                  <option [value]="k">{{ kindLabel[k] }}</option>
+                }
+              </select>
+              <input
+                class="gf-input"
+                placeholder="Descrição"
+                aria-label="Descrição do desconto"
+                [ngModel]="d.label"
+                (ngModelChange)="updateLine('deductions', d.id, { label: $event })"
+              />
+              <input
+                class="gf-input num se-amount"
+                appCurrencyInput
+                aria-label="Valor do desconto"
+                [ngModel]="d.amount"
+                (ngModelChange)="updateLine('deductions', d.id, { amount: $event })"
+              />
+              <button
+                class="gf-btn gf-btn--ghost gf-btn--icon se-line-x"
+                aria-label="Remover desconto"
+                (click)="removeLine('deductions', d.id)"
+              >
+                ×
+              </button>
+            </div>
+          }
+
+          @if (payrollDebtHints().length) {
+            <div class="se-hint">
+              <span
+                >Você tem consignado em Dívidas:
+                @for (d of payrollDebtHints(); track d.id; let last = $last) {
+                  <b>{{ d.label }}</b> ({{ fmtBRL(d.monthlyAmount) }}/mês)
+                  @if (!last) {
+                    ,
+                  }
+                }
+              </span>
+              <button class="gf-btn" type="button" (click)="addPayrollDebts()">Usar no contracheque</button>
+            </div>
+          }
+
+          <div class="se-chips">
+            @for (q of quickDeductions; track q.label) {
+              <button class="se-chip" type="button" (click)="addDeduction(q.label, q.kind)">
+                <i class="sl-dot" [style.background]="kindTone[q.kind]"></i>+ {{ q.label }}
+              </button>
+            }
+          </div>
+        </section>
+
+        <!-- Recebimento -->
+        <section class="se-section">
+          <h3 class="se-h dv-label">
+            Recebimento
+            <app-help-tip
+              text="No dia do adiantamento cai uma parte do salário, sem descontos. No fim do mês cai o restante: proventos − descontos − adiantamento."
+            />
+          </h3>
+          <div class="se-pay-grid">
+            <div class="gf-form-group">
+              <label class="gf-form-label" for="se-adv-pct">Adiantamento</label>
+              <div class="se-suffix">
+                <input
+                  id="se-adv-pct"
+                  class="gf-input num"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  [ngModel]="p.advance.percent"
+                  (ngModelChange)="setAdvance('percent', +$event || 0)"
+                />
+                <span>%</span>
+              </div>
+            </div>
+            <div class="gf-form-group">
+              <span class="gf-form-label">Sobre o</span>
+              <div class="filter-group" role="group" aria-label="Base do adiantamento">
+                <button
+                  type="button"
+                  class="filter-btn"
+                  [class.filter-btn--active]="p.advance.base === 'liquido'"
+                  (click)="setAdvance('base', 'liquido')"
+                >
+                  Líquido
+                </button>
+                <button
+                  type="button"
+                  class="filter-btn"
+                  [class.filter-btn--active]="p.advance.base === 'bruto'"
+                  (click)="setAdvance('base', 'bruto')"
+                >
+                  Bruto
+                </button>
+              </div>
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label" for="se-adv-day">Dia do adiantamento</label>
+              <input
+                id="se-adv-day"
+                class="gf-input num"
+                type="number"
+                min="1"
+                max="28"
+                [ngModel]="p.advance.day"
+                (ngModelChange)="setAdvance('day', +$event || 15)"
+              />
+            </div>
+            <div class="gf-form-group">
+              <label class="gf-form-label dv-label" for="se-fin-day">
+                Dia do saldo
+                <app-help-tip
+                  text="Use 30 para 'fim do mês': em meses curtos ou fins de semana a entrada vai para o último dia útil."
+                />
+              </label>
+              <input
+                id="se-fin-day"
+                class="gf-input num"
+                type="number"
+                min="1"
+                max="31"
+                [ngModel]="p.finalDay"
+                (ngModelChange)="setField('finalDay', +$event || 30)"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Exceções por mês -->
+        <section class="se-section">
+          <div class="se-section-head">
+            <h3 class="se-h dv-label">
+              Meses com exceção
+              <app-help-tip>
+                Férias, afastamento ou um valor que você já sabe. <b>Dias trabalhados</b> reduz o adiantamento
+                proporcionalmente; o que não vem no dia 15 vem no fim do mês. Se souber o valor exato, fixe e ele vale.
+              </app-help-tip>
+            </h3>
+          </div>
+          @for (a of p.adjustments; track a.id) {
+            @let mp = adjustmentPreview(a);
+            <div class="se-adj">
+              <div class="se-adj-grid">
+                <div class="gf-form-group">
+                  <label class="gf-form-label" [for]="'adj-m-' + a.id">Mês</label>
+                  <input
+                    class="gf-input"
+                    type="month"
+                    [id]="'adj-m-' + a.id"
+                    [ngModel]="a.month"
+                    (ngModelChange)="updateAdjustment(a.id, { month: $event })"
+                  />
+                </div>
+                <div class="gf-form-group">
+                  <label class="gf-form-label" [for]="'adj-d-' + a.id">Dias trabalhados</label>
+                  <input
+                    class="gf-input num"
+                    type="number"
+                    min="0"
+                    max="30"
+                    [id]="'adj-d-' + a.id"
+                    [ngModel]="a.workedDays"
+                    (ngModelChange)="setWorkedDays(a.id, $event)"
+                  />
+                </div>
+                <div class="gf-form-group">
+                  <span class="gf-form-label">Adiantamento</span>
+                  @if (a.advanceOverride === null) {
+                    <button
+                      type="button"
+                      class="se-add se-calc"
+                      [gfTip]="'Clique para fixar um valor exato'"
+                      (click)="updateAdjustment(a.id, { advanceOverride: mp.advance })"
+                    >
+                      <span class="num">{{ fmtBRL(mp.advance) }}</span> · calculado
+                    </button>
+                  } @else {
+                    <div class="se-override">
+                      <input
+                        class="gf-input num se-amount"
+                        appCurrencyInput
+                        aria-label="Adiantamento exato"
+                        [ngModel]="a.advanceOverride"
+                        (ngModelChange)="updateAdjustment(a.id, { advanceOverride: $event })"
+                      />
+                      <button
+                        class="gf-btn gf-btn--ghost gf-btn--icon"
+                        [gfTip]="'Voltar ao cálculo'"
+                        (click)="updateAdjustment(a.id, { advanceOverride: null })"
+                      >
+                        ↺
+                      </button>
+                    </div>
+                  }
+                </div>
+                <div class="gf-form-group">
+                  <span class="gf-form-label">Saldo do fim do mês</span>
+                  @if (a.finalOverride === null) {
+                    <button
+                      type="button"
+                      class="se-add se-calc"
+                      [gfTip]="'Clique para fixar um valor exato'"
+                      (click)="updateAdjustment(a.id, { finalOverride: mp.final })"
+                    >
+                      <span class="num">{{ fmtBRL(mp.final) }}</span> · calculado
+                    </button>
+                  } @else {
+                    <div class="se-override">
+                      <input
+                        class="gf-input num se-amount"
+                        appCurrencyInput
+                        aria-label="Saldo exato"
+                        [ngModel]="a.finalOverride"
+                        (ngModelChange)="updateAdjustment(a.id, { finalOverride: $event })"
+                      />
+                      <button
+                        class="gf-btn gf-btn--ghost gf-btn--icon"
+                        [gfTip]="'Voltar ao cálculo'"
+                        (click)="updateAdjustment(a.id, { finalOverride: null })"
+                      >
+                        ↺
+                      </button>
+                    </div>
+                  }
+                </div>
+              </div>
+              <div class="se-adj-foot">
+                <input
+                  class="gf-input se-adj-note"
+                  placeholder="Motivo (ex.: férias de 10 a 19/07)"
+                  aria-label="Motivo"
+                  [ngModel]="a.note"
+                  (ngModelChange)="updateAdjustment(a.id, { note: $event })"
+                />
+                <button
+                  class="gf-btn gf-btn--ghost gf-btn--icon"
+                  aria-label="Remover exceção"
+                  (click)="removeAdjustment(a.id)"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          }
+          <button class="se-add" type="button" (click)="addAdjustment()">+ Exceção de mês</button>
+        </section>
+      }
+    </div>
+
+    <footer class="sl-foot">
+      @if (view() === 'editar') {
+        <div class="sl-foot-preview num">
+          <span><small>Líquido</small>{{ fmtBRL(breakdown().net) }}</span>
+          <span
+            ><small>Dia {{ draft().advance.day }}</small
+            >{{ fmtBRL(breakdown().advance) }}</span
+          >
+          <span
+            ><small>{{ draft().finalDay >= 28 ? 'Fim do mês' : 'Dia ' + draft().finalDay }}</small
+            >{{ fmtBRL(breakdown().final) }}</span
+          >
+        </div>
+        <button class="gf-btn" type="button" (click)="cancelEdit()">Cancelar</button>
+        <button class="gf-btn gf-btn--primary" type="button" [disabled]="saving() || !dirty()" (click)="save()">
+          {{ saving() ? 'Salvando…' : 'Salvar salário' }}
+        </button>
+      } @else if (!loading()) {
+        <div class="sl-sync" [attr.data-state]="syncState()">
+          <span class="sl-sync-dot"></span>
+          @switch (syncState()) {
+            @case ('synced') {
+              <span
+                >Entradas do dia {{ draft().advance.day }} e do {{ dayLabel(draft().finalDay) }} estão na agenda.</span
+              >
+            }
+            @case ('stale') {
+              <span>A agenda está com valores antigos do salário.</span>
+            }
+            @default {
+              <span>O salário ainda não está na agenda de lançamentos.</span>
+            }
+          }
+          @if (updatedLabel()) {
+            <small class="sl-muted">· atualizado em {{ updatedLabel() }}</small>
           }
         </div>
-      </section>
-
-      <!-- Recebimento -->
-      <section class="se-section">
-        <h3 class="se-h dv-label">
-          Recebimento
-          <app-help-tip text="No dia do adiantamento cai uma parte do salário, sem descontos. No fim do mês cai o restante: proventos − descontos − adiantamento."/>
-        </h3>
-        <div class="se-pay-grid">
-          <div class="gf-form-group">
-            <label class="gf-form-label" for="se-adv-pct">Adiantamento</label>
-            <div class="se-suffix">
-              <input id="se-adv-pct" class="gf-input num" type="number" min="0" max="100" step="1"
-                     [ngModel]="p.advance.percent" (ngModelChange)="setAdvance('percent', +$event || 0)" />
-              <span>%</span>
-            </div>
-          </div>
-          <div class="gf-form-group">
-            <span class="gf-form-label">Sobre o</span>
-            <div class="filter-group" role="group" aria-label="Base do adiantamento">
-              <button type="button" class="filter-btn" [class.filter-btn--active]="p.advance.base === 'liquido'"
-                      (click)="setAdvance('base', 'liquido')">Líquido</button>
-              <button type="button" class="filter-btn" [class.filter-btn--active]="p.advance.base === 'bruto'"
-                      (click)="setAdvance('base', 'bruto')">Bruto</button>
-            </div>
-          </div>
-          <div class="gf-form-group">
-            <label class="gf-form-label" for="se-adv-day">Dia do adiantamento</label>
-            <input id="se-adv-day" class="gf-input num" type="number" min="1" max="28"
-                   [ngModel]="p.advance.day" (ngModelChange)="setAdvance('day', +$event || 15)" />
-          </div>
-          <div class="gf-form-group">
-            <label class="gf-form-label dv-label" for="se-fin-day">
-              Dia do saldo
-              <app-help-tip text="Use 30 para 'fim do mês': em meses curtos ou fins de semana a entrada vai para o último dia útil."/>
-            </label>
-            <input id="se-fin-day" class="gf-input num" type="number" min="1" max="31"
-                   [ngModel]="p.finalDay" (ngModelChange)="setField('finalDay', +$event || 30)" />
-          </div>
-        </div>
-      </section>
-
-      <!-- Exceções por mês -->
-      <section class="se-section">
-        <div class="se-section-head">
-          <h3 class="se-h dv-label">
-            Meses com exceção
-            <app-help-tip>
-              Férias, afastamento ou um valor que você já sabe. <b>Dias trabalhados</b> reduz o adiantamento
-              proporcionalmente; o que não vem no dia 15 vem no fim do mês. Se souber o valor exato, fixe e ele vale.
-            </app-help-tip>
-          </h3>
-        </div>
-        @for (a of p.adjustments; track a.id) {
-          @let mp = adjustmentPreview(a);
-          <div class="se-adj">
-            <div class="se-adj-grid">
-              <div class="gf-form-group">
-                <label class="gf-form-label" [for]="'adj-m-' + a.id">Mês</label>
-                <input class="gf-input" type="month" [id]="'adj-m-' + a.id"
-                       [ngModel]="a.month" (ngModelChange)="updateAdjustment(a.id, { month: $event })" />
-              </div>
-              <div class="gf-form-group">
-                <label class="gf-form-label" [for]="'adj-d-' + a.id">Dias trabalhados</label>
-                <input class="gf-input num" type="number" min="0" max="30" [id]="'adj-d-' + a.id"
-                       [ngModel]="a.workedDays" (ngModelChange)="setWorkedDays(a.id, $event)" />
-              </div>
-              <div class="gf-form-group">
-                <span class="gf-form-label">Adiantamento</span>
-                @if (a.advanceOverride === null) {
-                  <button type="button" class="se-add se-calc" [gfTip]="'Clique para fixar um valor exato'"
-                          (click)="updateAdjustment(a.id, { advanceOverride: mp.advance })">
-                    <span class="num">{{ fmtBRL(mp.advance) }}</span> · calculado
-                  </button>
-                } @else {
-                  <div class="se-override">
-                    <input class="gf-input num se-amount" appCurrencyInput aria-label="Adiantamento exato"
-                           [ngModel]="a.advanceOverride" (ngModelChange)="updateAdjustment(a.id, { advanceOverride: $event })" />
-                    <button class="gf-btn gf-btn--ghost gf-btn--icon" [gfTip]="'Voltar ao cálculo'"
-                            (click)="updateAdjustment(a.id, { advanceOverride: null })">↺</button>
-                  </div>
-                }
-              </div>
-              <div class="gf-form-group">
-                <span class="gf-form-label">Saldo do fim do mês</span>
-                @if (a.finalOverride === null) {
-                  <button type="button" class="se-add se-calc" [gfTip]="'Clique para fixar um valor exato'"
-                          (click)="updateAdjustment(a.id, { finalOverride: mp.final })">
-                    <span class="num">{{ fmtBRL(mp.final) }}</span> · calculado
-                  </button>
-                } @else {
-                  <div class="se-override">
-                    <input class="gf-input num se-amount" appCurrencyInput aria-label="Saldo exato"
-                           [ngModel]="a.finalOverride" (ngModelChange)="updateAdjustment(a.id, { finalOverride: $event })" />
-                    <button class="gf-btn gf-btn--ghost gf-btn--icon" [gfTip]="'Voltar ao cálculo'"
-                            (click)="updateAdjustment(a.id, { finalOverride: null })">↺</button>
-                  </div>
-                }
-              </div>
-            </div>
-            <div class="se-adj-foot">
-              <input class="gf-input se-adj-note" placeholder="Motivo (ex.: férias de 10 a 19/07)" aria-label="Motivo"
-                     [ngModel]="a.note" (ngModelChange)="updateAdjustment(a.id, { note: $event })" />
-              <button class="gf-btn gf-btn--ghost gf-btn--icon" aria-label="Remover exceção" (click)="removeAdjustment(a.id)">×</button>
-            </div>
-          </div>
+        @if (syncState() !== 'synced') {
+          <button class="gf-btn gf-btn--primary" type="button" [disabled]="syncing()" (click)="syncAgenda()">
+            {{ syncing() ? 'Lançando…' : syncState() === 'stale' ? 'Atualizar agenda' : 'Lançar na agenda' }}
+          </button>
+        } @else {
+          <button class="gf-btn" type="button" (click)="closed.emit()">Fechar</button>
         }
-        <button class="se-add" type="button" (click)="addAdjustment()">+ Exceção de mês</button>
-      </section>
-    }
-  </div>
-
-  <footer class="sl-foot">
-    @if (view() === 'editar') {
-      <div class="sl-foot-preview num">
-        <span><small>Líquido</small>{{ fmtBRL(breakdown().net) }}</span>
-        <span><small>Dia {{ draft().advance.day }}</small>{{ fmtBRL(breakdown().advance) }}</span>
-        <span><small>{{ draft().finalDay >= 28 ? 'Fim do mês' : 'Dia ' + draft().finalDay }}</small>{{ fmtBRL(breakdown().final) }}</span>
-      </div>
-      <button class="gf-btn" type="button" (click)="cancelEdit()">Cancelar</button>
-      <button class="gf-btn gf-btn--primary" type="button" [disabled]="saving() || !dirty()" (click)="save()">
-        {{ saving() ? 'Salvando…' : 'Salvar salário' }}
-      </button>
-    } @else if (!loading()) {
-      <div class="sl-sync" [attr.data-state]="syncState()">
-        <span class="sl-sync-dot"></span>
-        @switch (syncState()) {
-          @case ('synced') { <span>Entradas do dia {{ draft().advance.day }} e do {{ dayLabel(draft().finalDay) }} estão na agenda.</span> }
-          @case ('stale') { <span>A agenda está com valores antigos do salário.</span> }
-          @default { <span>O salário ainda não está na agenda de lançamentos.</span> }
-        }
-        @if (updatedLabel()) { <small class="sl-muted">· atualizado em {{ updatedLabel() }}</small> }
-      </div>
-      @if (syncState() !== 'synced') {
-        <button class="gf-btn gf-btn--primary" type="button" [disabled]="syncing()" (click)="syncAgenda()">
-          {{ syncing() ? 'Lançando…' : (syncState() === 'stale' ? 'Atualizar agenda' : 'Lançar na agenda') }}
-        </button>
-      } @else {
-        <button class="gf-btn" type="button" (click)="closed.emit()">Fechar</button>
       }
-    }
-  </footer>
-</div>
+    </footer>
+  </div>
 </div>

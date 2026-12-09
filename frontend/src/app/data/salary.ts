@@ -129,14 +129,16 @@ export function normalizeSalaryProfile(raw: Partial<SalaryProfile> | null | unde
     earnings: Array.isArray(raw.earnings) ? raw.earnings.map(cleanLine) : [],
     deductions: Array.isArray(raw.deductions) ? raw.deductions.map(cleanLine) : [],
     advance: { ...base.advance, ...(raw.advance ?? {}) },
-    adjustments: Array.isArray(raw.adjustments) ? raw.adjustments.map(a => ({
-      id: a.id || newLineId(),
-      month: a.month ?? '',
-      workedDays: a.workedDays ?? null,
-      advanceOverride: a.advanceOverride ?? null,
-      finalOverride: a.finalOverride ?? null,
-      note: a.note ?? '',
-    })) : [],
+    adjustments: Array.isArray(raw.adjustments)
+      ? raw.adjustments.map((a) => ({
+          id: a.id || newLineId(),
+          month: a.month ?? '',
+          workedDays: a.workedDays ?? null,
+          advanceOverride: a.advanceOverride ?? null,
+          finalOverride: a.finalOverride ?? null,
+          note: a.note ?? '',
+        }))
+      : [],
   };
 }
 
@@ -185,7 +187,7 @@ export function calcInss(base: number): number {
   if (base <= 0) return 0;
   const top = INSS_2026[INSS_2026.length - 1];
   const capped = Math.min(base, top.upTo);
-  const band = INSS_2026.find(b => capped <= b.upTo) ?? top;
+  const band = INSS_2026.find((b) => capped <= b.upTo) ?? top;
   return round2(capped * band.rate - band.deduct);
 }
 
@@ -199,7 +201,7 @@ export function calcIrrf(taxable: number, inss: number, dependents = 0): number 
   if (taxable <= 0) return 0;
   const legal = inss + Math.max(0, dependents) * IRRF_DEPENDENT_DEDUCTION;
   const base = taxable - Math.max(legal, IRRF_SIMPLIFIED_DEDUCTION);
-  const band = IRRF_TABLE.find(b => base <= b.upTo) ?? IRRF_TABLE[IRRF_TABLE.length - 1];
+  const band = IRRF_TABLE.find((b) => base <= b.upTo) ?? IRRF_TABLE[IRRF_TABLE.length - 1];
   const tax = Math.max(0, base * band.rate - band.deduct);
 
   let reducer = 0;
@@ -251,7 +253,7 @@ export function salaryBreakdown(p: SalaryProfile): SalaryBreakdown {
   const net = round2(totalEarnings - totalDeductions);
   const advanceBase = p.advance.base === 'bruto' ? gross : net;
   const pct = Math.min(100, Math.max(0, num(p.advance.percent)));
-  const advance = round2(Math.max(0, advanceBase) * pct / 100);
+  const advance = round2((Math.max(0, advanceBase) * pct) / 100);
   const final = round2(net - advance);
 
   return {
@@ -294,13 +296,14 @@ export function paymentDate(year: number, month0: number, day: number): Date {
 
 /** Adiantamento e saldo de um mês, já com as exceções daquele mês. */
 export function monthPayments(p: SalaryProfile, month: string, b = salaryBreakdown(p)) {
-  const adj = p.adjustments.find(a => a.month === month) ?? null;
+  const adj = p.adjustments.find((a) => a.month === month) ?? null;
   const days = Math.min(30, Math.max(0, adj?.workedDays ?? 30));
   const base = p.advance.base === 'bruto' ? b.gross : b.net;
   const pct = Math.min(100, Math.max(0, num(p.advance.percent)));
-  const advance = adj?.advanceOverride != null
-    ? round2(adj.advanceOverride)
-    : round2(Math.max(0, base) * pct / 100 * days / 30);
+  const advance =
+    adj?.advanceOverride != null
+      ? round2(adj.advanceOverride)
+      : round2((((Math.max(0, base) * pct) / 100) * days) / 30);
   // Sem valor exato, o mês fecha no líquido de sempre: o que não veio no dia 15 vem no fim.
   const final = adj?.finalOverride != null ? round2(adj.finalOverride) : round2(b.net - advance);
   return { advance, final, adjustment: adj };
@@ -314,7 +317,7 @@ export function upcomingSalaryPayments(p: SalaryProfile, from: Date, days = 90):
   end.setDate(end.getDate() + days);
   const b = salaryBreakdown(p);
   const out: SalaryPayment[] = [];
-  for (let y = start.getFullYear(), m = start.getMonth(); new Date(y, m, 1) <= end; m === 11 ? (y++, m = 0) : m++) {
+  for (let y = start.getFullYear(), m = start.getMonth(); new Date(y, m, 1) <= end; m === 11 ? (y++, (m = 0)) : m++) {
     const month = `${y}-${String(m + 1).padStart(2, '0')}`;
     const mp = monthPayments(p, month, b);
     const note = mp.adjustment?.note ?? '';

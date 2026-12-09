@@ -8,8 +8,12 @@ import { CalendarService } from '../../services/calendar.service';
 import { UiFeedbackService } from '../../services/ui-feedback.service';
 import { ConfirmService } from '../../services/confirm.service';
 import {
-  CategoryKey, RecurringTransaction, TransactionStatus,
-  fmtBRL, fmtBRLshort, weekdayName,
+  CategoryKey,
+  RecurringTransaction,
+  TransactionStatus,
+  fmtBRL,
+  fmtBRLshort,
+  weekdayName,
 } from '../../data/finance.data';
 
 interface AccountChip {
@@ -24,9 +28,7 @@ interface AccountChip {
 @Component({
   selector: 'app-lancamentos',
   standalone: true,
-  imports: [
-    TopbarComponent, TransactionModalComponent, TipDirective, SalaryModalComponent,
-  ],
+  imports: [TopbarComponent, TransactionModalComponent, TipDirective, SalaryModalComponent],
   templateUrl: './lancamentos.component.html',
   styleUrl: './lancamentos.component.css',
 })
@@ -62,12 +64,12 @@ export class LancamentosComponent {
 
   readonly monthTransactions = computed(() => {
     const month = this.calendar.selectedMonth();
-    return this.store.transactions().filter(t => t.date?.startsWith(month));
+    return this.store.transactions().filter((t) => t.date?.startsWith(month));
   });
 
   readonly accountChips = computed<AccountChip[]>(() => {
     const txs = this.monthTransactions();
-    const cashTxs = txs.filter(t => !t.cardId);
+    const cashTxs = txs.filter((t) => !t.cardId);
     const chips: AccountChip[] = [
       {
         id: 'all',
@@ -88,7 +90,7 @@ export class LancamentosComponent {
     ];
 
     for (const card of this.cards()) {
-      const cardTxs = txs.filter(t => t.cardId === card.id);
+      const cardTxs = txs.filter((t) => t.cardId === card.id);
       chips.push({
         id: card.id,
         label: card.name,
@@ -110,7 +112,7 @@ export class LancamentosComponent {
     const cat = this.filterCat();
     const account = this.filterAccount();
 
-    return txs.filter(t => {
+    return txs.filter((t) => {
       if (search && !t.label.toLowerCase().includes(search)) return false;
       if (status !== 'all' && t.status !== status) return false;
       if (type === 'entrada' && t.amount <= 0) return false;
@@ -133,8 +135,8 @@ export class LancamentosComponent {
     return [...map.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, txs]) => {
-        const income = txs.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-        const expense = txs.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0);
+        const income = txs.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+        const expense = txs.filter((t) => t.amount < 0).reduce((s, t) => s + t.amount, 0);
         return {
           date,
           day: Number(date.slice(8, 10)),
@@ -149,8 +151,8 @@ export class LancamentosComponent {
 
   readonly summary = computed(() => {
     const txs = this.filtered();
-    const income = txs.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-    const expense = txs.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0);
+    const income = txs.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+    const expense = txs.filter((t) => t.amount < 0).reduce((s, t) => s + t.amount, 0);
     return { income, expense, balance: income + expense, count: txs.length };
   });
 
@@ -167,7 +169,7 @@ export class LancamentosComponent {
   readonly allGroupsCollapsed = computed(() => {
     const groups = this.groups();
     const collapsed = this.collapsedDates();
-    return groups.length > 0 && groups.every(g => collapsed.has(g.date));
+    return groups.length > 0 && groups.every((g) => collapsed.has(g.date));
   });
 
   async removeTx(tx: StoredTransaction) {
@@ -201,18 +203,20 @@ export class LancamentosComponent {
 
   toggleRecurringActive(rule: RecurringTransaction) {
     if (this.feedback.isPending(`recurring:update:${rule.id}`)) return;
-    this.store.updateRecurring(rule.id, {
-      label: rule.label,
-      amount: rule.amount,
-      category: rule.category,
-      dayOfMonth: rule.dayOfMonth,
-      cardId: rule.cardId ?? null,
-      startDate: rule.startDate,
-      endDate: rule.endDate ?? null,
-      currentInstallment: rule.currentInstallment ?? null,
-      totalInstallments: rule.totalInstallments ?? null,
-      active: !rule.active,
-    }).subscribe({ error: () => {} });
+    this.store
+      .updateRecurring(rule.id, {
+        label: rule.label,
+        amount: rule.amount,
+        category: rule.category,
+        dayOfMonth: rule.dayOfMonth,
+        cardId: rule.cardId ?? null,
+        startDate: rule.startDate,
+        endDate: rule.endDate ?? null,
+        currentInstallment: rule.currentInstallment ?? null,
+        totalInstallments: rule.totalInstallments ?? null,
+        active: !rule.active,
+      })
+      .subscribe({ error: () => {} });
   }
 
   selectAccount(id: string): void {
@@ -231,7 +235,7 @@ export class LancamentosComponent {
       this.collapsedDates.set(new Set<string>());
       return;
     }
-    this.collapsedDates.set(new Set(this.groups().map(g => g.date)));
+    this.collapsedDates.set(new Set(this.groups().map((g) => g.date)));
   }
 
   isDayCollapsed(date: string): boolean {
@@ -278,7 +282,7 @@ export class LancamentosComponent {
   }
 
   private sourceCount(txs: StoredTransaction[]): number {
-    const ids = new Set(txs.map(t => t.cardId ?? 'account'));
+    const ids = new Set(txs.map((t) => t.cardId ?? 'account'));
     return ids.size;
   }
 

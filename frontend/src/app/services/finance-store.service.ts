@@ -2,7 +2,14 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { forkJoin, Observable } from 'rxjs';
 import { finalize, map, switchMap, tap } from 'rxjs/operators';
 import {
-  Transaction, CreditCard, Debt, Category, CategoryKey, ToneKey, TransactionStatus, RecurringTransaction,
+  Transaction,
+  CreditCard,
+  Debt,
+  Category,
+  CategoryKey,
+  ToneKey,
+  TransactionStatus,
+  RecurringTransaction,
 } from '../data/finance.data';
 import { CardsApiService, CardPayload } from './api/cards-api.service';
 import { TransactionsApiService, ApiTransaction } from './api/transactions-api.service';
@@ -75,26 +82,26 @@ function toStoredRecurring(r: ApiRecurringTransaction): RecurringTransaction {
 
 @Injectable({ providedIn: 'root' })
 export class FinanceStoreService {
-  private readonly cardsApi      = inject(CardsApiService);
-  private readonly txApi         = inject(TransactionsApiService);
-  private readonly debtsApi      = inject(DebtsApiService);
+  private readonly cardsApi = inject(CardsApiService);
+  private readonly txApi = inject(TransactionsApiService);
+  private readonly debtsApi = inject(DebtsApiService);
   private readonly categoriesApi = inject(CategoriesApiService);
-  private readonly recurringApi  = inject(RecurringApiService);
-  private readonly feedback      = inject(UiFeedbackService);
+  private readonly recurringApi = inject(RecurringApiService);
+  private readonly feedback = inject(UiFeedbackService);
 
   private readonly _transactions = signal<StoredTransaction[]>([]);
-  private readonly _cards        = signal<CreditCard[]>([]);
-  private readonly _debts        = signal<Debt[]>([]);
-  private readonly _categories   = signal<StoredCategory[]>([]);
-  private readonly _recurring    = signal<RecurringTransaction[]>([]);
+  private readonly _cards = signal<CreditCard[]>([]);
+  private readonly _debts = signal<Debt[]>([]);
+  private readonly _categories = signal<StoredCategory[]>([]);
+  private readonly _recurring = signal<RecurringTransaction[]>([]);
 
-  readonly loading      = signal(false);
-  readonly loadFailed   = signal(false);
+  readonly loading = signal(false);
+  readonly loadFailed = signal(false);
   readonly transactions = this._transactions.asReadonly();
-  readonly cards        = this._cards.asReadonly();
-  readonly debts        = this._debts.asReadonly();
-  readonly categories   = this._categories.asReadonly();
-  readonly recurring    = this._recurring.asReadonly();
+  readonly cards = this._cards.asReadonly();
+  readonly debts = this._debts.asReadonly();
+  readonly categories = this._categories.asReadonly();
+  readonly recurring = this._recurring.asReadonly();
 
   /** Active (non-archived) categories indexed by slug. */
   readonly categoryMap = computed<Record<string, Category>>(() => {
@@ -110,7 +117,7 @@ export class FinanceStoreService {
   readonly categoryEntries = computed(() => {
     const map = this.categoryMap();
     return Object.keys(map)
-      .map(slug => ({ slug, ...map[slug] }))
+      .map((slug) => ({ slug, ...map[slug] }))
       .sort((a, b) => a.label.localeCompare(b.label));
   });
 
@@ -122,11 +129,11 @@ export class FinanceStoreService {
     this.loading.set(true);
     this.loadFailed.set(false);
     const request = forkJoin({
-      cards:        this.cardsApi.list(),
+      cards: this.cardsApi.list(),
       transactions: this.txApi.list(),
-      debts:        this.debtsApi.list(),
-      categories:   this.categoriesApi.list(),
-      recurring:    this.recurringApi.list(),
+      debts: this.debtsApi.list(),
+      categories: this.categoriesApi.list(),
+      recurring: this.recurringApi.list(),
     }).pipe(
       tap(({ cards, transactions, debts, categories, recurring }) => {
         this._cards.set(cards);
@@ -138,9 +145,11 @@ export class FinanceStoreService {
       finalize(() => this.loading.set(false)),
     );
 
-    this.feedback.track('app:init', request, {
-      error: 'Não foi possível carregar os dados.',
-    }).subscribe({ error: () => this.loadFailed.set(true) });
+    this.feedback
+      .track('app:init', request, {
+        error: 'Não foi possível carregar os dados.',
+      })
+      .subscribe({ error: () => this.loadFailed.set(true) });
   }
 
   /** Recarrega recorrências + lançamentos (após alterações feitas fora do store, ex.: salário). */
@@ -185,15 +194,17 @@ export class FinanceStoreService {
   // ─── Transaction actions ───────────────────────────────────────────────────
 
   addTransaction(tx: Omit<StoredTransaction, 'id' | 'editable'>): Observable<void> {
-    const request = this.txApi.create({
-      date:     tx.date,
-      amount:   tx.amount,
-      category: tx.category,
-      label:    tx.label,
-      status:   tx.status,
-      cardId:   tx.cardId ?? null,
-      thirdParty: tx.thirdParty ?? false,
-    }).pipe(switchMap(() => this.refreshTransactionsAndCards()));
+    const request = this.txApi
+      .create({
+        date: tx.date,
+        amount: tx.amount,
+        category: tx.category,
+        label: tx.label,
+        status: tx.status,
+        cardId: tx.cardId ?? null,
+        thirdParty: tx.thirdParty ?? false,
+      })
+      .pipe(switchMap(() => this.refreshTransactionsAndCards()));
 
     return this.feedback.track('transaction:create', request, {
       success: 'Lançamento salvo.',
@@ -202,15 +213,17 @@ export class FinanceStoreService {
   }
 
   updateTransaction(updated: Omit<StoredTransaction, 'editable'>): Observable<void> {
-    const request = this.txApi.update(updated.id, {
-      date:     updated.date,
-      amount:   updated.amount,
-      category: updated.category,
-      label:    updated.label,
-      status:   updated.status,
-      cardId:   updated.cardId ?? null,
-      thirdParty: updated.thirdParty ?? false,
-    }).pipe(switchMap(() => this.refreshTransactionsAndCards()));
+    const request = this.txApi
+      .update(updated.id, {
+        date: updated.date,
+        amount: updated.amount,
+        category: updated.category,
+        label: updated.label,
+        status: updated.status,
+        cardId: updated.cardId ?? null,
+        thirdParty: updated.thirdParty ?? false,
+      })
+      .pipe(switchMap(() => this.refreshTransactionsAndCards()));
 
     return this.feedback.track(`transaction:update:${updated.id}`, request, {
       success: 'Lançamento atualizado.',
@@ -237,9 +250,11 @@ export class FinanceStoreService {
   // ─── Card actions ──────────────────────────────────────────────────────────
 
   addCard(payload: CardPayload) {
-    const request = this.cardsApi.create(payload).pipe(tap(saved => {
-      this._cards.update(list => [...list, saved]);
-    }));
+    const request = this.cardsApi.create(payload).pipe(
+      tap((saved) => {
+        this._cards.update((list) => [...list, saved]);
+      }),
+    );
     return this.feedback.track('card:create', request, {
       success: 'Cartão salvo.',
       error: 'Não foi possível salvar o cartão.',
@@ -247,9 +262,11 @@ export class FinanceStoreService {
   }
 
   updateCard(id: string, payload: CardPayload) {
-    const request = this.cardsApi.update(id, payload).pipe(tap(saved => {
-      this._cards.update(list => list.map(c => c.id === id ? saved : c));
-    }));
+    const request = this.cardsApi.update(id, payload).pipe(
+      tap((saved) => {
+        this._cards.update((list) => list.map((c) => (c.id === id ? saved : c)));
+      }),
+    );
     return this.feedback.track(`card:update:${id}`, request, {
       success: 'Cartão atualizado.',
       error: 'Não foi possível atualizar o cartão.',
@@ -257,9 +274,11 @@ export class FinanceStoreService {
   }
 
   removeCard(id: string): Observable<void> {
-    const request = this.cardsApi.remove(id).pipe(tap(() => {
-      this._cards.update(list => list.filter(c => c.id !== id));
-    }));
+    const request = this.cardsApi.remove(id).pipe(
+      tap(() => {
+        this._cards.update((list) => list.filter((c) => c.id !== id));
+      }),
+    );
     return this.feedback.track(`card:delete:${id}`, request, {
       success: 'Cartão excluído.',
       error: 'Não foi possível excluir o cartão.',
@@ -268,13 +287,15 @@ export class FinanceStoreService {
 
   markCardPaid(cardId: string, closeDate: string): Observable<CreditCard> {
     const request = this.cardsApi.markPaid(cardId, closeDate).pipe(
-      switchMap(saved => this.txApi.list().pipe(
-        tap(transactions => {
-          this._transactions.set(transactions.map(toStored));
-          this._cards.update(list => list.map(c => c.id === cardId ? saved : c));
-        }),
-        map(() => saved),
-      )),
+      switchMap((saved) =>
+        this.txApi.list().pipe(
+          tap((transactions) => {
+            this._transactions.set(transactions.map(toStored));
+            this._cards.update((list) => list.map((c) => (c.id === cardId ? saved : c)));
+          }),
+          map(() => saved),
+        ),
+      ),
     );
     return this.feedback.track(`card:paid:${cardId}`, request, {
       success: 'Fatura marcada como paga.',
@@ -283,10 +304,11 @@ export class FinanceStoreService {
   }
 
   addCardPurchase(cardId: string, label: string, total: number, numInstallments: number): Observable<CreditCard> {
-    const request = this.cardsApi.addPurchase(cardId, { label, total, installments: numInstallments })
-      .pipe(tap(saved => {
-        this._cards.update(list => list.map(c => c.id === cardId ? saved : c));
-      }));
+    const request = this.cardsApi.addPurchase(cardId, { label, total, installments: numInstallments }).pipe(
+      tap((saved) => {
+        this._cards.update((list) => list.map((c) => (c.id === cardId ? saved : c)));
+      }),
+    );
     return this.feedback.track(`card:purchase:${cardId}`, request, {
       success: 'Compra adicionada.',
       error: 'Não foi possível adicionar a compra.',
@@ -296,11 +318,11 @@ export class FinanceStoreService {
   // ─── Category actions ──────────────────────────────────────────────────────
 
   addCategory(payload: CategoryPayload): Observable<ApiCategory> {
-    const request = this.categoriesApi.create(payload).pipe(tap(saved => {
-      this._categories.update(list =>
-        [...list, toStoredCategory(saved)].sort((a, b) => a.sortOrder - b.sortOrder)
-      );
-    }));
+    const request = this.categoriesApi.create(payload).pipe(
+      tap((saved) => {
+        this._categories.update((list) => [...list, toStoredCategory(saved)].sort((a, b) => a.sortOrder - b.sortOrder));
+      }),
+    );
     return this.feedback.track('category:create', request, {
       success: 'Categoria criada.',
       error: 'Não foi possível criar a categoria.',
@@ -308,12 +330,13 @@ export class FinanceStoreService {
   }
 
   updateCategory(id: string, payload: CategoryPayload): Observable<ApiCategory> {
-    const request = this.categoriesApi.update(id, payload).pipe(tap(saved => {
-      this._categories.update(list =>
-        list.map(c => c.id === id ? toStoredCategory(saved) : c)
-            .sort((a, b) => a.sortOrder - b.sortOrder)
-      );
-    }));
+    const request = this.categoriesApi.update(id, payload).pipe(
+      tap((saved) => {
+        this._categories.update((list) =>
+          list.map((c) => (c.id === id ? toStoredCategory(saved) : c)).sort((a, b) => a.sortOrder - b.sortOrder),
+        );
+      }),
+    );
     return this.feedback.track(`category:update:${id}`, request, {
       success: 'Categoria atualizada.',
       error: 'Não foi possível atualizar a categoria.',
@@ -321,11 +344,11 @@ export class FinanceStoreService {
   }
 
   archiveCategory(id: string): Observable<ApiCategory> {
-    const request = this.categoriesApi.archive(id).pipe(tap(saved => {
-      this._categories.update(list =>
-        list.map(c => c.id === id ? toStoredCategory(saved) : c)
-      );
-    }));
+    const request = this.categoriesApi.archive(id).pipe(
+      tap((saved) => {
+        this._categories.update((list) => list.map((c) => (c.id === id ? toStoredCategory(saved) : c)));
+      }),
+    );
     return this.feedback.track(`category:archive:${id}`, request, {
       success: 'Categoria arquivada.',
       error: 'Não foi possível arquivar a categoria.',
@@ -351,8 +374,14 @@ export class FinanceStoreService {
     return this.payDebtNext(debtId);
   }
 
-  advanceDebtInstallments(debtId: string, installmentIds: string[], paidAmount: number, date: string): Observable<void> {
-    const request = this.debtsApi.advance(debtId, { installmentIds, paidAmount, date })
+  advanceDebtInstallments(
+    debtId: string,
+    installmentIds: string[],
+    paidAmount: number,
+    date: string,
+  ): Observable<void> {
+    const request = this.debtsApi
+      .advance(debtId, { installmentIds, paidAmount, date })
       .pipe(switchMap(() => this.refreshDebtsTransactionsCards()));
     return this.feedback.track(`debt:advance:${debtId}`, request, {
       success: 'Parcelas adiantadas.',
@@ -361,9 +390,11 @@ export class FinanceStoreService {
   }
 
   addDebt(debt: DebtPayload): Observable<Debt> {
-    const request = this.debtsApi.create(debt).pipe(tap(saved => {
-      this._debts.update(list => [...list, saved]);
-    }));
+    const request = this.debtsApi.create(debt).pipe(
+      tap((saved) => {
+        this._debts.update((list) => [...list, saved]);
+      }),
+    );
     return this.feedback.track('debt:create', request, {
       success: 'Dívida criada.',
       error: 'Não foi possível criar a dívida.',
@@ -380,8 +411,8 @@ export class FinanceStoreService {
 
   addRecurring(payload: RecurringPayload): Observable<void> {
     const request = this.recurringApi.create(payload).pipe(
-      tap(saved => {
-        this._recurring.update(list => [...list, toStoredRecurring(saved)]);
+      tap((saved) => {
+        this._recurring.update((list) => [...list, toStoredRecurring(saved)]);
       }),
       switchMap(() => this.refreshTransactionsAndCards()),
     );
@@ -393,8 +424,8 @@ export class FinanceStoreService {
 
   updateRecurring(id: string, payload: RecurringPayload): Observable<void> {
     const request = this.recurringApi.update(id, payload).pipe(
-      tap(saved => {
-        this._recurring.update(list => list.map(r => r.id === id ? toStoredRecurring(saved) : r));
+      tap((saved) => {
+        this._recurring.update((list) => list.map((r) => (r.id === id ? toStoredRecurring(saved) : r)));
       }),
       switchMap(() => this.refreshTransactionsAndCards()),
     );
@@ -407,7 +438,7 @@ export class FinanceStoreService {
   removeRecurring(id: string): Observable<void> {
     const request = this.recurringApi.remove(id).pipe(
       tap(() => {
-        this._recurring.update(list => list.filter(r => r.id !== id));
+        this._recurring.update((list) => list.filter((r) => r.id !== id));
       }),
       switchMap(() => this.refreshTransactionsAndCards()),
     );

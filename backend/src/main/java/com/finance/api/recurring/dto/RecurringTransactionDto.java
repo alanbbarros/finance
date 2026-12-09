@@ -1,11 +1,10 @@
 package com.finance.api.recurring.dto;
 
+import com.finance.api.card.Card;
+import com.finance.api.recurring.RecurringTransaction;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
-
-import com.finance.api.card.Card;
-import com.finance.api.recurring.RecurringTransaction;
 
 public record RecurringTransactionDto(
         UUID id,
@@ -19,8 +18,7 @@ public record RecurringTransactionDto(
         LocalDate endDate,
         Integer currentInstallment,
         Integer totalInstallments,
-        boolean active
-) {
+        boolean active) {
     public static RecurringTransactionDto from(RecurringTransaction recurring) {
         Card card = recurring.getCard();
         return new RecurringTransactionDto(
@@ -35,7 +33,6 @@ public record RecurringTransactionDto(
                 recurring.getEndDate(),
                 recurring.getCurrentInstallment(),
                 recurring.getTotalInstallments(),
-                recurring.isActive()
-        );
+                recurring.isActive());
     }
 }

@@ -7,16 +7,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.finance.api.transaction.Transaction;
+import com.finance.api.transaction.TransactionRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
-
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-
-import com.finance.api.transaction.Transaction;
-import com.finance.api.transaction.TransactionRepository;
 
 class CardPaymentServiceTest {
 

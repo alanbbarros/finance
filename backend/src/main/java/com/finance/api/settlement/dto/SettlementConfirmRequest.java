@@ -1,13 +1,7 @@
 package com.finance.api.settlement.dto;
 
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-import jakarta.validation.constraints.NotNull;
-
-public record SettlementConfirmRequest(
-        @NotNull LocalDate date,
-        BigDecimal adjustment,
-        String adjustmentLabel
-) {
-}
+public record SettlementConfirmRequest(@NotNull LocalDate date, BigDecimal adjustment, String adjustmentLabel) {}

@@ -2,8 +2,13 @@
 
 <div class="cm-root" [attr.data-density]="density()">
   <app-topbar [monthLabel]="monthLabel()" [showMonthStepper]="false">
-    <button type="button" class="gf-btn gf-btn--primary cash-add"
-            (click)="transactionModal.openAdd(selectedDayData().date)">+ Lançamento</button>
+    <button
+      type="button"
+      class="gf-btn gf-btn--primary cash-add"
+      (click)="transactionModal.openAdd(selectedDayData().date)"
+    >
+      + Lançamento
+    </button>
   </app-topbar>
 
   @if (loading()) {
@@ -28,17 +33,36 @@
       <!-- Saldo de hoje -->
       <div class="vs-balance">
         <span class="vs-eyebrow">Saldo em conta hoje</span>
-        <strong class="vs-balance-value num" [class.cm-val-neg]="current.balance !== null && current.balance < 0"
-                [gfCountUp]="current.balance" [gfCountUpDuration]="900"></strong>
+        <strong
+          class="vs-balance-value num"
+          [class.cm-val-neg]="current.balance !== null && current.balance < 0"
+          [gfCountUp]="current.balance"
+          [gfCountUpDuration]="900"
+        ></strong>
         @if (free.free !== null) {
           <div class="vs-split">
-            <div class="vs-split-bar" role="img"
-                 [attr.aria-label]="'Compromissos ' + fmtBRL(free.dueBefore) + ' de ' + fmtBRL(current.balance ?? 0)">
+            <div
+              class="vs-split-bar"
+              role="img"
+              [attr.aria-label]="'Compromissos ' + fmtBRL(free.dueBefore) + ' de ' + fmtBRL(current.balance ?? 0)"
+            >
               <span class="vs-split-used" [style.width.%]="free.share * 100"></span>
             </div>
             <div class="vs-split-legend">
-              <span class="vs-split-item is-used"
-                    [gfTip]="free.incomeDate ? 'Pagamentos que vencem até ' + ddmm(free.incomeDate) + ', o dia em que entra ' + free.incomeLabel + ' (' + free.dueCount + ')' : 'Todos os pagamentos previstos'">
+              <span
+                class="vs-split-item is-used"
+                [gfTip]="
+                  free.incomeDate
+                    ? 'Pagamentos que vencem até ' +
+                      ddmm(free.incomeDate) +
+                      ', o dia em que entra ' +
+                      free.incomeLabel +
+                      ' (' +
+                      free.dueCount +
+                      ')'
+                    : 'Todos os pagamentos previstos'
+                "
+              >
                 <i aria-hidden="true"></i>Contas até {{ free.incomeDate ? ddmm(free.incomeDate) : 'o fim' }}
                 <b class="num">{{ fmtBRL(free.dueBefore) }}</b>
               </span>
@@ -49,12 +73,22 @@
 
       <!-- Posso gastar agora? -->
       @if (free.free !== null) {
-        <div class="hz-free" [class.is-short]="free.free < 0"
-             [gfTip]="'Saldo de hoje menos as contas até o próximo dinheiro entrar. O salário ainda não caiu, então não conta aqui.'">
-          <span class="vs-eyebrow">{{ free.free < 0 ? 'Faltam' : 'Livre' }}@if (free.incomeDate) { até {{ ddmm(free.incomeDate) }}}</span>
+        <div
+          class="hz-free"
+          [class.is-short]="free.free < 0"
+          [gfTip]="'Saldo de hoje menos as contas até o próximo dinheiro entrar. O salário ainda não caiu, então não conta aqui.'"
+        >
+          <span class="vs-eyebrow"
+            >{{ free.free < 0 ? 'Faltam' : 'Livre' }}
+            @if (free.incomeDate) {
+              até {{ ddmm(free.incomeDate) }}
+            }
+          </span>
           <strong class="num">{{ fmtBRL(free.free < 0 ? -free.free : free.free) }}</strong>
           @if (free.daysToIncome !== null) {
-            <span class="hz-free-next">entra <b class="num">{{ fmtBRL(free.incomeAmount) }}</b> {{ countdown(free.daysToIncome) }}</span>
+            <span class="hz-free-next"
+              >entra <b class="num">{{ fmtBRL(free.incomeAmount) }}</b> {{ countdown(free.daysToIncome) }}</span
+            >
           }
         </div>
       }
@@ -65,18 +99,31 @@
           <span class="vs-eyebrow">Projeção até {{ ddmm(proj.end) }}</span>
           <span class="vs-horizon" role="group" aria-label="Horizonte da projeção">
             @for (days of COMMITTED_OPTIONS; track days) {
-              <button type="button" [attr.aria-pressed]="committedDays() === days" (click)="committedDays.set(days)"
-                      [gfTip]="'Projetar os próximos ' + days + ' dias'">{{ days }}d</button>
+              <button
+                type="button"
+                [attr.aria-pressed]="committedDays() === days"
+                (click)="committedDays.set(days)"
+                [gfTip]="'Projetar os próximos ' + days + ' dias'"
+              >
+                {{ days }}d
+              </button>
             }
           </span>
         </div>
         <div class="hz-eq">
-          <div class="hz-term is-in" [gfTip]="'Salários e outras entradas agendadas até ' + ddmm(proj.end) + ', somados ao saldo de hoje'">
-            <span>Salários <small>{{ proj.incomeCount }}</small></span>
+          <div
+            class="hz-term is-in"
+            [gfTip]="'Salários e outras entradas agendadas até ' + ddmm(proj.end) + ', somados ao saldo de hoje'"
+          >
+            <span
+              >Salários <small>{{ proj.incomeCount }}</small></span
+            >
             <b class="num">+{{ fmtBRL(proj.incomes) }}</b>
           </div>
           <div class="hz-term is-out" [gfTip]="'Faturas, contas e parcelas que vencem até ' + ddmm(proj.end)">
-            <span>Contas e faturas <small>{{ proj.paymentCount }}</small></span>
+            <span
+              >Contas e faturas <small>{{ proj.paymentCount }}</small></span
+            >
             <b class="num">−{{ fmtBRL(proj.payments) }}</b>
           </div>
           @if (proj.spending !== null) {
@@ -85,7 +132,10 @@
               <b class="num">−{{ fmtBRL(proj.spending) }}</b>
             </div>
           } @else {
-            <div class="hz-term is-missing" [gfTip]="'Defina um teto de gastos no Orçamento para a projeção descontar o que você ainda vai gastar no dia a dia.'">
+            <div
+              class="hz-term is-missing"
+              [gfTip]="'Defina um teto de gastos no Orçamento para a projeção descontar o que você ainda vai gastar no dia a dia.'"
+            >
               <span>Dia a dia</span>
               <a routerLink="/orcamento" class="hz-link">definir teto →</a>
             </div>
@@ -96,8 +146,10 @@
               <b class="num">{{ fmtBRL(proj.leftover) }}</b>
             </div>
           } @else if (proj.leftoverWithoutSpending !== null) {
-            <div class="hz-term hz-result is-partial"
-                 [gfTip]="'Sem um teto no Orçamento, esta conta não desconta o que você ainda vai gastar no dia a dia — a sobra real será menor.'">
+            <div
+              class="hz-term hz-result is-partial"
+              [gfTip]="'Sem um teto no Orçamento, esta conta não desconta o que você ainda vai gastar no dia a dia — a sobra real será menor.'"
+            >
               <span>Sobra sem o dia a dia</span>
               <b class="num">{{ fmtBRL(proj.leftoverWithoutSpending) }}</b>
             </div>
@@ -111,7 +163,9 @@
           <span class="vs-up-summary">
             @if (current.payments) {
               <b class="num">{{ current.payments }}</b> {{ current.payments === 1 ? 'pagamento' : 'pagamentos' }}
-              @if (current.dates > 1) { em <b class="num">{{ current.dates }}</b> datas }
+              @if (current.dates > 1) {
+                em <b class="num">{{ current.dates }}</b> datas
+              }
               até {{ ddmm(current.endDate) }}
             } @else {
               Nada a pagar nos próximos {{ committedDays() }} dias
@@ -119,31 +173,56 @@
           </span>
           @if (strip.canLeft() || strip.canRight()) {
             <span class="vs-up-nav">
-              <button type="button" class="vs-up-arrow" aria-label="Ver anteriores" [disabled]="!strip.canLeft()" (click)="strip.page(-1)">
+              <button
+                type="button"
+                class="vs-up-arrow"
+                aria-label="Ver anteriores"
+                [disabled]="!strip.canLeft()"
+                (click)="strip.page(-1)"
+              >
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
               </button>
-              <button type="button" class="vs-up-arrow" aria-label="Ver próximos" [disabled]="!strip.canRight()" (click)="strip.page(1)">
+              <button
+                type="button"
+                class="vs-up-arrow"
+                aria-label="Ver próximos"
+                [disabled]="!strip.canRight()"
+                (click)="strip.page(1)"
+              >
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
               </button>
             </span>
           }
         </header>
 
-        <ol class="vs-up-list" gfScrollFade #strip="gfScrollFade"
-            [class.fade-left]="strip.canLeft()" [class.fade-right]="strip.canRight()" aria-label="Próximas datas com pagamento">
+        <ol
+          class="vs-up-list"
+          gfScrollFade
+          #strip="gfScrollFade"
+          [class.fade-left]="strip.canLeft()"
+          [class.fade-right]="strip.canRight()"
+          aria-label="Próximas datas com pagamento"
+        >
           @for (group of upcoming(); track group.key; let i = $index) {
             <li [style.--i]="i">
-              <button type="button" class="vs-up"
-                      [class.is-late]="group.late"
-                      [class.is-soon]="!group.late && group.daysAway <= 3"
-                      [class.is-active]="!group.late && group.date === selectedDayData().date"
-                      (click)="goToDate(group.date)">
+              <button
+                type="button"
+                class="vs-up"
+                [class.is-late]="group.late"
+                [class.is-soon]="!group.late && group.daysAway <= 3"
+                [class.is-active]="!group.late && group.date === selectedDayData().date"
+                (click)="goToDate(group.date)"
+              >
                 <span class="vs-up-top">
                   @if (group.late) {
-                    <span class="vs-up-date"><b>Em atraso</b> <span class="vs-up-when">desde {{ ddmm(group.date) }}</span></span>
+                    <span class="vs-up-date"
+                      ><b>Em atraso</b> <span class="vs-up-when">desde {{ ddmm(group.date) }}</span></span
+                    >
                   } @else {
-                    <span class="vs-up-date"><b class="num">{{ ddmm(group.date) }}</b> {{ weekday(group.date) }}
-                      <span class="vs-up-when">· {{ countdown(group.daysAway) }}</span></span>
+                    <span class="vs-up-date"
+                      ><b class="num">{{ ddmm(group.date) }}</b> {{ weekday(group.date) }}
+                      <span class="vs-up-when">· {{ countdown(group.daysAway) }}</span></span
+                    >
                   }
                   <strong class="vs-up-total num">{{ fmtBRL(group.total) }}</strong>
                 </span>
@@ -157,7 +236,8 @@
                   }
                   @if (group.items.length > UPCOMING_ITEMS) {
                     <span class="vs-up-more" [gfTip]="upcomingTip(group, UPCOMING_ITEMS)">
-                      + {{ group.items.length - UPCOMING_ITEMS }} {{ group.items.length - UPCOMING_ITEMS === 1 ? 'outro' : 'outros' }}
+                      + {{ group.items.length - UPCOMING_ITEMS }}
+                      {{ group.items.length - UPCOMING_ITEMS === 1 ? 'outro' : 'outros' }}
                     </span>
                   }
                 </span>
@@ -176,7 +256,11 @@
     <div class="cash-layout">
       <div class="cash-main">
         <!-- ─── Linha do tempo / calendário ─────────────────────────────── -->
-        <section class="cm-panel tl-card" [attr.data-lens]="view() === 'timeline' ? lens() : 'calendar'" aria-label="Linha do tempo">
+        <section
+          class="cm-panel tl-card"
+          [attr.data-lens]="view() === 'timeline' ? lens() : 'calendar'"
+          aria-label="Linha do tempo"
+        >
           <header class="tl-head">
             <div class="tl-period">
               <div class="tl-step" [class.is-dim]="isRolling()">
@@ -191,8 +275,13 @@
                 </button>
               </div>
               @if (view() === 'timeline') {
-                <button type="button" class="tl-chip" [attr.aria-pressed]="isRolling()" (click)="toggleRolling()"
-                        [gfTip]="'De hoje até daqui a 30 dias, atravessando o mês'">
+                <button
+                  type="button"
+                  class="tl-chip"
+                  [attr.aria-pressed]="isRolling()"
+                  (click)="toggleRolling()"
+                  [gfTip]="'De hoje até daqui a 30 dias, atravessando o mês'"
+                >
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h9M8 4.5 11.5 8 8 11.5M14 3v10" /></svg>
                   <span><span class="tl-chip-long">Próximos </span>30 dias</span>
                 </button>
@@ -205,15 +294,32 @@
             @if (view() === 'timeline') {
               <div class="tl-lenses" role="tablist" aria-label="O que a linha do tempo mostra">
                 @for (item of lenses; track item.id) {
-                  <button type="button" role="tab" class="tl-lens" [attr.data-lens]="item.id"
-                          [attr.aria-selected]="lens() === item.id" (click)="setLens(item.id)"
-                          [gfTip]="item.hint + ' · tecla ' + item.key" gfTipPos="bottom">
+                  <button
+                    type="button"
+                    role="tab"
+                    class="tl-lens"
+                    [attr.data-lens]="item.id"
+                    [attr.aria-selected]="lens() === item.id"
+                    (click)="setLens(item.id)"
+                    [gfTip]="item.hint + ' · tecla ' + item.key"
+                    gfTipPos="bottom"
+                  >
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                       @switch (item.id) {
-                        @case ('caixa') { <path d="M2 13.5h12M2.5 10.5l3-3.5 3 2.5 5-5.5" /> }
-                        @case ('gastos') { <path d="M3.5 5.5h9l-.9 8.5H4.4zM6 5.5V4.2a2 2 0 0 1 4 0v1.3" /> }
-                        @case ('compromissos') { <rect x="2.5" y="3.5" width="11" height="10" rx="1.6" /><path d="M2.5 6.8h11M5.5 2v3M10.5 2v3M6 10.2l1.4 1.4 2.8-2.8" /> }
-                        @case ('cartoes') { <rect x="1.8" y="3.8" width="12.4" height="8.6" rx="1.6" /><path d="M1.8 6.8h12.4M4.4 10h2.6" /> }
+                        @case ('caixa') {
+                          <path d="M2 13.5h12M2.5 10.5l3-3.5 3 2.5 5-5.5" />
+                        }
+                        @case ('gastos') {
+                          <path d="M3.5 5.5h9l-.9 8.5H4.4zM6 5.5V4.2a2 2 0 0 1 4 0v1.3" />
+                        }
+                        @case ('compromissos') {
+                          <rect x="2.5" y="3.5" width="11" height="10" rx="1.6" />
+                          <path d="M2.5 6.8h11M5.5 2v3M10.5 2v3M6 10.2l1.4 1.4 2.8-2.8" />
+                        }
+                        @case ('cartoes') {
+                          <rect x="1.8" y="3.8" width="12.4" height="8.6" rx="1.6" />
+                          <path d="M1.8 6.8h12.4M4.4 10h2.6" />
+                        }
                       }
                     </svg>
                     <span>{{ item.label }}</span>
@@ -223,17 +329,39 @@
             } @else {
               <div class="tl-lenses" role="group" aria-label="Modo do calendário">
                 @for (m of calendarModes; track m.id) {
-                  <button type="button" class="tl-lens" [attr.aria-selected]="calMode() === m.id" (click)="calMode.set(m.id)"><span>{{ m.label }}</span></button>
+                  <button
+                    type="button"
+                    class="tl-lens"
+                    [attr.aria-selected]="calMode() === m.id"
+                    (click)="calMode.set(m.id)"
+                  >
+                    <span>{{ m.label }}</span>
+                  </button>
                 }
               </div>
             }
 
             <div class="tl-views" role="group" aria-label="Visualização">
-              <button type="button" [attr.aria-pressed]="view() === 'timeline'" (click)="view.set('timeline')" [gfTip]="'Linha do tempo'" aria-label="Linha do tempo">
+              <button
+                type="button"
+                [attr.aria-pressed]="view() === 'timeline'"
+                (click)="view.set('timeline')"
+                [gfTip]="'Linha do tempo'"
+                aria-label="Linha do tempo"
+              >
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.5h12M3 9.5l3-3 2.5 2L13 4" /></svg>
               </button>
-              <button type="button" [attr.aria-pressed]="view() === 'calendar'" (click)="view.set('calendar')" [gfTip]="'Calendário do mês'" aria-label="Calendário">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10.5" rx="1.6" /><path d="M2.5 6.5h11M6.2 6.5v7M9.8 6.5v7M2.5 10h11" /></svg>
+              <button
+                type="button"
+                [attr.aria-pressed]="view() === 'calendar'"
+                (click)="view.set('calendar')"
+                [gfTip]="'Calendário do mês'"
+                aria-label="Calendário"
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="2.5" y="3" width="11" height="10.5" rx="1.6" />
+                  <path d="M2.5 6.5h11M6.2 6.5v7M9.8 6.5v7M2.5 10h11" />
+                </svg>
               </button>
             </div>
           </header>
@@ -242,14 +370,27 @@
             <dl class="tl-kpis">
               @for (kpi of kpis(); track lens() + ':' + kpi.id; let i = $index) {
                 <div class="tl-kpi" [attr.data-tone]="kpi.tone ?? null" [style.--i]="i">
-                  <dt>@if (kpi.tone) { <i aria-hidden="true"></i> }{{ kpi.label }}</dt>
+                  <dt>
+                    @if (kpi.tone) {
+                      <i aria-hidden="true"></i>
+                    }
+                    {{ kpi.label }}
+                  </dt>
                   @if (kpi.text !== undefined) {
                     <dd class="num tl-kpi-text">{{ kpi.text }}</dd>
                   } @else {
-                    <dd class="num" [class.cm-val-neg]="kpi.tone === undefined && kpi.value !== null && kpi.value !== undefined && kpi.value < 0"
-                        [gfCountUp]="kpi.value ?? null" [gfCountUpSign]="kpi.sign ?? false"></dd>
+                    <dd
+                      class="num"
+                      [class.cm-val-neg]="
+                        kpi.tone === undefined && kpi.value !== null && kpi.value !== undefined && kpi.value < 0
+                      "
+                      [gfCountUp]="kpi.value ?? null"
+                      [gfCountUpSign]="kpi.sign ?? false"
+                    ></dd>
                   }
-                  @if (kpi.hint) { <small>{{ kpi.hint }}</small> }
+                  @if (kpi.hint) {
+                    <small>{{ kpi.hint }}</small>
+                  }
                 </div>
               }
             </dl>
@@ -257,31 +398,55 @@
             @switch (lens()) {
               @case ('caixa') {
                 <app-caixa-chart
-                  [days]="cashTimeline().days" [openingBalance]="cashTimeline().openingBalance"
-                  [purchases]="purchases()" [rangeKey]="rangeKey()"
-                  [selectedDay]="selectedDay()" [hoveredDay]="hoveredDay()"
-                  (daySelect)="selectDay($event)" (dayHover)="hoveredDay.set($event)" />
+                  [days]="cashTimeline().days"
+                  [openingBalance]="cashTimeline().openingBalance"
+                  [purchases]="purchases()"
+                  [rangeKey]="rangeKey()"
+                  [selectedDay]="selectedDay()"
+                  [hoveredDay]="hoveredDay()"
+                  (daySelect)="selectDay($event)"
+                  (dayHover)="hoveredDay.set($event)"
+                />
               }
               @case ('gastos') {
                 <app-gastos-chart
-                  [days]="cashTimeline().days" [series]="spend()" [previous]="previousSpend().series"
+                  [days]="cashTimeline().days"
+                  [series]="spend()"
+                  [previous]="previousSpend().series"
                   [previousLabel]="isRolling() ? '30 dias anteriores' : 'mês anterior'"
-                  [categoryLabel]="catLabelFn" [categoryTone]="catToneFn" [rangeKey]="rangeKey()"
-                  [selectedDay]="selectedDay()" [hoveredDay]="hoveredDay()"
-                  (daySelect)="selectDay($event)" (dayHover)="hoveredDay.set($event)" />
+                  [categoryLabel]="catLabelFn"
+                  [categoryTone]="catToneFn"
+                  [rangeKey]="rangeKey()"
+                  [selectedDay]="selectedDay()"
+                  [hoveredDay]="hoveredDay()"
+                  (daySelect)="selectDay($event)"
+                  (dayHover)="hoveredDay.set($event)"
+                />
               }
               @case ('compromissos') {
                 <app-compromissos-chart
-                  [days]="cashTimeline().days" [items]="commitments()" [rangeStart]="range().start" [today]="today"
-                  [rangeKey]="rangeKey()" [selectedDay]="selectedDay()" [hoveredDay]="hoveredDay()"
-                  (daySelect)="selectDay($event)" (dayHover)="hoveredDay.set($event)" />
+                  [days]="cashTimeline().days"
+                  [items]="commitments()"
+                  [rangeStart]="range().start"
+                  [today]="today"
+                  [rangeKey]="rangeKey()"
+                  [selectedDay]="selectedDay()"
+                  [hoveredDay]="hoveredDay()"
+                  (daySelect)="selectDay($event)"
+                  (dayHover)="hoveredDay.set($event)"
+                />
               }
               @case ('cartoes') {
                 <app-cartoes-chart
-                  [days]="cashTimeline().days" [lanes]="cardLanes()" [rangeKey]="rangeKey()"
+                  [days]="cashTimeline().days"
+                  [lanes]="cardLanes()"
+                  [rangeKey]="rangeKey()"
                   [categoryLabel]="catLabelFn"
-                  [selectedDay]="selectedDay()" [hoveredDay]="hoveredDay()"
-                  (daySelect)="selectDay($event)" (dayHover)="hoveredDay.set($event)" />
+                  [selectedDay]="selectedDay()"
+                  [hoveredDay]="hoveredDay()"
+                  (daySelect)="selectDay($event)"
+                  (dayHover)="hoveredDay.set($event)"
+                />
               }
             }
 
@@ -295,14 +460,22 @@
                     <span><i class="lg lg--sq" data-k="expense"></i>Saídas</span>
                     <span><i class="lg lg--sq" data-k="invoice"></i>Faturas de cartão</span>
                     <span><i class="lg lg--hatch"></i>Agendado ou previsto</span>
-                    @if (purchases().length) { <span><i class="lg lg--dot"></i>Compra no cartão (cor do cartão)</span> }
+                    @if (purchases().length) {
+                      <span><i class="lg lg--dot"></i>Compra no cartão (cor do cartão)</span>
+                    }
                   }
                   @case ('gastos') {
                     <span><i class="lg lg--line" data-k="expense"></i>Gasto acumulado</span>
-                    <span><i class="lg lg--line lg--ghost"></i>{{ isRolling() ? '30 dias anteriores' : 'Mês anterior' }}</span>
+                    <span
+                      ><i class="lg lg--line lg--ghost"></i
+                      >{{ isRolling() ? '30 dias anteriores' : 'Mês anterior' }}</span
+                    >
                     <span><i class="lg lg--line lg--dashed lg--muted"></i>Média por dia</span>
                     @for (cat of spend().categories.slice(0, 5); track cat.category) {
-                      <span><i class="lg lg--sq" [attr.data-tone]="catTone(cat.category)"></i>{{ catLabel(cat.category) }}</span>
+                      <span
+                        ><i class="lg lg--sq" [attr.data-tone]="catTone(cat.category)"></i
+                        >{{ catLabel(cat.category) }}</span
+                      >
                     }
                     <span><i class="lg lg--hatch"></i>Agendado</span>
                   }
@@ -323,9 +496,7 @@
                   }
                 }
               </div>
-              <span class="tl-legend-hint">
-                <kbd>←</kbd> <kbd>→</kbd> dias · <kbd>1</kbd>–<kbd>4</kbd> lentes
-              </span>
+              <span class="tl-legend-hint"> <kbd>←</kbd> <kbd>→</kbd> dias · <kbd>1</kbd>–<kbd>4</kbd> lentes </span>
             </footer>
           } @else {
             <div class="cm-heatmap-weekrow">
@@ -341,18 +512,28 @@
                 } @else {
                   @if (calMode() === 'saldo') {
                     @let delta = cashTimeline().days[cell.d - 1].realizedDelta;
-                    <button class="cm-heatmap-cell cm-saldo-cell"
-                            [class.cm-heatmap-cell--today]="cell.isToday"
-                            [class.cm-heatmap-cell--selected]="cell.d === selectedDay()"
-                            [style.background]="saldoBg(cell.cumBal, cell.isPast || cell.isToday)"
-                            [attr.aria-pressed]="cell.d === selectedDay()" (click)="selectDay(cell.d)">
+                    <button
+                      class="cm-heatmap-cell cm-saldo-cell"
+                      [class.cm-heatmap-cell--today]="cell.isToday"
+                      [class.cm-heatmap-cell--selected]="cell.d === selectedDay()"
+                      [style.background]="saldoBg(cell.cumBal, cell.isPast || cell.isToday)"
+                      [attr.aria-pressed]="cell.d === selectedDay()"
+                      (click)="selectDay(cell.d)"
+                    >
                       <div class="cm-heatmap-top">
-                        <span class="cm-heatmap-day">{{ (cell.d + '').padStart(2,'0') }}</span>
-                        @if (cell.isToday) { <span class="cm-heatmap-today">HOJE</span> }
-                        @if (!cell.isPast && !cell.isToday) { <span class="cm-saldo-proj-badge">prev.</span> }
+                        <span class="cm-heatmap-day">{{ (cell.d + '').padStart(2, '0') }}</span>
+                        @if (cell.isToday) {
+                          <span class="cm-heatmap-today">HOJE</span>
+                        }
+                        @if (!cell.isPast && !cell.isToday) {
+                          <span class="cm-saldo-proj-badge">prev.</span>
+                        }
                       </div>
-                      <div class="cm-saldo-bal num" [class.cm-val-pos]="cell.cumBal !== null && cell.cumBal >= 0"
-                           [class.cm-val-neg]="cell.cumBal !== null && cell.cumBal < 0">
+                      <div
+                        class="cm-saldo-bal num"
+                        [class.cm-val-pos]="cell.cumBal !== null && cell.cumBal >= 0"
+                        [class.cm-val-neg]="cell.cumBal !== null && cell.cumBal < 0"
+                      >
                         {{ cell.cumBal === null ? '—' : fmtBRLshort(cell.cumBal) }}
                       </div>
                       @if (cell.cumBal !== null && (cell.isPast || cell.isToday) && delta !== 0) {
@@ -368,25 +549,34 @@
                       }
                     </button>
                   } @else if (calMode() === 'compromissos') {
-                    <button class="cm-heatmap-cell cm-commit-cell"
-                            [class.cm-commit-cell--quiet]="!cell.hasCommit && !cell.isToday"
-                            [class.cm-commit-cell--scheduled]="cell.hasCommit && cell.isScheduled"
-                            [class.cm-commit-cell--projected]="cell.hasCommit && !cell.isScheduled"
-                            [class.cm-heatmap-cell--today]="cell.isToday"
-                            [class.cm-heatmap-cell--selected]="cell.d === selectedDay()"
-                            [attr.aria-pressed]="cell.d === selectedDay()" (click)="selectDay(cell.d)">
+                    <button
+                      class="cm-heatmap-cell cm-commit-cell"
+                      [class.cm-commit-cell--quiet]="!cell.hasCommit && !cell.isToday"
+                      [class.cm-commit-cell--scheduled]="cell.hasCommit && cell.isScheduled"
+                      [class.cm-commit-cell--projected]="cell.hasCommit && !cell.isScheduled"
+                      [class.cm-heatmap-cell--today]="cell.isToday"
+                      [class.cm-heatmap-cell--selected]="cell.d === selectedDay()"
+                      [attr.aria-pressed]="cell.d === selectedDay()"
+                      (click)="selectDay(cell.d)"
+                    >
                       <div class="cm-heatmap-top">
-                        <span class="cm-heatmap-day">{{ (cell.d + '').padStart(2,'0') }}</span>
-                        @if (cell.isToday) { <span class="cm-heatmap-today">HOJE</span> }
+                        <span class="cm-heatmap-day">{{ (cell.d + '').padStart(2, '0') }}</span>
+                        @if (cell.isToday) {
+                          <span class="cm-heatmap-today">HOJE</span>
+                        }
                       </div>
                       @if (!cell.hasCommit) {
                         <div class="cm-commit-idle">·</div>
                       } @else {
                         <div class="cm-commit-list">
-                          @for (t of cell.commits.slice(0,2); track $index) {
+                          @for (t of cell.commits.slice(0, 2); track $index) {
                             <div class="cm-commit-item">
                               <div class="cm-commit-item-label">{{ t.label }}</div>
-                              <div class="cm-commit-item-amt num" [class.cm-val-neg]="t.amount < 0" [class.cm-val-pos]="t.amount > 0">
+                              <div
+                                class="cm-commit-item-amt num"
+                                [class.cm-val-neg]="t.amount < 0"
+                                [class.cm-val-pos]="t.amount > 0"
+                              >
                                 {{ fmtBRLshort(t.amount) }}
                               </div>
                             </div>
@@ -398,23 +588,30 @@
                       }
                     </button>
                   } @else {
-                    <button class="cm-heatmap-cell"
-                            [class.cm-heatmap-cell--past]="cell.isPast"
-                            [class.cm-heatmap-cell--today]="cell.isToday"
-                            [class.cm-heatmap-cell--selected]="cell.d === selectedDay()"
-                            [class.cm-heatmap-cell--income]="cell.totals.income > 0"
-                            [style.--heat]="cell.totals.income === 0 && cell.totals.expense < 0 ? cell.heatIntensity : null"
-                            [attr.aria-pressed]="cell.d === selectedDay()" (click)="selectDay(cell.d)">
+                    <button
+                      class="cm-heatmap-cell"
+                      [class.cm-heatmap-cell--past]="cell.isPast"
+                      [class.cm-heatmap-cell--today]="cell.isToday"
+                      [class.cm-heatmap-cell--selected]="cell.d === selectedDay()"
+                      [class.cm-heatmap-cell--income]="cell.totals.income > 0"
+                      [style.--heat]="cell.totals.income === 0 && cell.totals.expense < 0 ? cell.heatIntensity : null"
+                      [attr.aria-pressed]="cell.d === selectedDay()"
+                      (click)="selectDay(cell.d)"
+                    >
                       <div class="cm-heatmap-top">
-                        <span class="cm-heatmap-day">{{ (cell.d + '').padStart(2,'0') }}</span>
-                        @if (cell.isToday) { <span class="cm-heatmap-today">HOJE</span> }
+                        <span class="cm-heatmap-day">{{ (cell.d + '').padStart(2, '0') }}</span>
+                        @if (cell.isToday) {
+                          <span class="cm-heatmap-today">HOJE</span>
+                        }
                       </div>
                       <div class="cm-heatmap-amounts">
                         @if (cell.totals.expense < 0) {
                           <div class="cm-heatmap-amt num">{{ fmtBRLshort(cell.totals.expense) }}</div>
                         }
                         @if (cell.totals.income > 0) {
-                          <div class="cm-heatmap-amt cm-heatmap-amt--pos num">+{{ fmtBRLshort(cell.totals.income) }}</div>
+                          <div class="cm-heatmap-amt cm-heatmap-amt--pos num">
+                            +{{ fmtBRLshort(cell.totals.income) }}
+                          </div>
                         }
                         @if (cell.tx.length === 0) {
                           <div class="cm-heatmap-amt cm-heatmap-amt--idle">·</div>
@@ -431,7 +628,7 @@
                         }
                       </div>
                       @if (cell.totals.income === 0 && cell.totals.expense < 0) {
-                        <div class="cm-heatmap-bar" [style.width]="(cell.heatIntensity * 100) + '%'"></div>
+                        <div class="cm-heatmap-bar" [style.width]="cell.heatIntensity * 100 + '%'"></div>
                       }
                     </button>
                   }
@@ -445,7 +642,9 @@
                   @case ('heatmap') {
                     <span>Intensidade do gasto</span>
                     <span class="cm-heatmap-scale">
-                      @for (s of [0.1,0.3,0.5,0.7,0.9]; track s) { <span class="cm-heatmap-scale-cell" [style.--heat]="s"></span> }
+                      @for (s of [0.1, 0.3, 0.5, 0.7, 0.9]; track s) {
+                        <span class="cm-heatmap-scale-cell" [style.--heat]="s"></span>
+                      }
                     </span>
                     <span><span class="cm-heatmap-dot cm-heatmap-dot--card"></span>Cartão</span>
                     <span><span class="cm-heatmap-dot cm-heatmap-dot--family"></span>Família</span>
@@ -459,8 +658,12 @@
                     <span>Variação realizada do dia em destaque</span>
                   }
                   @case ('compromissos') {
-                    <span><span class="cm-commit-leg-dot cm-commit-leg-dot--scheduled"></span>Agendamentos e faturas</span>
-                    <span><span class="cm-commit-leg-dot cm-commit-leg-dot--projected"></span>Previsões cadastradas</span>
+                    <span
+                      ><span class="cm-commit-leg-dot cm-commit-leg-dot--scheduled"></span>Agendamentos e faturas</span
+                    >
+                    <span
+                      ><span class="cm-commit-leg-dot cm-commit-leg-dot--projected"></span>Previsões cadastradas</span
+                    >
                   }
                 }
               </div>
@@ -478,7 +681,9 @@
                 @if (lens() === 'caixa') {
                   @let openingBalance = cashTimeline().openingBalance;
                   @if (openingBalance !== null) {
-                    <p class="cash-ledger-sub">Saldo inicial <strong class="num">{{ fmtBRL(openingBalance) }}</strong></p>
+                    <p class="cash-ledger-sub">
+                      Saldo inicial <strong class="num">{{ fmtBRL(openingBalance) }}</strong>
+                    </p>
                   }
                 } @else if (lens() === 'gastos') {
                   <p class="cash-ledger-sub">Compras na conta e no cartão, no dia em que aconteceram</p>
@@ -490,8 +695,14 @@
               </div>
               <div class="cash-filter" role="group" aria-label="Filtrar lista">
                 @for (option of ledgerFilters(); track option.id) {
-                  <button type="button" [attr.aria-pressed]="ledgerFilter() === option.id"
-                          [attr.data-kind]="option.id" (click)="setLedgerFilter(option.id)">{{ option.label }}</button>
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="ledgerFilter() === option.id"
+                    [attr.data-kind]="option.id"
+                    (click)="setLedgerFilter(option.id)"
+                  >
+                    {{ option.label }}
+                  </button>
                 }
               </div>
             </header>
@@ -510,59 +721,98 @@
             @for (key of [lens() + rangeKey() + ledgerFilter()]; track key) {
               <ol class="cash-ledger-list" aria-label="Lista em ordem cronológica">
                 @for (day of ledgerDays(); track day.date; let i = $index) {
-                  <li class="cash-ledger-day"
-                      [class.is-selected]="selectedDay() === day.day"
-                      [class.is-hovered]="hoveredDay() === day.day"
-                      [class.is-planned]="day.isPlanned"
-                      [style.--i]="i"
-                      (mouseenter)="hoveredDay.set(day.day)" (mouseleave)="hoveredDay.set(null)">
-                    <button type="button" class="cash-ledger-btn" [attr.aria-pressed]="selectedDay() === day.day"
-                            (click)="selectDay(day.day)">
+                  <li
+                    class="cash-ledger-day"
+                    [class.is-selected]="selectedDay() === day.day"
+                    [class.is-hovered]="hoveredDay() === day.day"
+                    [class.is-planned]="day.isPlanned"
+                    [style.--i]="i"
+                    (mouseenter)="hoveredDay.set(day.day)"
+                    (mouseleave)="hoveredDay.set(null)"
+                  >
+                    <button
+                      type="button"
+                      class="cash-ledger-btn"
+                      [attr.aria-pressed]="selectedDay() === day.day"
+                      (click)="selectDay(day.day)"
+                    >
                       <span class="cash-ledger-date">
-                        <span class="cash-node" [attr.data-net]="day.net > 0 ? 'pos' : day.net < 0 ? 'neg' : 'zero'" aria-hidden="true"></span>
+                        <span
+                          class="cash-node"
+                          [attr.data-net]="day.net > 0 ? 'pos' : day.net < 0 ? 'neg' : 'zero'"
+                          aria-hidden="true"
+                        ></span>
                         <time [attr.datetime]="day.date">
-                          <strong class="num">{{ day.date.slice(8, 10) }}<span class="cash-ledger-mm">/{{ day.date.slice(5, 7) }}</span></strong>
+                          <strong class="num"
+                            >{{ day.date.slice(8, 10)
+                            }}<span class="cash-ledger-mm">/{{ day.date.slice(5, 7) }}</span></strong
+                          >
                           <small>{{ day.isToday ? 'hoje' : weekday(day.date) }}</small>
                         </time>
                       </span>
                       <span class="cash-ledger-events">
                         @if (day.isReference && lens() === 'caixa' && ledgerFilter() === 'all') {
                           <span class="cash-ledger-row cash-ledger-row--base">
-                            <span class="cash-ledger-label"><span class="cash-base-dot" aria-hidden="true"></span>Saldo-base no início do dia</span>
+                            <span class="cash-ledger-label"
+                              ><span class="cash-base-dot" aria-hidden="true"></span>Saldo-base no início do dia</span
+                            >
                           </span>
                         }
                         @for (row of day.rows; track row.id) {
                           <span [class]="'cash-ledger-row cash-kind--' + row.kind" [class.is-muted]="row.muted">
                             <span class="cash-ledger-label">
-                              <span class="cash-ledger-dot" [class.is-pending]="row.status?.tone === 'pending' || row.status?.tone === 'late'"
-                                    [style.--c]="row.tag?.color ?? null" aria-hidden="true"></span>
+                              <span
+                                class="cash-ledger-dot"
+                                [class.is-pending]="row.status?.tone === 'pending' || row.status?.tone === 'late'"
+                                [style.--c]="row.tag?.color ?? null"
+                                aria-hidden="true"
+                              ></span>
                               <span class="cash-ledger-text">{{ row.label }}</span>
                             </span>
-                            <span class="cash-col-cat cash-ledger-cat" [attr.data-tone]="catTone(row.category)">{{ catLabel(row.category) }}</span>
+                            <span class="cash-col-cat cash-ledger-cat" [attr.data-tone]="catTone(row.category)">{{
+                              catLabel(row.category)
+                            }}</span>
                             <span class="cash-col-tag">
                               @if (row.tag; as tag) {
-                                <span class="cash-tag" [class.cash-tag--card]="!!tag.color" [style.--c]="tag.color ?? null">{{ tag.text }}</span>
+                                <span
+                                  class="cash-tag"
+                                  [class.cash-tag--card]="!!tag.color"
+                                  [style.--c]="tag.color ?? null"
+                                  >{{ tag.text }}</span
+                                >
                               }
                             </span>
                             <span class="cash-col-status">
-                              @if (row.status; as st) { <span class="cash-status" [attr.data-status]="st.tone">{{ st.label }}</span> }
+                              @if (row.status; as st) {
+                                <span class="cash-status" [attr.data-status]="st.tone">{{ st.label }}</span>
+                              }
                             </span>
-                            <span class="cash-col-num num" [class.cm-val-pos]="row.amount > 0" [class.cm-val-neg]="row.amount < 0 && !row.muted">
+                            <span
+                              class="cash-col-num num"
+                              [class.cm-val-pos]="row.amount > 0"
+                              [class.cm-val-neg]="row.amount < 0 && !row.muted"
+                            >
                               {{ fmtBRL(row.amount, { sign: true }) }}
                             </span>
                           </span>
                         }
                         @if (!day.rows.length && !day.isReference) {
-                          <span class="cash-ledger-row cash-ledger-row--empty"><span class="cash-ledger-label">Sem movimentações</span></span>
+                          <span class="cash-ledger-row cash-ledger-row--empty"
+                            ><span class="cash-ledger-label">Sem movimentações</span></span
+                          >
                         }
                       </span>
                       <span class="cash-ledger-balance">
                         @if (day.summary.value !== null) {
-                          <strong class="num" [class.cm-val-neg]="day.summary.neg">{{ fmtBRL(day.summary.value) }}</strong>
+                          <strong class="num" [class.cm-val-neg]="day.summary.neg">{{
+                            fmtBRL(day.summary.value)
+                          }}</strong>
                         } @else if (day.summary.text) {
                           <strong [class.cm-val-neg]="day.summary.neg">{{ day.summary.text }}</strong>
                         }
-                        @if (day.summary.caption) { <small>{{ day.summary.caption }}</small> }
+                        @if (day.summary.caption) {
+                          <small>{{ day.summary.caption }}</small>
+                        }
                       </span>
                     </button>
                   </li>
@@ -591,7 +841,8 @@
               [categoryLabel]="catLabelFn"
               [categoryTone]="catToneFn"
               (newTransaction)="transactionModal.openAdd(selectedDayData().date)"
-              (daySelect)="selectDay($event)" />
+              (daySelect)="selectDay($event)"
+            />
           } @else {
             <app-day-lens-panel
               [lens]="lens()"
@@ -609,7 +860,8 @@
               [categoryLabel]="catLabelFn"
               [categoryTone]="catToneFn"
               (newTransaction)="transactionModal.openAdd(selectedDayData().date)"
-              (daySelect)="selectDay($event)" />
+              (daySelect)="selectDay($event)"
+            />
           }
         </div>
       </aside>

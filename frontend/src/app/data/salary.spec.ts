@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  calcInss, calcIrrf, emptySalaryProfile, monthPayments, normalizeSalaryProfile, salaryBreakdown,
+  calcInss,
+  calcIrrf,
+  emptySalaryProfile,
+  monthPayments,
+  normalizeSalaryProfile,
+  salaryBreakdown,
   upcomingSalaryPayments,
 } from './salary';
 
@@ -28,7 +33,9 @@ describe('meses com exceção', () => {
     gross: 6000,
     advance: { percent: 40, base: 'bruto' as const, day: 15 },
     finalDay: 30,
-    adjustments: [{ id: 'f', month: '2026-12', workedDays: 20, advanceOverride: null, finalOverride: null, note: 'Afastamento' }],
+    adjustments: [
+      { id: 'f', month: '2026-12', workedDays: 20, advanceOverride: null, finalOverride: null, note: 'Afastamento' },
+    ],
   });
 
   it('proporcionaliza o adiantamento pelos dias trabalhados e fecha o mês no líquido', () => {
@@ -48,8 +55,13 @@ describe('meses com exceção', () => {
 
   it('lista os recebimentos dos próximos 90 dias com fim de mês em dia útil', () => {
     const list = upcomingSalaryPayments(profile(), new Date(2026, 11, 1));
-    expect(list.map(x => x.date)).toEqual([
-      '2026-12-15', '2026-12-30', '2027-01-15', '2027-01-29', '2027-02-15', '2027-02-26',
+    expect(list.map((x) => x.date)).toEqual([
+      '2026-12-15',
+      '2026-12-30',
+      '2027-01-15',
+      '2027-01-29',
+      '2027-02-15',
+      '2027-02-26',
     ]);
     expect(list[0].adjusted).toBe(true);
     expect(list[2].adjusted).toBe(false);
@@ -113,7 +125,12 @@ describe('salaryBreakdown', () => {
   });
 
   it('adiantamento sobre o bruto quando configurado', () => {
-    const p = { ...emptySalaryProfile(), gross: 5000, autoTaxes: false, advance: { percent: 40, base: 'bruto' as const, day: 15 } };
+    const p = {
+      ...emptySalaryProfile(),
+      gross: 5000,
+      autoTaxes: false,
+      advance: { percent: 40, base: 'bruto' as const, day: 15 },
+    };
     expect(salaryBreakdown(p).advance).toBe(2000);
   });
 

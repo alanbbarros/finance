@@ -2,7 +2,6 @@ package com.finance.api.balance;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;

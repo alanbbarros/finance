@@ -37,32 +37,30 @@ export class DividasComponent {
   readonly categoryEntries = computed(() => {
     const map = this.categoryMap();
     return Object.keys(map)
-      .filter(slug => map[slug].kind === 'expense')
-      .map(slug => ({ slug, ...map[slug] }))
+      .filter((slug) => map[slug].kind === 'expense')
+      .map((slug) => ({ slug, ...map[slug] }))
       .sort((a, b) => a.label.localeCompare(b.label));
   });
 
-  readonly metricsById = computed(() => new Map(
-    this.debts().map(debt => [debt.id, debtInsights(debt)] as const),
-  ));
+  readonly metricsById = computed(() => new Map(this.debts().map((debt) => [debt.id, debtInsights(debt)] as const)));
 
   readonly summary = computed(() => {
     const debts = this.debts();
     const insights = this.metricsById();
-    const active = debts.filter(debt => (insights.get(debt.id)?.remainingAmount ?? 0) > 0);
+    const active = debts.filter((debt) => (insights.get(debt.id)?.remainingAmount ?? 0) > 0);
     const payoffDates = active
-      .map(debt => insights.get(debt.id)?.projectedPayoffDate)
+      .map((debt) => insights.get(debt.id)?.projectedPayoffDate)
       .filter((date): date is string => !!date)
       .sort();
 
     return {
       activeCount: active.length,
-      originalAmount: this.sum(debts.map(debt => debt.originalAmount)),
-      contractedAmount: this.sum(debts.map(debt => debt.totalAmount)),
-      paidAmount: this.sum(debts.map(debt => insights.get(debt.id)?.paidAmount ?? 0)),
-      remainingAmount: this.sum(active.map(debt => insights.get(debt.id)?.remainingAmount ?? 0)),
-      projectedTotalAmount: this.sum(debts.map(debt => insights.get(debt.id)?.projectedTotalAmount ?? 0)),
-      savedAmount: this.sum(debts.map(debt => insights.get(debt.id)?.savedAmount ?? 0)),
+      originalAmount: this.sum(debts.map((debt) => debt.originalAmount)),
+      contractedAmount: this.sum(debts.map((debt) => debt.totalAmount)),
+      paidAmount: this.sum(debts.map((debt) => insights.get(debt.id)?.paidAmount ?? 0)),
+      remainingAmount: this.sum(active.map((debt) => insights.get(debt.id)?.remainingAmount ?? 0)),
+      projectedTotalAmount: this.sum(debts.map((debt) => insights.get(debt.id)?.projectedTotalAmount ?? 0)),
+      savedAmount: this.sum(debts.map((debt) => insights.get(debt.id)?.savedAmount ?? 0)),
       projectedPayoffDate: payoffDates.at(-1) ?? null,
     };
   });
@@ -71,15 +69,17 @@ export class DividasComponent {
     const filter = this.filter();
     const metrics = this.metricsById();
     return [...this.debts()]
-      .filter(debt => {
+      .filter((debt) => {
         const active = (metrics.get(debt.id)?.remainingAmount ?? 0) > 0;
         return filter === 'all' || (filter === 'active' ? active : !active);
       })
-      .sort((a, b) =>
-        Number(b.priority) - Number(a.priority)
-        || Number((metrics.get(b.id)?.remainingAmount ?? 0) > 0)
-          - Number((metrics.get(a.id)?.remainingAmount ?? 0) > 0)
-        || a.label.localeCompare(b.label));
+      .sort(
+        (a, b) =>
+          Number(b.priority) - Number(a.priority) ||
+          Number((metrics.get(b.id)?.remainingAmount ?? 0) > 0) -
+            Number((metrics.get(a.id)?.remainingAmount ?? 0) > 0) ||
+          a.label.localeCompare(b.label),
+      );
   });
 
   readonly advanceOpen = signal(false);
@@ -93,7 +93,7 @@ export class DividasComponent {
 
   readonly advanceDebt = computed(() => {
     const id = this.advanceDebtId();
-    return id ? this.debts().find(debt => debt.id === id) ?? null : null;
+    return id ? (this.debts().find((debt) => debt.id === id) ?? null) : null;
   });
 
   readonly addOpen = signal(false);
@@ -118,7 +118,7 @@ export class DividasComponent {
   }
 
   openAdd(): void {
-    const loanCategory = this.categoryEntries().find(category => category.slug === 'emprestimo');
+    const loanCategory = this.categoryEntries().find((category) => category.slug === 'emprestimo');
     const firstCategory = (loanCategory?.slug ?? this.categoryEntries()[0]?.slug ?? 'emprestimo') as CategoryKey;
     this.addForm = {
       label: '',
@@ -174,24 +174,26 @@ export class DividasComponent {
       return;
     }
 
-    this.store.addDebt({
-      label: this.addForm.label.trim(),
-      creditor: this.addForm.creditor.trim(),
-      originalAmount: this.addForm.originalAmount,
-      totalAmount: this.contractedAmount(),
-      totalInstallments: this.addForm.totalInstallments,
-      paidInstallments: this.addForm.currentInstallment - 1,
-      monthlyAmount: this.addForm.monthlyAmount,
-      nextDueDate: this.addForm.nextDueDate,
-      category: this.addForm.category,
-      cardId: this.addForm.cardId,
-      priority: this.addForm.priority,
-      payrollDeducted: this.addForm.payrollDeducted,
-      settlement: this.addForm.settlement,
-    }).subscribe({
-      next: () => this.addOpen.set(false),
-      error: err => this.addFormError.set(this.feedback.errorMessage(err)),
-    });
+    this.store
+      .addDebt({
+        label: this.addForm.label.trim(),
+        creditor: this.addForm.creditor.trim(),
+        originalAmount: this.addForm.originalAmount,
+        totalAmount: this.contractedAmount(),
+        totalInstallments: this.addForm.totalInstallments,
+        paidInstallments: this.addForm.currentInstallment - 1,
+        monthlyAmount: this.addForm.monthlyAmount,
+        nextDueDate: this.addForm.nextDueDate,
+        category: this.addForm.category,
+        cardId: this.addForm.cardId,
+        priority: this.addForm.priority,
+        payrollDeducted: this.addForm.payrollDeducted,
+        settlement: this.addForm.settlement,
+      })
+      .subscribe({
+        next: () => this.addOpen.set(false),
+        error: (err) => this.addFormError.set(this.feedback.errorMessage(err)),
+      });
   }
 
   payInstallment(debtId: string): void {
@@ -246,15 +248,17 @@ export class DividasComponent {
       return;
     }
 
-    this.store.advanceDebtInstallments(
-      debt.id,
-      selection.installments.map(installment => installment.id),
-      this.advanceForm.paidAmount,
-      this.advanceForm.date,
-    ).subscribe({
-      next: () => this.advanceOpen.set(false),
-      error: err => this.advanceFormError.set(this.feedback.errorMessage(err)),
-    });
+    this.store
+      .advanceDebtInstallments(
+        debt.id,
+        selection.installments.map((installment) => installment.id),
+        this.advanceForm.paidAmount,
+        this.advanceForm.date,
+      )
+      .subscribe({
+        next: () => this.advanceOpen.set(false),
+        error: (err) => this.advanceFormError.set(this.feedback.errorMessage(err)),
+      });
   }
 
   metrics(debt: Debt): DebtInsights {
@@ -262,7 +266,7 @@ export class DividasComponent {
   }
 
   pendingInstallments(debt: Debt | null): DebtInstallment[] {
-    return debt ? debt.installments.filter(installment => installment.status === 'pending') : [];
+    return debt ? debt.installments.filter((installment) => installment.status === 'pending') : [];
   }
 
   selectedAdvanceInstallments(): DebtInstallment[] {
@@ -288,9 +292,9 @@ export class DividasComponent {
   }
 
   advanceProjectedPayoffDate(): string {
-    const selectedIds = new Set(this.selectedAdvanceInstallments().map(installment => installment.id));
+    const selectedIds = new Set(this.selectedAdvanceInstallments().map((installment) => installment.id));
     const remaining = this.pendingInstallments(this.advanceDebt())
-      .filter(installment => !selectedIds.has(installment.id))
+      .filter((installment) => !selectedIds.has(installment.id))
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
     return remaining.length ? this.formatDate(remaining.at(-1)!.dueDate, true) : 'Agora';
   }
@@ -308,8 +312,7 @@ export class DividasComponent {
     if (this.feedback.isPending(`debt:remove:${debt.id}`)) return;
     const ok = await this.confirm.ask({
       title: 'Excluir empréstimo?',
-      message: `"${debt.label}" e todo o cronograma de parcelas serão removidos. `
-        + 'Esta ação não pode ser desfeita.',
+      message: `"${debt.label}" e todo o cronograma de parcelas serão removidos. ` + 'Esta ação não pode ser desfeita.',
       confirmLabel: 'Excluir',
       tone: 'danger',
     });
@@ -344,22 +347,27 @@ export class DividasComponent {
   installmentSavings(debt: Debt, installment: DebtInstallment): number {
     if (installment.status !== 'advanced') return 0;
     const group = installment.transactionId
-      ? debt.installments.filter(item =>
-          item.status === 'advanced' && item.transactionId === installment.transactionId)
+      ? debt.installments.filter(
+          (item) => item.status === 'advanced' && item.transactionId === installment.transactionId,
+        )
       : [installment];
-    const owner = group.find(item => (item.paidAmount ?? 0) > 0) ?? group[0];
+    const owner = group.find((item) => (item.paidAmount ?? 0) > 0) ?? group[0];
     if (owner.id !== installment.id) return 0;
-    return Math.max(0, this.sum(group.map(item => item.plannedAmount))
-      - this.sum(group.map(item => item.paidAmount ?? 0)));
+    return Math.max(
+      0,
+      this.sum(group.map((item) => item.plannedAmount)) - this.sum(group.map((item) => item.paidAmount ?? 0)),
+    );
   }
 
   formatDate(value?: string | null, monthOnly = false): string {
     if (!value) return 'Quitado';
     const date = new Date(`${value}T12:00:00`);
-    return new Intl.DateTimeFormat('pt-BR', monthOnly
-      ? { month: 'short', year: 'numeric' }
-      : { day: '2-digit', month: '2-digit', year: 'numeric' },
-    ).format(date).replace('.', '');
+    return new Intl.DateTimeFormat(
+      'pt-BR',
+      monthOnly ? { month: 'short', year: 'numeric' } : { day: '2-digit', month: '2-digit', year: 'numeric' },
+    )
+      .format(date)
+      .replace('.', '');
   }
 
   private rejectAdd(message: string): void {

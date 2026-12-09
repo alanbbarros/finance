@@ -11,7 +11,14 @@
 
       @for (row of rows(); track row.lane.card.id; let i = $index) {
         <g class="ct-row" [style.--c]="row.color" [style.--i]="i">
-          <rect class="ct-row-bg" [attr.x]="12" [attr.y]="row.top" [attr.width]="g.right - 12" [attr.height]="row.bottom - row.top" rx="12" />
+          <rect
+            class="ct-row-bg"
+            [attr.x]="12"
+            [attr.y]="row.top"
+            [attr.width]="g.right - 12"
+            [attr.height]="row.bottom - row.top"
+            rx="12"
+          />
 
           <!-- Gutter -->
           <rect class="ct-chip" x="24" [attr.y]="row.mid - 14" width="4" height="28" rx="2" />
@@ -20,11 +27,24 @@
 
           <!-- Waiting for payment (closing → due) -->
           @for (wait of row.waits; track wait.key) {
-            <rect class="ct-wait" [attr.x]="wait.x" [attr.y]="row.top + 4" [attr.width]="wait.w" [attr.height]="row.bottom - row.top - 8" rx="6" />
+            <rect
+              class="ct-wait"
+              [attr.x]="wait.x"
+              [attr.y]="row.top + 4"
+              [attr.width]="wait.w"
+              [attr.height]="row.bottom - row.top - 8"
+              rx="6"
+            />
           }
 
           <!-- Open invoice -->
-          <line class="ct-base" [attr.x1]="g.left" [attr.x2]="g.right" [attr.y1]="row.areaBottom" [attr.y2]="row.areaBottom" />
+          <line
+            class="ct-base"
+            [attr.x1]="g.left"
+            [attr.x2]="g.right"
+            [attr.y1]="row.areaBottom"
+            [attr.y2]="row.areaBottom"
+          />
           <g class="cf-reveal">
             <path class="ct-area" [attr.d]="row.area" />
             <path class="ct-line" [attr.d]="row.line" />
@@ -32,59 +52,121 @@
 
           <!-- Closing days -->
           @for (close of row.closes; track close.date) {
-            <line class="ct-close" [attr.x1]="close.x + g.colW / 2" [attr.x2]="close.x + g.colW / 2" [attr.y1]="row.top + 6" [attr.y2]="row.bottom - 6" />
-            <text class="ct-flag" [attr.x]="close.x + g.colW / 2 - 5" [attr.y]="row.top + 15" text-anchor="end">fecha</text>
+            <line
+              class="ct-close"
+              [attr.x1]="close.x + g.colW / 2"
+              [attr.x2]="close.x + g.colW / 2"
+              [attr.y1]="row.top + 6"
+              [attr.y2]="row.bottom - 6"
+            />
+            <text class="ct-flag" [attr.x]="close.x + g.colW / 2 - 5" [attr.y]="row.top + 15" text-anchor="end">
+              fecha
+            </text>
           }
 
           <!-- Best day to buy -->
           @for (best of row.best; track best.index) {
-            <rect class="ct-best" [attr.x]="best.x - g.colW / 2 + 2" [attr.y]="row.bottom - 9" [attr.width]="g.colW - 4" height="4" rx="2" />
+            <rect
+              class="ct-best"
+              [attr.x]="best.x - g.colW / 2 + 2"
+              [attr.y]="row.bottom - 9"
+              [attr.width]="g.colW - 4"
+              height="4"
+              rx="2"
+            />
           }
 
           <!-- Purchases -->
           @for (dot of row.dots; track dot.index) {
-            <circle class="ct-dot" [class.ct-dot--pending]="dot.pending" [class.ct-dot--third]="dot.third"
-                    [class.is-hot]="dot.index === hoveredDay() || dot.index === selectedDay()"
-                    [style.--d]="dot.index" [attr.cx]="dot.x" [attr.cy]="dot.y" [attr.r]="dot.r" />
+            <circle
+              class="ct-dot"
+              [class.ct-dot--pending]="dot.pending"
+              [class.ct-dot--third]="dot.third"
+              [class.is-hot]="dot.index === hoveredDay() || dot.index === selectedDay()"
+              [style.--d]="dot.index"
+              [attr.cx]="dot.x"
+              [attr.cy]="dot.y"
+              [attr.r]="dot.r"
+            />
           }
 
           <!-- Due dates -->
           @for (due of row.dues; track due.date) {
-            <g class="ct-due" [attr.data-status]="due.status" [attr.transform]="'translate(' + due.x + ' ' + (row.areaBottom) + ')'">
+            <g
+              class="ct-due"
+              [attr.data-status]="due.status"
+              [attr.transform]="'translate(' + due.x + ' ' + row.areaBottom + ')'"
+            >
               <rect x="-6" y="-6" width="12" height="12" rx="2.5" transform="rotate(45)" />
-              <text class="ct-due-label" [attr.x]="due.labelLeft ? -12 : 12" y="-10" [attr.text-anchor]="due.labelLeft ? 'end' : 'start'">
-                vence {{ fmtBRLshort(due.amount) }}{{ due.status === 'paid' ? ' · paga' : due.status === 'late' ? ' · atrasada' : '' }}
+              <text
+                class="ct-due-label"
+                [attr.x]="due.labelLeft ? -12 : 12"
+                y="-10"
+                [attr.text-anchor]="due.labelLeft ? 'end' : 'start'"
+              >
+                vence {{ fmtBRLshort(due.amount)
+                }}{{ due.status === 'paid' ? ' · paga' : due.status === 'late' ? ' · atrasada' : '' }}
               </text>
             </g>
           }
         </g>
       } @empty {
-        <text class="cf-empty-text" [attr.x]="g.width / 2" [attr.y]="(g.top + g.bottom) / 2">Nenhum cartão cadastrado</text>
+        <text class="cf-empty-text" [attr.x]="g.width / 2" [attr.y]="(g.top + g.bottom) / 2">
+          Nenhum cartão cadastrado
+        </text>
       }
     </svg>
   }
 
   <app-timeline-overlay
-    [frame]="g" [days]="frameDays()" [selectedDay]="selectedDay()" [hoveredDay]="hoveredDay()"
-    [ariaLabel]="ariaLabel" (daySelect)="daySelect.emit($event)" (dayHover)="dayHover.emit($event)" />
+    [frame]="g"
+    [days]="frameDays()"
+    [selectedDay]="selectedDay()"
+    [hoveredDay]="hoveredDay()"
+    [ariaLabel]="ariaLabel"
+    (daySelect)="daySelect.emit($event)"
+    (dayHover)="dayHover.emit($event)"
+  />
 
   @if (tip) {
-    <div class="tl-tip ct-tip" [class.tl-tip--flip]="tip.flip" [style.left.px]="tip.x" [style.top.px]="g.top + 4" role="presentation">
+    <div
+      class="tl-tip ct-tip"
+      [class.tl-tip--flip]="tip.flip"
+      [style.left.px]="tip.x"
+      [style.top.px]="g.top + 4"
+      role="presentation"
+    >
       <div class="tl-tip-head">
         <span>{{ tip.label }}</span>
-        @if (tip.isToday) { <em>hoje</em> }
+        @if (tip.isToday) {
+          <em>hoje</em>
+        }
       </div>
       @for (card of tip.cards; track card.id) {
         <div class="ct-tip-card" [style.--c]="card.color">
           <div class="tl-tip-row">
-            <i></i><span>{{ card.name }}@if (card.count) { <small>{{ card.count }} {{ card.count === 1 ? 'compra' : 'compras' }}</small> }</span>
+            <i></i
+            ><span
+              >{{ card.name }}
+              @if (card.count) {
+                <small>{{ card.count }} {{ card.count === 1 ? 'compra' : 'compras' }}</small>
+              }
+            </span>
             <strong class="num">{{ card.amount ? fmtBRL(-card.amount) : '' }}</strong>
           </div>
           <span class="ct-tip-notes">
-            @if (card.closes) { <span>Fecha hoje · fatura {{ fmtBRL(card.open) }}</span> }
-            @if (card.due; as due) { <span>Vence · {{ fmtBRL(due.amount) }}{{ due.status === 'paid' ? ' (paga)' : '' }}</span> }
-            @if (card.best) { <span class="ct-tip-best">Melhor dia de compra</span> }
-            @if (!card.closes && card.open) { <span>Fatura aberta: {{ fmtBRL(card.open) }}</span> }
+            @if (card.closes) {
+              <span>Fecha hoje · fatura {{ fmtBRL(card.open) }}</span>
+            }
+            @if (card.due; as due) {
+              <span>Vence · {{ fmtBRL(due.amount) }}{{ due.status === 'paid' ? ' (paga)' : '' }}</span>
+            }
+            @if (card.best) {
+              <span class="ct-tip-best">Melhor dia de compra</span>
+            }
+            @if (!card.closes && card.open) {
+              <span>Fatura aberta: {{ fmtBRL(card.open) }}</span>
+            }
           </span>
         </div>
       } @empty {

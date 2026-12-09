@@ -34,7 +34,10 @@ export function makeFrame(
   const plotW = Math.max(0, width - pad.left - pad.right);
   const colW = n ? plotW / n : 0;
   return {
-    width, height, n, colW,
+    width,
+    height,
+    n,
+    colW,
     left: pad.left,
     right: pad.left + plotW,
     top: pad.top,
@@ -71,7 +74,12 @@ export function niceStep(raw: number): number {
 }
 
 /** Y scale for a value lane, with "nice" ticks and some headroom. */
-export function valueScale(values: number[], top: number, bottom: number, opts: { zeroBased?: boolean; ticks?: number } = {}) {
+export function valueScale(
+  values: number[],
+  top: number,
+  bottom: number,
+  opts: { zeroBased?: boolean; ticks?: number } = {},
+) {
   let lo = Math.min(...values);
   let hi = Math.max(...values);
   const span = hi - lo || Math.max(Math.abs(hi) * 0.25, 100);
@@ -86,8 +94,8 @@ export function valueScale(values: number[], top: number, bottom: number, opts: 
   const step = niceStep((hi - lo) / (opts.ticks ?? 3));
   const ticks: number[] = [];
   for (let tick = Math.ceil(lo / step) * step; tick <= hi + step * 1e-6; tick += step) ticks.push(tick);
-  const y = (value: number) => bottom - (value - lo) / (hi - lo || 1) * (bottom - top);
-  return { y, lo, hi, ticks: ticks.map(value => ({ value, y: y(value), zero: Math.abs(value) < step / 1e6 })) };
+  const y = (value: number) => bottom - ((value - lo) / (hi - lo || 1)) * (bottom - top);
+  return { y, lo, hi, ticks: ticks.map((value) => ({ value, y: y(value), zero: Math.abs(value) < step / 1e6 })) };
 }
 
 /** Horizontal position for a floating tooltip next to a column, flipped near the right edge. */

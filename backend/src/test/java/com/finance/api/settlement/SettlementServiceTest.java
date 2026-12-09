@@ -7,21 +7,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.finance.api.debt.Debt;
+import com.finance.api.debt.DebtInstallment;
+import com.finance.api.debt.DebtRepository;
+import com.finance.api.transaction.Transaction;
+import com.finance.api.transaction.TransactionRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-
-import com.finance.api.debt.Debt;
-import com.finance.api.debt.DebtInstallment;
-import com.finance.api.debt.DebtRepository;
-import com.finance.api.transaction.Transaction;
-import com.finance.api.transaction.TransactionRepository;
 
 class SettlementServiceTest {
 
@@ -29,8 +27,8 @@ class SettlementServiceTest {
     private final SettlementItemRepository itemRepository = mock(SettlementItemRepository.class);
     private final DebtRepository debtRepository = mock(DebtRepository.class);
     private final TransactionRepository transactionRepository = mock(TransactionRepository.class);
-    private final SettlementService service = new SettlementService(
-            settlementRepository, itemRepository, debtRepository, transactionRepository);
+    private final SettlementService service =
+            new SettlementService(settlementRepository, itemRepository, debtRepository, transactionRepository);
 
     private Debt fatherDebt() {
         Debt debt = new Debt();
@@ -72,7 +70,8 @@ class SettlementServiceTest {
         Transaction credit = fatherPurchase("-120.00", LocalDate.of(2026, 6, 5));
         when(debtRepository.findBySettlementTrue()).thenReturn(List.of(debt));
         when(itemRepository.findSettledTransactionIds()).thenReturn(Set.of());
-        when(transactionRepository.findByThirdPartyTrueAndDateLessThanEqualOrderByDateAscIdAsc(LocalDate.of(2026, 6, 30)))
+        when(transactionRepository.findByThirdPartyTrueAndDateLessThanEqualOrderByDateAscIdAsc(
+                        LocalDate.of(2026, 6, 30)))
                 .thenReturn(List.of(credit));
 
         List<DebtInstallment> debits = service.pendingDebitInstallments("2026-06");

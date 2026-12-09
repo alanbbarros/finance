@@ -1,0 +1,23 @@
+# Abre/atualiza o PR de release a partir dos Conventional Commits na main.
+# Ao mergear esse PR, cria a tag vX.Y.Z e a GitHub Release (gatilho do deploy
+# em produção, Fase 6).
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write # rótulos "autorelease: pending/tagged" do PR de release
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      # Ação fixada por SHA (imutável); o Dependabot propõe as atualizações.
+      - uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

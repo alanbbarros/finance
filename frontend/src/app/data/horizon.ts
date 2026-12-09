@@ -64,17 +64,20 @@ const round = (v: number) => Math.round(v * 100) / 100;
 
 /** Dinheiro entrando de verdade: entradas a receber, fora repasses e lançamentos já realizados. */
 function isPendingIncome(e: CashEvent, today: string): boolean {
-  return e.amount > 0
-    && e.status !== 'done'
-    && (e.type ?? 'regular') === 'regular'
-    && !e.thirdParty
-    && !e.cardId
-    && !!e.date && e.date >= today;
+  return (
+    e.amount > 0 &&
+    e.status !== 'done' &&
+    (e.type ?? 'regular') === 'regular' &&
+    !e.thirdParty &&
+    !e.cardId &&
+    !!e.date &&
+    e.date >= today
+  );
 }
 
 export function pendingIncomes(events: CashEvent[], today: string, end: string): CashEvent[] {
   return events
-    .filter(e => isPendingIncome(e, today) && e.date! <= end)
+    .filter((e) => isPendingIncome(e, today) && e.date! <= end)
     .sort((a, b) => a.date!.localeCompare(b.date!));
 }
 
@@ -96,9 +99,8 @@ export function freeUntilNextIncome(
   upcoming: UpcomingGroup[],
   today: string,
 ): FreeUntilIncome {
-  const next = events
-    .filter(e => isPendingIncome(e, today))
-    .sort((a, b) => a.date!.localeCompare(b.date!))[0] ?? null;
+  const next =
+    events.filter((e) => isPendingIncome(e, today)).sort((a, b) => a.date!.localeCompare(b.date!))[0] ?? null;
   const due = dueUntil(upcoming, next?.date ?? null);
   return {
     incomeDate: next?.date ?? null,
@@ -112,11 +114,11 @@ export function freeUntilNextIncome(
 
 /** Orçamento de cada mês; meses sem plano herdam o mais recente anterior (ou o primeiro posterior). */
 export function ceilingFor(plans: PlannedMonth[], month: string): { ceiling: number; borrowed: boolean } | null {
-  const usable = plans.filter(p => p.ceiling > 0).sort((a, b) => a.month.localeCompare(b.month));
+  const usable = plans.filter((p) => p.ceiling > 0).sort((a, b) => a.month.localeCompare(b.month));
   if (!usable.length) return null;
-  const exact = usable.find(p => p.month === month);
+  const exact = usable.find((p) => p.month === month);
   if (exact) return { ceiling: exact.ceiling, borrowed: false };
-  const before = [...usable].reverse().find(p => p.month < month);
+  const before = [...usable].reverse().find((p) => p.month < month);
   return { ceiling: (before ?? usable[0]).ceiling, borrowed: true };
 }
 
@@ -134,7 +136,7 @@ export function spendingForecast(
   today: string,
   end: string,
 ): SpendingForecastMonth[] | null {
-  if (!plans.some(p => p.ceiling > 0)) return null;
+  if (!plans.some((p) => p.ceiling > 0)) return null;
   const out: SpendingForecastMonth[] = [];
   let cursor = today.slice(0, 7);
   const last = end.slice(0, 7);

@@ -1,8 +1,11 @@
 package com.finance.api.category;
 
+import com.finance.api.category.dto.CategoryDto;
+import com.finance.api.category.dto.CategoryRequest;
+import com.finance.api.common.NotFoundException;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,12 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
-
-import com.finance.api.category.dto.CategoryDto;
-import com.finance.api.category.dto.CategoryRequest;
-import com.finance.api.common.NotFoundException;
-
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/categories")
@@ -33,7 +30,9 @@ public class CategoryController {
 
     @GetMapping
     public List<CategoryDto> list() {
-        return repository.findAll(CategoryRepository.DEFAULT_SORT).stream().map(CategoryDto::from).toList();
+        return repository.findAll(CategoryRepository.DEFAULT_SORT).stream()
+                .map(CategoryDto::from)
+                .toList();
     }
 
     @PostMapping

@@ -12,11 +12,30 @@ import { TransactionModalComponent } from '../../shared/transaction-modal/transa
 import { TipDirective } from '../../shared/directives/tip.directive';
 import { ScrollFadeDirective } from '../../shared/directives/scroll-fade.directive';
 import {
-  CashBalanceReference, CashEvent, TimelineRange, addDays, buildCashTimeline, buildDayFlow, daysBetween,
-  isInvoiceDue, monthFlowTotals, monthRange, previousRange, rollingRange,
+  CashBalanceReference,
+  CashEvent,
+  TimelineRange,
+  addDays,
+  buildCashTimeline,
+  buildDayFlow,
+  daysBetween,
+  isInvoiceDue,
+  monthFlowTotals,
+  monthRange,
+  previousRange,
+  rollingRange,
 } from '../../data/cash-timeline';
 import {
-  Commitment, Lens, cardLanes, cardPurchases, commitments, invoiceCycle, spendingItems, spendingSeries, upcomingPayments, UpcomingGroup,
+  Commitment,
+  Lens,
+  cardLanes,
+  cardPurchases,
+  commitments,
+  invoiceCycle,
+  spendingItems,
+  spendingSeries,
+  upcomingPayments,
+  UpcomingGroup,
 } from '../../data/timeline-lenses';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { DayFlowPanelComponent, DayJump, SlideDirection } from './day-flow-panel.component';
@@ -26,9 +45,7 @@ import { GastosChartComponent } from './timeline/gastos-chart.component';
 import { CompromissosChartComponent } from './timeline/compromissos-chart.component';
 import { CartoesChartComponent } from './timeline/cartoes-chart.component';
 import { ddmm } from './timeline/timeline-frame';
-import {
-  CategoryKey, buildCalendarCells, categoryDotKind, fmtBRL, fmtBRLshort,
-} from '../../data/finance.data';
+import { CategoryKey, buildCalendarCells, categoryDotKind, fmtBRL, fmtBRLshort } from '../../data/finance.data';
 import { projectedInvoiceTransactions } from '../../data/projections';
 
 type View = 'timeline' | 'calendar';
@@ -42,10 +59,30 @@ const CALENDAR_MODES: { id: CalMode; label: string }[] = [
 ];
 
 export const LENSES: { id: Lens; label: string; hint: string; key: string }[] = [
-  { id: 'caixa', label: 'Caixa', key: '1', hint: 'Saldo da conta, entradas e saídas — e as compras no cartão no dia em que foram feitas' },
-  { id: 'gastos', label: 'Gastos', key: '2', hint: 'Tudo o que você consumiu em cada dia, na conta ou no cartão, por categoria' },
-  { id: 'compromissos', label: 'Compromissos', key: '3', hint: 'Vencimentos, contas fixas, parcelas e salários, com a situação de cada um' },
-  { id: 'cartoes', label: 'Cartões', key: '4', hint: 'O ciclo de cada cartão: compras, fechamento, vencimento e a fatura crescendo' },
+  {
+    id: 'caixa',
+    label: 'Caixa',
+    key: '1',
+    hint: 'Saldo da conta, entradas e saídas — e as compras no cartão no dia em que foram feitas',
+  },
+  {
+    id: 'gastos',
+    label: 'Gastos',
+    key: '2',
+    hint: 'Tudo o que você consumiu em cada dia, na conta ou no cartão, por categoria',
+  },
+  {
+    id: 'compromissos',
+    label: 'Compromissos',
+    key: '3',
+    hint: 'Vencimentos, contas fixas, parcelas e salários, com a situação de cada um',
+  },
+  {
+    id: 'cartoes',
+    label: 'Cartões',
+    key: '4',
+    hint: 'O ciclo de cada cartão: compras, fechamento, vencimento e a fatura crescendo',
+  },
 ];
 
 const ROLLING_DAYS = 30;
@@ -93,12 +130,28 @@ const MONTH_NAME = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
   selector: 'app-dashboard',
   standalone: true,
   imports: [
-    TopbarComponent, TransactionModalComponent, CountUpDirective, TipDirective, ScrollFadeDirective, RouterLink,
-    DayFlowPanelComponent, DayLensPanelComponent,
-    CaixaChartComponent, GastosChartComponent, CompromissosChartComponent, CartoesChartComponent,
+    TopbarComponent,
+    TransactionModalComponent,
+    CountUpDirective,
+    TipDirective,
+    ScrollFadeDirective,
+    RouterLink,
+    DayFlowPanelComponent,
+    DayLensPanelComponent,
+    CaixaChartComponent,
+    GastosChartComponent,
+    CompromissosChartComponent,
+    CartoesChartComponent,
   ],
   templateUrl: './dashboard.component.html',
-  styleUrls: ['./dashboard.component.css', './dashboard-now.css', './dashboard-horizon.css', './dashboard-card.css', './dashboard-legend.css', './dashboard-activity.css'],
+  styleUrls: [
+    './dashboard.component.css',
+    './dashboard-now.css',
+    './dashboard-horizon.css',
+    './dashboard-card.css',
+    './dashboard-legend.css',
+    './dashboard-activity.css',
+  ],
 })
 export class DashboardComponent {
   private readonly store = inject(FinanceStoreService);
@@ -135,9 +188,9 @@ export class DashboardComponent {
 
   readonly isRolling = computed(() => this.view() === 'timeline' && this.periodMode() === 'rolling');
 
-  readonly range = computed<TimelineRange>(() => this.isRolling()
-    ? rollingRange(this.today, ROLLING_DAYS)
-    : monthRange(this.calendar.selectedMonth()));
+  readonly range = computed<TimelineRange>(() =>
+    this.isRolling() ? rollingRange(this.today, ROLLING_DAYS) : monthRange(this.calendar.selectedMonth()),
+  );
 
   readonly rangeKey = computed(() => `${this.range().start}:${this.range().end}`);
 
@@ -148,10 +201,10 @@ export class DashboardComponent {
     return `${fmt(start)} → ${fmt(end)}`;
   });
 
-  readonly periodWord = computed(() => this.isRolling() ? 'período' : 'mês');
+  readonly periodWord = computed(() => (this.isRolling() ? 'período' : 'mês'));
 
   readonly atToday = computed(() => {
-    const todayIndex = this.cashTimeline().days.findIndex(day => day.isToday) + 1;
+    const todayIndex = this.cashTimeline().days.findIndex((day) => day.isToday) + 1;
     return todayIndex > 0 && this.selectedDay() === todayIndex;
   });
 
@@ -166,12 +219,16 @@ export class DashboardComponent {
 
   readonly purchases = computed(() => cardPurchases(this.events(), this.store.cards(), this.range()));
 
-  readonly spend = computed(() => spendingSeries(
-    spendingItems(this.events(), this.store.debts(), this.range()), this.range(), this.today));
+  readonly spend = computed(() =>
+    spendingSeries(spendingItems(this.events(), this.store.debts(), this.range()), this.range(), this.today),
+  );
 
   readonly previousSpend = computed(() => {
     const range = previousRange(this.range());
-    return { range, series: spendingSeries(spendingItems(this.events(), this.store.debts(), range), range, this.today) };
+    return {
+      range,
+      series: spendingSeries(spendingItems(this.events(), this.store.debts(), range), range, this.today),
+    };
   });
 
   readonly commitments = computed(() => commitments(this.events(), this.store.debts(), this.range(), this.today));
@@ -180,7 +237,8 @@ export class DashboardComponent {
 
   /** Every date with something to pay within the chosen "comprometido" horizon. */
   readonly upcoming = computed(() =>
-    upcomingPayments(this.events(), this.store.debts(), this.today, this.committedDays(), Infinity));
+    upcomingPayments(this.events(), this.store.debts(), this.today, this.committedDays(), Infinity),
+  );
 
   /** "Agora": balance today and what is due in the chosen horizon, independent of the period on screen. */
   readonly now = computed(() => {
@@ -194,9 +252,7 @@ export class DashboardComponent {
     const balance = first.balance;
     // Today's money already spoken for: what is due from the account in the window.
     const free = balance === null ? null : round(balance - committed);
-    const share = balance === null ? null
-      : balance > 0 ? Math.min(1, committed / balance)
-      : committed > 0 ? 1 : 0;
+    const share = balance === null ? null : balance > 0 ? Math.min(1, committed / balance) : committed > 0 ? 1 : 0;
     const endBalance = last.balanceWithScheduled;
     return {
       balance,
@@ -216,12 +272,14 @@ export class DashboardComponent {
   readonly plans = signal<PlannedMonth[]>([]);
 
   /** "Posso gastar agora?": saldo de hoje menos o que vence até o próximo dinheiro entrar. */
-  readonly freeNow = computed(() => freeUntilNextIncome(
-    this.now().balance,
-    this.events(),
-    upcomingPayments(this.events(), this.store.debts(), this.today, 120, Infinity),
-    this.today,
-  ));
+  readonly freeNow = computed(() =>
+    freeUntilNextIncome(
+      this.now().balance,
+      this.events(),
+      upcomingPayments(this.events(), this.store.debts(), this.today, 120, Infinity),
+      this.today,
+    ),
+  );
 
   readonly freeView = computed(() => {
     const free = this.freeNow();
@@ -234,25 +292,31 @@ export class DashboardComponent {
   });
 
   /** "Como vou estar em 30/60/90 dias?": saldo + entradas − contas − gasto previsto pelo orçamento. */
-  readonly projection = computed(() => projectHorizon({
-    balance: this.now().balance,
-    events: this.events(),
-    transactions: this.store.transactions(),
-    debts: this.store.debts(),
-    upcoming: this.upcoming(),
-    plans: this.plans(),
-    today: this.today,
-    days: this.committedDays(),
-  }));
+  readonly projection = computed(() =>
+    projectHorizon({
+      balance: this.now().balance,
+      events: this.events(),
+      transactions: this.store.transactions(),
+      debts: this.store.debts(),
+      upcoming: this.upcoming(),
+      plans: this.plans(),
+      today: this.today,
+      days: this.committedDays(),
+    }),
+  );
 
   /** Detalhe do gasto previsto, mês a mês, para o tooltip. */
-  readonly spendingTip = computed(() => this.projection().spendingMonths.map(m => {
-    const name = MONTH_NAME.format(new Date(m.month + '-15T12:00:00')).replace('.', '');
-    const pct = Math.round(m.share * 100);
-    const spent = m.spent > 0 ? `, já gastou ${fmtBRL(m.spent)}` : '';
-    const borrowed = m.borrowed ? ' (teto copiado de outro mês)' : '';
-    return `${name}: ${fmtBRL(m.forecast)} — teto ${fmtBRL(m.ceiling)}${spent}, ${pct}% do mês na janela${borrowed}`;
-  }).join(' · '));
+  readonly spendingTip = computed(() =>
+    this.projection()
+      .spendingMonths.map((m) => {
+        const name = MONTH_NAME.format(new Date(m.month + '-15T12:00:00')).replace('.', '');
+        const pct = Math.round(m.share * 100);
+        const spent = m.spent > 0 ? `, já gastou ${fmtBRL(m.spent)}` : '';
+        const borrowed = m.borrowed ? ' (teto copiado de outro mês)' : '';
+        return `${name}: ${fmtBRL(m.forecast)} — teto ${fmtBRL(m.ceiling)}${spent}, ${pct}% do mês na janela${borrowed}`;
+      })
+      .join(' · '),
+  );
 
   // ─── Selection ──────────────────────────────────────────────────────────
 
@@ -261,20 +325,24 @@ export class DashboardComponent {
     const active = new Set<number>();
     switch (this.lens()) {
       case 'caixa':
-        days.forEach(day => { if (day.events.length) active.add(day.day); });
-        this.purchases().forEach(p => active.add(p.index));
+        days.forEach((day) => {
+          if (day.events.length) active.add(day.day);
+        });
+        this.purchases().forEach((p) => active.add(p.index));
         break;
       case 'gastos':
-        this.spend().days.forEach(day => { if (day.total) active.add(day.index); });
+        this.spend().days.forEach((day) => {
+          if (day.total) active.add(day.index);
+        });
         break;
       case 'compromissos':
-        this.commitments().forEach(item => active.add(daysBetween(this.range().start, item.date) + 1));
+        this.commitments().forEach((item) => active.add(daysBetween(this.range().start, item.date) + 1));
         break;
       case 'cartoes':
         for (const lane of this.cardLanes()) {
-          lane.purchases.forEach(p => active.add(p.index));
-          lane.closes.forEach(c => active.add(c.index));
-          lane.dues.forEach(d => active.add(d.index));
+          lane.purchases.forEach((p) => active.add(p.index));
+          lane.closes.forEach((c) => active.add(c.index));
+          lane.dues.forEach((d) => active.add(d.index));
         }
         break;
     }
@@ -284,11 +352,11 @@ export class DashboardComponent {
   readonly selectedDay = computed(() => {
     const days = this.cashTimeline().days;
     const date = this.selectedDate();
-    const found = date ? days.findIndex(day => day.date === date) : -1;
+    const found = date ? days.findIndex((day) => day.date === date) : -1;
     if (found >= 0) return found + 1;
-    const today = days.findIndex(day => day.isToday);
+    const today = days.findIndex((day) => day.isToday);
     if (today >= 0) return today + 1;
-    const firstActive = days.find(day => day.events.length);
+    const firstActive = days.find((day) => day.events.length);
     return firstActive?.day ?? 1;
   });
 
@@ -298,16 +366,17 @@ export class DashboardComponent {
   readonly dayFlow = computed(() => buildDayFlow(this.selectedDayData(), this.today, this.reference()));
 
   readonly panelDirection = computed<SlideDirection>(() =>
-    this.direction().key === this.rangeKey() ? this.direction().dir : 'none');
+    this.direction().key === this.rangeKey() ? this.direction().dir : 'none',
+  );
 
   readonly previousActive = computed(() => this.jump(-1));
   readonly nextActive = computed(() => this.jump(1));
 
-  readonly dayPurchases = computed(() => this.purchases().filter(p => p.index === this.selectedDay()));
+  readonly dayPurchases = computed(() => this.purchases().filter((p) => p.index === this.selectedDay()));
   readonly daySpend = computed(() => this.spend().days[this.selectedDay() - 1] ?? null);
   readonly dayCommitments = computed(() => {
     const date = this.selectedDayData().date;
-    return this.commitments().filter(item => item.date === date);
+    return this.commitments().filter((item) => item.date === date);
   });
 
   // ─── Calendar (month only) ──────────────────────────────────────────────
@@ -315,9 +384,11 @@ export class DashboardComponent {
   readonly cells = computed(() => {
     const { days } = this.cashTimeline();
     return buildCalendarCells(
-      this.selectedDay(), days.flatMap(day => day.events),
-      this.calendar.selectedMonth(), this.calendar.todayDay(),
-      day => days[day - 1]?.balance ?? null,
+      this.selectedDay(),
+      days.flatMap((day) => day.events),
+      this.calendar.selectedMonth(),
+      this.calendar.todayDay(),
+      (day) => days[day - 1]?.balance ?? null,
     );
   });
 
@@ -335,26 +406,53 @@ export class DashboardComponent {
         const cardTotal = this.purchases().reduce((sum, p) => sum + p.amount, 0);
         const kpis: Kpi[] = [
           {
-            id: 'open', label: `Saldo no início do ${word}`, value: openingBalance,
-            hint: openingBalance === null ? 'Antes do saldo-base'
-              : days[0].isReference ? `Saldo-base de ${ddmm(days[0].date)}` : `Em ${ddmm(days[0].date)}`,
+            id: 'open',
+            label: `Saldo no início do ${word}`,
+            value: openingBalance,
+            hint:
+              openingBalance === null
+                ? 'Antes do saldo-base'
+                : days[0].isReference
+                  ? `Saldo-base de ${ddmm(days[0].date)}`
+                  : `Em ${ddmm(days[0].date)}`,
           },
           {
-            id: 'in', label: 'Entradas', value: totals.income, sign: true, tone: 'income',
-            hint: totals.pendingIncome ? `${fmtBRL(totals.pendingIncome)} a receber` : totals.income ? 'Tudo recebido' : 'Nenhuma entrada',
+            id: 'in',
+            label: 'Entradas',
+            value: totals.income,
+            sign: true,
+            tone: 'income',
+            hint: totals.pendingIncome
+              ? `${fmtBRL(totals.pendingIncome)} a receber`
+              : totals.income
+                ? 'Tudo recebido'
+                : 'Nenhuma entrada',
           },
           {
-            id: 'out', label: 'Saídas', value: totals.expense, sign: true, tone: 'expense',
-            hint: totals.pendingExpense ? `${fmtBRL(-totals.pendingExpense)} a pagar` : totals.expense ? 'Tudo pago' : 'Nenhuma saída',
+            id: 'out',
+            label: 'Saídas',
+            value: totals.expense,
+            sign: true,
+            tone: 'expense',
+            hint: totals.pendingExpense
+              ? `${fmtBRL(-totals.pendingExpense)} a pagar`
+              : totals.expense
+                ? 'Tudo pago'
+                : 'Nenhuma saída',
           },
           {
-            id: 'end', label: `Saldo no fim do ${word}`, value: last.balanceWithScheduled,
+            id: 'end',
+            label: `Saldo no fim do ${word}`,
+            value: last.balanceWithScheduled,
             hint: `Resultado ${fmtBRL(totals.net, { sign: true })} · inclui agendados`,
           },
         ];
         if (cardTotal) {
           kpis.push({
-            id: 'card', label: 'Compras no cartão', value: -cardTotal, tone: 'card',
+            id: 'card',
+            label: 'Compras no cartão',
+            value: -cardTotal,
+            tone: 'card',
             hint: `${this.purchases().length} ${this.purchases().length === 1 ? 'compra' : 'compras'} · vão para as faturas`,
           });
         }
@@ -364,87 +462,173 @@ export class DashboardComponent {
         const spend = this.spend();
         const prev = this.previousSpend();
         const elapsed = Math.min(spend.days.length, Math.max(0, daysBetween(this.range().start, this.today) + 1));
-        const prevSame = elapsed ? prev.series.days[Math.min(elapsed, prev.series.days.length) - 1]?.cumulative ?? 0 : prev.series.total;
-        const cmpBase = elapsed ? spend.days[elapsed - 1]?.cumulative ?? 0 : spend.total;
-        const diff = prevSame ? (cmpBase - prevSame) / prevSame * 100 : null;
+        const prevSame = elapsed
+          ? (prev.series.days[Math.min(elapsed, prev.series.days.length) - 1]?.cumulative ?? 0)
+          : prev.series.total;
+        const cmpBase = elapsed ? (spend.days[elapsed - 1]?.cumulative ?? 0) : spend.total;
+        const diff = prevSame ? ((cmpBase - prevSame) / prevSame) * 100 : null;
         const top = spend.categories[0];
         return [
           {
-            id: 'spent', label: `Gasto no ${word}`, value: -spend.total, tone: 'expense',
-            hint: spend.pending ? `${fmtBRL(spend.realized)} feito · ${fmtBRL(spend.pending)} agendado` : `${this.spend().days.filter(d => d.total).length} dias com gasto`,
+            id: 'spent',
+            label: `Gasto no ${word}`,
+            value: -spend.total,
+            tone: 'expense',
+            hint: spend.pending
+              ? `${fmtBRL(spend.realized)} feito · ${fmtBRL(spend.pending)} agendado`
+              : `${this.spend().days.filter((d) => d.total).length} dias com gasto`,
           },
           {
-            id: 'avg', label: 'Média por dia', value: spend.dailyAverage === null ? null : -spend.dailyAverage,
-            hint: spend.dailyAverage === null ? 'O período ainda não começou' : elapsed === 1 ? 'Só o dia de hoje até agora' : `Nos ${elapsed} dias que já passaram`,
+            id: 'avg',
+            label: 'Média por dia',
+            value: spend.dailyAverage === null ? null : -spend.dailyAverage,
+            hint:
+              spend.dailyAverage === null
+                ? 'O período ainda não começou'
+                : elapsed === 1
+                  ? 'Só o dia de hoje até agora'
+                  : `Nos ${elapsed} dias que já passaram`,
           },
           {
-            id: 'peak', label: 'Dia mais caro', value: spend.peak ? -spend.peak.total : null,
-            hint: spend.peak ? `${ddmm(spend.peak.date)} · ${spend.peak.items.length} ${spend.peak.items.length === 1 ? 'compra' : 'compras'}` : 'Sem gastos',
+            id: 'peak',
+            label: 'Dia mais caro',
+            value: spend.peak ? -spend.peak.total : null,
+            hint: spend.peak
+              ? `${ddmm(spend.peak.date)} · ${spend.peak.items.length} ${spend.peak.items.length === 1 ? 'compra' : 'compras'}`
+              : 'Sem gastos',
           },
           {
-            id: 'cmp', label: this.isRolling() ? 'vs. 30 dias anteriores' : 'vs. mês anterior',
+            id: 'cmp',
+            label: this.isRolling() ? 'vs. 30 dias anteriores' : 'vs. mês anterior',
             text: diff === null ? '—' : `${diff > 0 ? '+' : ''}${Math.round(diff)}%`,
             tone: diff === null ? undefined : diff > 0 ? 'expense' : 'income',
             hint: prevSame ? `${fmtBRL(prevSame)} no mesmo ponto` : 'Sem gastos para comparar',
           },
           {
-            id: 'top', label: 'Maior categoria', text: top ? this.catLabel(top.category) : '—',
-            hint: top ? `${fmtBRL(top.amount)} · ${Math.round(top.amount / (spend.total || 1) * 100)}% do total` : 'Sem gastos',
+            id: 'top',
+            label: 'Maior categoria',
+            text: top ? this.catLabel(top.category) : '—',
+            hint: top
+              ? `${fmtBRL(top.amount)} · ${Math.round((top.amount / (spend.total || 1)) * 100)}% do total`
+              : 'Sem gastos',
           },
         ];
       }
       case 'compromissos': {
         const list = this.commitments();
         const sum = (items: Commitment[]) => Math.round(items.reduce((s, i) => s + i.amount, 0) * 100) / 100;
-        const payable = list.filter(i => i.amount < 0 && (i.status === 'pending' || i.status === 'projected'));
-        const paid = list.filter(i => i.amount < 0 && i.status === 'paid');
+        const payable = list.filter((i) => i.amount < 0 && (i.status === 'pending' || i.status === 'projected'));
+        const paid = list.filter((i) => i.amount < 0 && i.status === 'paid');
         // Overdue bills matter even when they fall before the period on screen.
-        const late = this.range().end >= this.today
-          ? this.upcoming().find(group => group.late)?.items ?? []
-          : list.filter(i => i.amount < 0 && i.status === 'late');
-        const incoming = list.filter(i => i.amount > 0 && i.status !== 'paid');
-        const next = list.find(i => i.amount < 0 && i.date >= this.today && i.status !== 'paid' && i.status !== 'info');
+        const late =
+          this.range().end >= this.today
+            ? (this.upcoming().find((group) => group.late)?.items ?? [])
+            : list.filter((i) => i.amount < 0 && i.status === 'late');
+        const incoming = list.filter((i) => i.amount > 0 && i.status !== 'paid');
+        const next = list.find(
+          (i) => i.amount < 0 && i.date >= this.today && i.status !== 'paid' && i.status !== 'info',
+        );
         return [
-          { id: 'due', label: 'A pagar', value: sum(payable), tone: 'expense', hint: `${payable.length} ${payable.length === 1 ? 'compromisso' : 'compromissos'}` },
-          { id: 'paid', label: 'Já pago', value: sum(paid), hint: `${paid.length} ${paid.length === 1 ? 'pago' : 'pagos'} no ${word}` },
           {
-            id: 'late', label: 'Em atraso', value: sum(late), tone: late.length ? 'warn' : undefined,
-            hint: late.length ? `${late.length === 1 ? late[0].label : late.length + ' contas'} · desde ${ddmm(late.map(i => i.date).sort()[0])}` : 'Nada atrasado',
+            id: 'due',
+            label: 'A pagar',
+            value: sum(payable),
+            tone: 'expense',
+            hint: `${payable.length} ${payable.length === 1 ? 'compromisso' : 'compromissos'}`,
           },
-          { id: 'in', label: 'A receber', value: sum(incoming), sign: true, tone: 'income', hint: `${incoming.length} ${incoming.length === 1 ? 'entrada prevista' : 'entradas previstas'}` },
           {
-            id: 'next', label: 'Próximo vencimento', text: next ? ddmm(next.date) : '—',
-            hint: next ? `${next.label} · ${this.countdown(daysBetween(this.today, next.date))}` : 'Nada pendente no período',
+            id: 'paid',
+            label: 'Já pago',
+            value: sum(paid),
+            hint: `${paid.length} ${paid.length === 1 ? 'pago' : 'pagos'} no ${word}`,
+          },
+          {
+            id: 'late',
+            label: 'Em atraso',
+            value: sum(late),
+            tone: late.length ? 'warn' : undefined,
+            hint: late.length
+              ? `${late.length === 1 ? late[0].label : late.length + ' contas'} · desde ${ddmm(late.map((i) => i.date).sort()[0])}`
+              : 'Nada atrasado',
+          },
+          {
+            id: 'in',
+            label: 'A receber',
+            value: sum(incoming),
+            sign: true,
+            tone: 'income',
+            hint: `${incoming.length} ${incoming.length === 1 ? 'entrada prevista' : 'entradas previstas'}`,
+          },
+          {
+            id: 'next',
+            label: 'Próximo vencimento',
+            text: next ? ddmm(next.date) : '—',
+            hint: next
+              ? `${next.label} · ${this.countdown(daysBetween(this.today, next.date))}`
+              : 'Nada pendente no período',
           },
         ];
       }
       case 'cartoes': {
         const lanes = this.cardLanes();
-        const purchases = lanes.flatMap(lane => lane.purchases);
+        const purchases = lanes.flatMap((lane) => lane.purchases);
         const total = purchases.reduce((s, p) => s + p.amount, 0);
-        const dues = lanes.flatMap(lane => lane.dues.map(due => ({ ...due, card: lane.card })));
-        const nextClose = lanes.flatMap(lane => lane.closes.map(c => ({ ...c, card: lane.card })))
-          .filter(c => c.date >= this.today).sort((a, b) => a.date.localeCompare(b.date));
-        const nextDue = dues.filter(d => d.date >= this.today && d.status !== 'paid').sort((a, b) => a.date.localeCompare(b.date));
+        const dues = lanes.flatMap((lane) => lane.dues.map((due) => ({ ...due, card: lane.card })));
+        const nextClose = lanes
+          .flatMap((lane) => lane.closes.map((c) => ({ ...c, card: lane.card })))
+          .filter((c) => c.date >= this.today)
+          .sort((a, b) => a.date.localeCompare(b.date));
+        const nextDue = dues
+          .filter((d) => d.date >= this.today && d.status !== 'paid')
+          .sort((a, b) => a.date.localeCompare(b.date));
         const closeDate = nextClose[0]?.date;
         const dueDate = nextDue[0]?.date;
-        const best = lanes.flatMap(lane => lane.bestDays.map(day => ({ day, card: lane.card })))
-          .map(item => ({ ...item, date: addDays(this.range().start, item.day - 1) }))
-          .filter(item => item.date >= this.today).sort((a, b) => a.date.localeCompare(b.date))[0];
+        const best = lanes
+          .flatMap((lane) => lane.bestDays.map((day) => ({ day, card: lane.card })))
+          .map((item) => ({ ...item, date: addDays(this.range().start, item.day - 1) }))
+          .filter((item) => item.date >= this.today)
+          .sort((a, b) => a.date.localeCompare(b.date))[0];
         return [
-          { id: 'buys', label: `Compras no ${word}`, value: -total, tone: 'card', hint: `${purchases.length} ${purchases.length === 1 ? 'compra' : 'compras'} em ${lanes.filter(l => l.purchases.length).length} ${lanes.filter(l => l.purchases.length).length === 1 ? 'cartão' : 'cartões'}` },
-          { id: 'dues', label: `Faturas que vencem no ${word}`, value: -dues.reduce((s, d) => s + d.amount, 0), tone: 'invoice', hint: `${dues.length} ${dues.length === 1 ? 'fatura' : 'faturas'}` },
           {
-            id: 'close', label: 'Próximo fechamento', text: closeDate ? ddmm(closeDate) : '—',
-            hint: closeDate ? nextClose.filter(c => c.date === closeDate).map(c => c.card.name).join(', ') : 'Fora do período',
+            id: 'buys',
+            label: `Compras no ${word}`,
+            value: -total,
+            tone: 'card',
+            hint: `${purchases.length} ${purchases.length === 1 ? 'compra' : 'compras'} em ${lanes.filter((l) => l.purchases.length).length} ${lanes.filter((l) => l.purchases.length).length === 1 ? 'cartão' : 'cartões'}`,
           },
           {
-            id: 'due', label: 'Próximo vencimento', text: dueDate ? ddmm(dueDate) : '—',
-            hint: dueDate ? `${fmtBRL(-nextDue.filter(d => d.date === dueDate).reduce((s, d) => s + d.amount, 0))} · ${this.countdown(daysBetween(this.today, dueDate))}` : 'Fora do período',
+            id: 'dues',
+            label: `Faturas que vencem no ${word}`,
+            value: -dues.reduce((s, d) => s + d.amount, 0),
+            tone: 'invoice',
+            hint: `${dues.length} ${dues.length === 1 ? 'fatura' : 'faturas'}`,
           },
           {
-            id: 'best', label: 'Melhor dia de compra', text: best ? ddmm(best.date) : '—',
-            hint: best ? `${best.card.name} · só paga em ${daysBetween(best.date, invoiceCycle(best.card, best.date).dueDate)} dias` : 'Sem fechamento à frente',
+            id: 'close',
+            label: 'Próximo fechamento',
+            text: closeDate ? ddmm(closeDate) : '—',
+            hint: closeDate
+              ? nextClose
+                  .filter((c) => c.date === closeDate)
+                  .map((c) => c.card.name)
+                  .join(', ')
+              : 'Fora do período',
+          },
+          {
+            id: 'due',
+            label: 'Próximo vencimento',
+            text: dueDate ? ddmm(dueDate) : '—',
+            hint: dueDate
+              ? `${fmtBRL(-nextDue.filter((d) => d.date === dueDate).reduce((s, d) => s + d.amount, 0))} · ${this.countdown(daysBetween(this.today, dueDate))}`
+              : 'Fora do período',
+          },
+          {
+            id: 'best',
+            label: 'Melhor dia de compra',
+            text: best ? ddmm(best.date) : '—',
+            hint: best
+              ? `${best.card.name} · só paga em ${daysBetween(best.date, invoiceCycle(best.card, best.date).dueDate)} dias`
+              : 'Sem fechamento à frente',
           },
         ];
       }
@@ -455,33 +639,59 @@ export class DashboardComponent {
 
   readonly ledgerFilters = computed(() => {
     switch (this.lens()) {
-      case 'caixa': return [
-        { id: 'all', label: 'Tudo' }, { id: 'income', label: 'Entradas' },
-        { id: 'expense', label: 'Saídas' }, { id: 'card', label: 'Cartão' },
-      ];
-      case 'gastos': return [{ id: 'all', label: 'Tudo' }, { id: 'conta', label: 'Conta' }, { id: 'cartao', label: 'Cartão' }];
-      case 'compromissos': return [
-        { id: 'all', label: 'Tudo' }, { id: 'due', label: 'A pagar' },
-        { id: 'paid', label: 'Pagos' }, { id: 'income', label: 'Entradas' },
-      ];
-      case 'cartoes': return [
-        { id: 'all', label: 'Todos' },
-        ...this.cardLanes().filter(lane => lane.purchases.length).map(lane => ({ id: lane.card.id, label: lane.card.name })),
-      ];
+      case 'caixa':
+        return [
+          { id: 'all', label: 'Tudo' },
+          { id: 'income', label: 'Entradas' },
+          { id: 'expense', label: 'Saídas' },
+          { id: 'card', label: 'Cartão' },
+        ];
+      case 'gastos':
+        return [
+          { id: 'all', label: 'Tudo' },
+          { id: 'conta', label: 'Conta' },
+          { id: 'cartao', label: 'Cartão' },
+        ];
+      case 'compromissos':
+        return [
+          { id: 'all', label: 'Tudo' },
+          { id: 'due', label: 'A pagar' },
+          { id: 'paid', label: 'Pagos' },
+          { id: 'income', label: 'Entradas' },
+        ];
+      case 'cartoes':
+        return [
+          { id: 'all', label: 'Todos' },
+          ...this.cardLanes()
+            .filter((lane) => lane.purchases.length)
+            .map((lane) => ({ id: lane.card.id, label: lane.card.name })),
+        ];
     }
   });
 
   readonly ledgerFilter = computed(() => {
     const id = this.ledgerFilterId();
-    return this.ledgerFilters().some(filter => filter.id === id) ? id : 'all';
+    return this.ledgerFilters().some((filter) => filter.id === id) ? id : 'all';
   });
 
   readonly ledgerMeta = computed(() => {
     switch (this.lens()) {
-      case 'caixa': return { title: `Movimentações do ${this.periodWord()}`, summary: 'Saldo do dia', empty: 'Sem movimentações neste período.' };
-      case 'gastos': return { title: 'Gastos, dia a dia', summary: 'Acumulado', empty: 'Nenhum gasto neste período.' };
-      case 'compromissos': return { title: 'Agenda de compromissos', summary: 'Prazo', empty: 'Nenhum compromisso neste período.' };
-      case 'cartoes': return { title: 'Compras no cartão', summary: 'Total do dia', empty: 'Nenhuma compra no cartão neste período.' };
+      case 'caixa':
+        return {
+          title: `Movimentações do ${this.periodWord()}`,
+          summary: 'Saldo do dia',
+          empty: 'Sem movimentações neste período.',
+        };
+      case 'gastos':
+        return { title: 'Gastos, dia a dia', summary: 'Acumulado', empty: 'Nenhum gasto neste período.' };
+      case 'compromissos':
+        return { title: 'Agenda de compromissos', summary: 'Prazo', empty: 'Nenhum compromisso neste período.' };
+      case 'cartoes':
+        return {
+          title: 'Compras no cartão',
+          summary: 'Total do dia',
+          empty: 'Nenhuma compra no cartão neste período.',
+        };
     }
   });
 
@@ -498,20 +708,34 @@ export class DashboardComponent {
     if (lens === 'caixa') {
       for (const day of days) {
         for (const event of day.events) {
-          const kind = isInvoiceDue(event) || event.type === 'invoice_payment' ? 'invoice' : event.amount > 0 ? 'income' : 'expense';
+          const kind =
+            isInvoiceDue(event) || event.type === 'invoice_payment'
+              ? 'invoice'
+              : event.amount > 0
+                ? 'income'
+                : 'expense';
           push(day.day, {
-            id: event.id, label: event.label, category: event.category, kind,
+            id: event.id,
+            label: event.label,
+            category: event.category,
+            kind,
             tag: event.cardName ? { text: event.cardName, color: event.cardColor } : { text: 'Conta' },
-            status: this.statusOf(event), amount: event.amount,
+            status: this.statusOf(event),
+            amount: event.amount,
             filters: ['all', event.amount > 0 ? 'income' : 'expense'],
           });
         }
       }
       for (const p of this.purchases()) {
         push(p.index, {
-          id: p.id, label: p.label, category: p.category, kind: 'card', muted: true,
+          id: p.id,
+          label: p.label,
+          category: p.category,
+          kind: 'card',
+          muted: true,
           tag: { text: `${p.cardName} · fatura ${ddmm(p.dueDate)}`, color: p.cardColor },
-          status: { label: p.thirdParty ? 'Do acerto' : 'Fora do saldo', tone: 'info' }, amount: -p.amount,
+          status: { label: p.thirdParty ? 'Do acerto' : 'Fora do saldo', tone: 'info' },
+          amount: -p.amount,
           filters: ['all', 'card'],
         });
       }
@@ -519,9 +743,16 @@ export class DashboardComponent {
       for (const day of this.spend().days) {
         for (const item of day.items) {
           push(day.index, {
-            id: item.id, label: item.label, category: item.category, kind: item.via === 'cartao' ? 'card' : 'expense',
+            id: item.id,
+            label: item.label,
+            category: item.category,
+            kind: item.via === 'cartao' ? 'card' : 'expense',
             tag: item.via === 'cartao' ? { text: item.cardName ?? 'Cartão', color: item.cardColor } : { text: 'Conta' },
-            status: item.pending ? { label: item.fixed ? 'Fixo · agendado' : 'Agendado', tone: 'pending' } : item.fixed ? { label: 'Fixo', tone: 'info' } : null,
+            status: item.pending
+              ? { label: item.fixed ? 'Fixo · agendado' : 'Agendado', tone: 'pending' }
+              : item.fixed
+                ? { label: 'Fixo', tone: 'info' }
+                : null,
             amount: -item.amount,
             filters: ['all', item.via],
           });
@@ -531,20 +762,36 @@ export class DashboardComponent {
       for (const item of this.commitments()) {
         const index = daysBetween(this.range().start, item.date) + 1;
         push(index, {
-          id: item.id, label: item.label, category: item.event?.category ?? null,
+          id: item.id,
+          label: item.label,
+          category: item.event?.category ?? null,
           kind: item.kind === 'invoice' ? 'invoice' : item.amount > 0 ? 'income' : 'expense',
           tag: { text: VIA_LABEL[item.via], color: item.color },
-          status: COMMITMENT_STATUS[item.status], amount: item.amount, muted: item.status === 'info',
-          filters: ['all', item.amount > 0 ? 'income' : item.status === 'paid' ? 'paid' : item.status === 'info' ? 'info' : 'due'],
+          status: COMMITMENT_STATUS[item.status],
+          amount: item.amount,
+          muted: item.status === 'info',
+          filters: [
+            'all',
+            item.amount > 0 ? 'income' : item.status === 'paid' ? 'paid' : item.status === 'info' ? 'info' : 'due',
+          ],
         });
       }
     } else {
       for (const lane of this.cardLanes()) {
         for (const p of lane.purchases) {
           push(p.index, {
-            id: p.id, label: p.label, category: p.category, kind: 'card',
+            id: p.id,
+            label: p.label,
+            category: p.category,
+            kind: 'card',
             tag: { text: `${p.cardName} · fatura ${ddmm(p.dueDate)}`, color: p.cardColor },
-            status: p.projected ? { label: 'Previsto', tone: 'pending' } : p.pending ? { label: 'Agendado', tone: 'pending' } : p.thirdParty ? { label: 'Do acerto', tone: 'info' } : null,
+            status: p.projected
+              ? { label: 'Previsto', tone: 'pending' }
+              : p.pending
+                ? { label: 'Agendado', tone: 'pending' }
+                : p.thirdParty
+                  ? { label: 'Do acerto', tone: 'info' }
+                  : null,
             amount: -p.amount,
             filters: ['all', lane.card.id],
           });
@@ -555,13 +802,19 @@ export class DashboardComponent {
     const filter = this.ledgerFilter();
     const out: LedgerDay[] = [];
     for (const day of days) {
-      const rows = (rowsByDay.get(day.day) ?? []).filter(row => row.filters.includes(filter));
+      const rows = (rowsByDay.get(day.day) ?? []).filter((row) => row.filters.includes(filter));
       const showEmpty = lens === 'caixa' && filter === 'all' && (day.isToday || day.isReference);
       if (!rows.length && !showEmpty) continue;
       const net = rows.reduce((sum, row) => sum + (row.muted ? 0 : row.amount), 0);
       out.push({
-        day: day.day, date: day.date, isToday: day.isToday, isPlanned: day.isPlanned, isReference: day.isReference,
-        rows, net, summary: this.ledgerSummary(day.day, rows),
+        day: day.day,
+        date: day.date,
+        isToday: day.isToday,
+        isPlanned: day.isPlanned,
+        isReference: day.isReference,
+        rows,
+        net,
+        summary: this.ledgerSummary(day.day, rows),
       });
     }
     return out;
@@ -569,28 +822,37 @@ export class DashboardComponent {
 
   constructor() {
     this.loadReference();
-    this.budgetApi.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: plans => this.plans.set(plans.map(p => ({
-        month: p.monthKey,
-        ceiling: Math.round(p.categorias.reduce((sum, c) => sum + (Number(c.amount) || 0), 0) * 100) / 100,
-      }))),
-      error: () => this.plans.set([]),
-    });
+    this.budgetApi
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (plans) =>
+          this.plans.set(
+            plans.map((p) => ({
+              month: p.monthKey,
+              ceiling: Math.round(p.categorias.reduce((sum, c) => sum + (Number(c.amount) || 0), 0) * 100) / 100,
+            })),
+          ),
+        error: () => this.plans.set([]),
+      });
   }
 
   loadReference(): void {
     this.loadingReference.set(true);
     this.referenceUnavailable.set(false);
-    this.balanceApi.get().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: reference => {
-        this.reference.set(reference);
-        this.loadingReference.set(false);
-      },
-      error: () => {
-        this.referenceUnavailable.set(true);
-        this.loadingReference.set(false);
-      },
-    });
+    this.balanceApi
+      .get()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (reference) => {
+          this.reference.set(reference);
+          this.loadingReference.set(false);
+        },
+        error: () => {
+          this.referenceUnavailable.set(true);
+          this.loadingReference.set(false);
+        },
+      });
   }
 
   // ─── Actions ────────────────────────────────────────────────────────────
@@ -619,7 +881,8 @@ export class DashboardComponent {
       this.periodMode.set('month');
       this.calendar.selectedMonth.set(this.today.slice(0, 7));
     }
-    delta > 0 ? this.calendar.nextMonth() : this.calendar.prevMonth();
+    if (delta > 0) this.calendar.nextMonth();
+    else this.calendar.prevMonth();
   }
 
   toggleRolling(): void {
@@ -667,7 +930,7 @@ export class DashboardComponent {
       this.selectDay(this.selectedDay() + (event.key === 'ArrowRight' ? 1 : -1));
       return;
     }
-    const lens = this.view() === 'timeline' ? LENSES.find(item => item.key === event.key) : undefined;
+    const lens = this.view() === 'timeline' ? LENSES.find((item) => item.key === event.key) : undefined;
     if (lens) {
       event.preventDefault();
       this.setLens(lens.id);
@@ -689,21 +952,33 @@ export class DashboardComponent {
     const date = this.cashTimeline().days[index - 1].date;
     const labels: string[] = (() => {
       switch (this.lens()) {
-        case 'gastos': return this.spend().days[index - 1].items.map(i => i.label);
-        case 'compromissos': return this.commitments().filter(i => i.date === date).map(i => i.label);
-        case 'cartoes': return this.purchases().filter(p => p.index === index).map(p => p.label);
-        default: return [
-          ...this.cashTimeline().days[index - 1].events.map(e => e.label),
-          ...this.purchases().filter(p => p.index === index).map(p => p.label),
-        ];
+        case 'gastos':
+          return this.spend().days[index - 1].items.map((i) => i.label);
+        case 'compromissos':
+          return this.commitments()
+            .filter((i) => i.date === date)
+            .map((i) => i.label);
+        case 'cartoes':
+          return this.purchases()
+            .filter((p) => p.index === index)
+            .map((p) => p.label);
+        default:
+          return [
+            ...this.cashTimeline().days[index - 1].events.map((e) => e.label),
+            ...this.purchases()
+              .filter((p) => p.index === index)
+              .map((p) => p.label),
+          ];
       }
     })();
     if (!labels.length && this.lens() === 'cartoes') {
-      const lane = this.cardLanes().find(l => l.closes.some(c => c.index === index) || l.dues.some(d => d.index === index));
-      return lane ? `${lane.card.name}: ${lane.closes.some(c => c.index === index) ? 'fecha' : 'vence'}` : '';
+      const lane = this.cardLanes().find(
+        (l) => l.closes.some((c) => c.index === index) || l.dues.some((d) => d.index === index),
+      );
+      return lane ? `${lane.card.name}: ${lane.closes.some((c) => c.index === index) ? 'fecha' : 'vence'}` : '';
     }
     const [first, ...rest] = labels;
-    return rest.length ? `${first} +${rest.length}` : first ?? '';
+    return rest.length ? `${first} +${rest.length}` : (first ?? '');
   }
 
   private ledgerSummary(index: number, rows: LedgerRow[]): LedgerDay['summary'] {
@@ -713,17 +988,27 @@ export class DashboardComponent {
         return day.balanceWithScheduled === null
           ? { value: null, caption: 'antes do saldo-base' }
           : {
-            value: day.balanceWithScheduled, neg: day.balanceWithScheduled < 0,
-            caption: day.isPlanned ? 'previsto' : day.isToday && day.balance !== day.balanceWithScheduled ? 'com agendados' : 'no fim do dia',
-          };
+              value: day.balanceWithScheduled,
+              neg: day.balanceWithScheduled < 0,
+              caption: day.isPlanned
+                ? 'previsto'
+                : day.isToday && day.balance !== day.balanceWithScheduled
+                  ? 'com agendados'
+                  : 'no fim do dia',
+            };
       case 'gastos': {
         const cumulative = this.spend().days[index - 1].cumulative;
         return { value: -cumulative, caption: `no ${this.periodWord()} até aqui` };
       }
       case 'compromissos': {
         const diff = daysBetween(this.today, day.date);
-        const allPaid = rows.every(row => row.status?.tone === 'done');
-        return { value: null, text: allPaid ? 'pago' : this.countdown(diff), caption: allPaid ? '' : ddmm(day.date), neg: diff < 0 && !allPaid };
+        const allPaid = rows.every((row) => row.status?.tone === 'done');
+        return {
+          value: null,
+          text: allPaid ? 'pago' : this.countdown(diff),
+          caption: allPaid ? '' : ddmm(day.date),
+          neg: diff < 0 && !allPaid,
+        };
       }
       case 'cartoes': {
         const total = rows.reduce((sum, row) => sum + row.amount, 0);
@@ -778,7 +1063,10 @@ export class DashboardComponent {
 
   /** The items a "próximos pagamentos" date leaves out, one per line. */
   upcomingTip(group: UpcomingGroup, skip = 0): string {
-    return group.items.slice(skip).map(item => `${item.label} · ${fmtBRL(-item.amount)}`).join('\n');
+    return group.items
+      .slice(skip)
+      .map((item) => `${item.label} · ${fmtBRL(-item.amount)}`)
+      .join('\n');
   }
 
   pct(share: number): string {
@@ -804,7 +1092,10 @@ export class DashboardComponent {
 const FALLBACK_TONES = ['food', 'transport', 'home', 'health', 'leisure', 'debt'];
 
 const VIA_LABEL: Record<Commitment['via'], string> = {
-  conta: 'Conta', cartao: 'No cartão', acerto: 'No acerto', folha: 'Desconto em folha',
+  conta: 'Conta',
+  cartao: 'No cartão',
+  acerto: 'No acerto',
+  folha: 'Desconto em folha',
 };
 
 const COMMITMENT_STATUS: Record<Commitment['status'], LedgerRow['status']> = {

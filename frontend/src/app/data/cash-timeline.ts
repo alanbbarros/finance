@@ -111,10 +111,16 @@ export function buildCashTimeline(
         scheduled += cents(event.amount);
       }
     }
-    const visibleEvents = dayEvents.filter(event => event.type !== 'balance_adjustment');
+    const visibleEvents = dayEvents.filter((event) => event.type !== 'balance_adjustment');
     const isPlanned = date > today;
     return {
-      day, dom, date, events: visibleEvents, isPlanned, isReference, openingBalance,
+      day,
+      dom,
+      date,
+      events: visibleEvents,
+      isPlanned,
+      isReference,
+      openingBalance,
       isToday: date === today,
       realizedDelta: realizedDelta / 100,
       adjustment: adjustment / 100,
@@ -173,39 +179,51 @@ const byFlowOrder = (a: { amount: number }, b: { amount: number }) =>
  * Bridges the balance of a single day: where it started, which movements
  * moved it (in a stable, readable order) and where it ended.
  */
-export function buildDayFlow(
-  day: CashTimelineDay,
-  today: string,
-  reference: CashBalanceReference | null,
-): DayFlow {
+export function buildDayFlow(day: CashTimelineDay, today: string, reference: CashBalanceReference | null): DayFlow {
   const start = day.openingBalance;
   const end = day.balanceWithScheduled;
   const moving: CashEvent[] = [];
   const outside: DayFlow['outside'] = [];
-  let income = 0, expense = 0, pendingIncome = 0, pendingExpense = 0;
+  let income = 0,
+    expense = 0,
+    pendingIncome = 0,
+    pendingExpense = 0;
 
   for (const event of day.events) {
     const amount = cents(event.amount);
     const pending = event.status !== 'done';
-    if (amount > 0) { income += amount; if (pending) pendingIncome += amount; }
-    else { expense += amount; if (pending) pendingExpense += amount; }
+    if (amount > 0) {
+      income += amount;
+      if (pending) pendingIncome += amount;
+    } else {
+      expense += amount;
+      if (pending) pendingExpense += amount;
+    }
     if (end !== null && movesBalance(event, today, reference)) moving.push(event);
     else outside.push({ event, reason: end === null ? 'before-base' : 'overdue' });
   }
 
-  const ordered: Omit<FlowStep, 'before' | 'after'>[] = [...moving].sort(byFlowOrder).map(event => ({
-    id: event.id, label: event.label, amount: event.amount, kind: flowKind(event),
-    pending: event.status !== 'done', event,
+  const ordered: Omit<FlowStep, 'before' | 'after'>[] = [...moving].sort(byFlowOrder).map((event) => ({
+    id: event.id,
+    label: event.label,
+    amount: event.amount,
+    kind: flowKind(event),
+    pending: event.status !== 'done',
+    event,
   }));
   if (day.adjustment) {
     ordered.push({
-      id: `adjustment:${day.date}`, label: 'Ajuste de saldo', amount: day.adjustment,
-      kind: 'adjustment', pending: false, event: null,
+      id: `adjustment:${day.date}`,
+      label: 'Ajuste de saldo',
+      amount: day.adjustment,
+      kind: 'adjustment',
+      pending: false,
+      event: null,
     });
   }
 
   let running = start === null ? null : cents(start);
-  const steps = ordered.map(step => {
+  const steps = ordered.map((step) => {
     const before = running === null ? null : running / 100;
     if (running !== null) running += cents(step.amount);
     return { ...step, before, after: running === null ? null : running / 100 };
@@ -213,9 +231,14 @@ export function buildDayFlow(
   outside.sort((a, b) => byFlowOrder(a.event, b.event));
 
   return {
-    start, end, steps, outside,
-    income: income / 100, expense: expense / 100,
-    pendingIncome: pendingIncome / 100, pendingExpense: pendingExpense / 100,
+    start,
+    end,
+    steps,
+    outside,
+    income: income / 100,
+    expense: expense / 100,
+    pendingIncome: pendingIncome / 100,
+    pendingExpense: pendingExpense / 100,
   };
 }
 
@@ -229,19 +252,31 @@ export interface MonthFlowTotals {
 }
 
 export function monthFlowTotals(days: CashTimelineDay[]): MonthFlowTotals {
-  let income = 0, expense = 0, pendingIncome = 0, pendingExpense = 0, activeDays = 0;
+  let income = 0,
+    expense = 0,
+    pendingIncome = 0,
+    pendingExpense = 0,
+    activeDays = 0;
   for (const day of days) {
     if (day.events.length) activeDays += 1;
     for (const event of day.events) {
       const amount = cents(event.amount);
       const pending = event.status !== 'done';
-      if (amount > 0) { income += amount; if (pending) pendingIncome += amount; }
-      else { expense += amount; if (pending) pendingExpense += amount; }
+      if (amount > 0) {
+        income += amount;
+        if (pending) pendingIncome += amount;
+      } else {
+        expense += amount;
+        if (pending) pendingExpense += amount;
+      }
     }
   }
   return {
-    income: income / 100, expense: expense / 100,
-    pendingIncome: pendingIncome / 100, pendingExpense: pendingExpense / 100,
-    net: (income + expense) / 100, activeDays,
+    income: income / 100,
+    expense: expense / 100,
+    pendingIncome: pendingIncome / 100,
+    pendingExpense: pendingExpense / 100,
+    net: (income + expense) / 100,
+    activeDays,
   };
 }

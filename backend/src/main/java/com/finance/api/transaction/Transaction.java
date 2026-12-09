@@ -1,12 +1,7 @@
 package com.finance.api.transaction;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.UUID;
-
 import com.finance.api.card.Card;
 import com.finance.api.recurring.RecurringTransaction;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -16,6 +11,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Table(name = "transactions")
@@ -54,27 +52,95 @@ public class Transaction {
     @JoinColumn(name = "recurring_id")
     private RecurringTransaction recurring;
 
-    public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-    public LocalDate getDate() { return date; }
-    public void setDate(LocalDate date) { this.date = date; }
-    public BigDecimal getAmount() { return amount; }
-    public void setAmount(BigDecimal amount) { this.amount = amount; }
-    public String getCategory() { return category; }
-    public void setCategory(String category) { this.category = category; }
-    public String getLabel() { return label; }
-    public void setLabel(String label) { this.label = label; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-    public String getType() { return type; }
-    public void setType(String type) { this.type = type; }
-    public boolean isThirdParty() { return thirdParty; }
-    public void setThirdParty(boolean thirdParty) { this.thirdParty = thirdParty; }
-    public boolean isDebtPayment() { return debtPayment; }
-    public void setDebtPayment(boolean debtPayment) { this.debtPayment = debtPayment; }
-    public boolean isSystemPayment() { return debtPayment || !TYPE_REGULAR.equals(type); }
-    public Card getCard() { return card; }
-    public void setCard(Card card) { this.card = card; }
-    public RecurringTransaction getRecurring() { return recurring; }
-    public void setRecurring(RecurringTransaction recurring) { this.recurring = recurring; }
+    public UUID getId() {
+        return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
+    public LocalDate getDate() {
+        return date;
+    }
+
+    public void setDate(LocalDate date) {
+        this.date = date;
+    }
+
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public void setAmount(BigDecimal amount) {
+        this.amount = amount;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    public void setLabel(String label) {
+        this.label = label;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public boolean isThirdParty() {
+        return thirdParty;
+    }
+
+    public void setThirdParty(boolean thirdParty) {
+        this.thirdParty = thirdParty;
+    }
+
+    public boolean isDebtPayment() {
+        return debtPayment;
+    }
+
+    public void setDebtPayment(boolean debtPayment) {
+        this.debtPayment = debtPayment;
+    }
+
+    public boolean isSystemPayment() {
+        return debtPayment || !TYPE_REGULAR.equals(type);
+    }
+
+    public Card getCard() {
+        return card;
+    }
+
+    public void setCard(Card card) {
+        this.card = card;
+    }
+
+    public RecurringTransaction getRecurring() {
+        return recurring;
+    }
+
+    public void setRecurring(RecurringTransaction recurring) {
+        this.recurring = recurring;
+    }
 }

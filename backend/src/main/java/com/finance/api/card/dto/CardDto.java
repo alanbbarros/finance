@@ -1,14 +1,13 @@
 package com.finance.api.card.dto;
 
+import com.finance.api.card.BillingCycle;
+import com.finance.api.card.Card;
+import com.finance.api.card.CardBillingService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
-import com.finance.api.card.BillingCycle;
-import com.finance.api.card.Card;
-import com.finance.api.card.CardBillingService;
 
 public record CardDto(
         UUID id,
@@ -28,13 +27,12 @@ public record CardDto(
         LocalDate legacyLastPaidCloseDate,
         boolean canChangeCycle,
         LocalDate lastClosedDate,
-        CardInvoiceSummaryDto openInvoice
-) {
+        CardInvoiceSummaryDto openInvoice) {
 
     public static CardDto from(Card card, CardBillingService billingService) {
         java.time.LocalDate today = java.time.LocalDate.now();
         BillingCycle closed = billingService.lastClosedCycle(card, today);
-        BillingCycle open   = billingService.openCycle(card, today);
+        BillingCycle open = billingService.openCycle(card, today);
         BigDecimal nextBill = billingService.computeBill(card, open);
         return from(
                 card,
@@ -44,12 +42,17 @@ public record CardDto(
                 billingService.unpaidInvoices(card, closed),
                 billingService.canChangeCycle(card),
                 closed.closeDate(),
-                new CardInvoiceSummaryDto(open.closeDate(), open.dueDate(), nextBill)
-        );
+                new CardInvoiceSummaryDto(open.closeDate(), open.dueDate(), nextBill));
     }
 
-    private static CardDto from(Card card, BigDecimal bill, boolean paid, BigDecimal nextBill,
-            List<CardInvoiceSummaryDto> unpaidInvoices, boolean canChangeCycle, LocalDate lastClosedDate,
+    private static CardDto from(
+            Card card,
+            BigDecimal bill,
+            boolean paid,
+            BigDecimal nextBill,
+            List<CardInvoiceSummaryDto> unpaidInvoices,
+            boolean canChangeCycle,
+            LocalDate lastClosedDate,
             CardInvoiceSummaryDto openInvoice) {
         return new CardDto(
                 card.getId(),
@@ -69,7 +72,6 @@ public record CardDto(
                 card.getLastPaidCloseDate(),
                 canChangeCycle,
                 lastClosedDate,
-                openInvoice
-        );
+                openInvoice);
     }
 }

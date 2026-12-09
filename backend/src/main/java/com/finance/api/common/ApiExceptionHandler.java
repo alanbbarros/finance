@@ -4,7 +4,6 @@ import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -22,11 +21,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, Object> body = body(HttpStatus.BAD_REQUEST, "Validation failed");
-        body.put("errors", ex.getBindingResult().getFieldErrors().stream().collect(
-                Collectors.toMap(
-                        org.springframework.validation.FieldError::getField,
-                        fe -> fe.getDefaultMessage() == null ? "invalid" : fe.getDefaultMessage(),
-                        (a, b) -> a)));
+        body.put(
+                "errors",
+                ex.getBindingResult().getFieldErrors().stream()
+                        .collect(Collectors.toMap(
+                                org.springframework.validation.FieldError::getField,
+                                fe -> fe.getDefaultMessage() == null ? "invalid" : fe.getDefaultMessage(),
+                                (a, b) -> a)));
         return ResponseEntity.badRequest().body(body);
     }
 
