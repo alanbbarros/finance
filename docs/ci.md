@@ -89,7 +89,32 @@ Chega num PR próprio da Fase 4.
 
 ## Dependabot
 
-Chega num PR próprio da Fase 4.
+Configuração em `.github/dependabot.yml`. Ecossistemas: npm (`/frontend` e
+`/`), Maven (`/backend`), GitHub Actions, imagens base dos Dockerfiles e o
+compose. Agenda: toda segunda, 06:00 (Brasília).
+
+| Grupo | O que junta | Quando |
+| --- | --- | --- |
+| `security` | Todas as correções de segurança do ecossistema | Assim que o alerta aparece |
+| `minor-patch` | Todas as atualizações minor e patch | Semanal |
+| `angular` | Major do Angular (pacotes que precisam andar juntos) | Semanal |
+| sem grupo | Cada major, num PR próprio | Semanal |
+
+- **Por que agrupar:** sem grupos, cada pacote vira um PR (a `main` chegou a
+  ter ~23 abertos), cada um rodando o CI inteiro e conflitando com os outros
+  no lockfile. Agrupado, é um PR por ecossistema por semana.
+- **Por que major separado:** quebra compatibilidade e pede leitura do
+  changelog; misturado com 30 patches, ninguém lê.
+- **Imagens base sem major** (`ignore` de `semver-major`): Java 21 → 25 ou
+  Postgres 17 → 18 é decisão deliberada (e às vezes ADR), não PR automático.
+- **`cooldown` de 5 dias:** versão nova só é proposta depois de 5 dias
+  publicada. Pacote legítimo sequestrado costuma ter a versão maliciosa
+  descoberta e retirada nesse prazo. Correções de segurança não esperam.
+- **Prefixo de commit:** `build(deps)`/`build(deps-dev)` e `ci(deps)` para
+  as Actions. São tipos ocultos no changelog e não sobem a versão
+  (`release-please-config.json`).
+- **Ações fixadas por SHA:** o Dependabot atualiza o SHA e o comentário
+  `# vX.Y.Z` juntos.
 
 ## Checks obrigatórios na `main`
 

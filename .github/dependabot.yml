@@ -1,0 +1,118 @@
+# Atualizações automáticas de dependências, agrupadas para virar poucos PRs.
+# Detalhes e o porquê: docs/ci.md#dependabot.
+#
+# Por ecossistema, toda segunda de manhã:
+#   - "security": todas as correções de segurança num PR só (applies-to:
+#     security-updates). Saem fora da agenda, assim que o alerta aparece.
+#   - "minor-patch": todas as atualizações minor e patch num PR só.
+#   - major: um PR por dependência (mudança incompatível pede revisão
+#     individual), exceto onde há um grupo próprio (ex.: Angular).
+#
+# cooldown: só propõe uma versão depois de N dias publicada. Ataques de
+# cadeia de suprimentos (versão maliciosa publicada num pacote legítimo)
+# costumam ser descobertos e retirados nesse intervalo. Não vale para
+# correções de segurança, que chegam na hora.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: &weekly
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown: &cooldown
+      default-days: 5
+    commit-message: &build
+      prefix: build
+      include: scope # build(deps): ... e build(deps-dev): ...
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      # Pacotes do Angular só funcionam na mesma versão: o major vem junto.
+      angular:
+        patterns:
+          [
+            "@angular/*",
+            "@angular-devkit/*",
+            "@schematics/angular",
+            "angular-eslint",
+          ]
+        update-types: [major]
+      minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # Ferramentas da raiz (commitlint, lefthook).
+  - package-ecosystem: npm
+    directory: /
+    schedule: *weekly
+    cooldown: *cooldown
+    commit-message: *build
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: maven
+    directory: /backend
+    schedule: *weekly
+    cooldown: *cooldown
+    commit-message: *build
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: *weekly
+    cooldown: *cooldown
+    commit-message:
+      prefix: ci
+      include: scope # ci(deps): ...
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      actions:
+        patterns: ["*"]
+        update-types: [major, minor, patch]
+
+  # Imagens base dos Dockerfiles, onde quer que estejam ("/**"): a Fase 2
+  # troca os dois Dockerfiles por um único, e o glob continua valendo.
+  - package-ecosystem: docker
+    directories: ["/**"]
+    schedule: *weekly
+    cooldown: *cooldown
+    commit-message: *build
+    # Major de imagem base = troca de runtime (Java 21 -> 25, Node 24 -> 26,
+    # Postgres 17 -> 18): decisão deliberada, não PR automático.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      docker:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # Imagem do Postgres no compose de dev/sandbox.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: *weekly
+    cooldown: *cooldown
+    commit-message: *build
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
