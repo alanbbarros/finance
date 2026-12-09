@@ -14,7 +14,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 | 4. CI (em paralelo à 2 e à 3) | 🔄 |
 | 5. Infraestrutura | 🔄 |
 | 6. CD e releases | 🔄 |
-| 7. Go-live | ⬜ |
+| 7. Go-live | 🔄 |
 | 8. Operação | 🔄 |
 | 9. Playbook para o SaaS | ⬜ |
 
@@ -82,10 +82,13 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [ ] Smoke E2E contra a imagem da release antes do push (depois do #60)
 - [ ] Primeira release publicada e implantada por este workflow
 
-## 7. Go-live ⬜
+## 7. Go-live 🔄
 
-- [ ] Primeiro deploy em produção
-- [ ] Migração dos dados reais (só com OK)
+- [x] Checklist do go-live e script de migração local → Neon, que exige
+  confirmação digitada e banco vazio (`docs/runbook.md#go-live`, #PR7)
+- [ ] Migração dos dados reais (você, só com OK, antes do primeiro deploy)
+- [ ] Primeiro deploy em produção (você, com aprovação no environment)
+- [ ] CD testado de ponta a ponta com o `workflow_dispatch` (você)
 
 ## 8. Operação 🔄
 
