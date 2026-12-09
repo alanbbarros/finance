@@ -1,0 +1,5 @@
+# Commits de formatação em massa (ignorados pelo git blame).
+# Uso local: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# build: add formatters, linters, git hooks and repository settings (#2)
+bb278a439744a64615db9b25866132cab2d2368b
