@@ -1,6 +1,6 @@
 # 0007. Segredos no Secret Manager e GitHub Environments
 
-- **Status:** Aceito
+- **Status:** Substituído por [0021](0021-segredos-render-e-github-environments.md)
 - **Data:** 2026-12-08
 
 ## Contexto

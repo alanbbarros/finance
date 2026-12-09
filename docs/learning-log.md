@@ -43,3 +43,22 @@ Ao fim de cada fase: o que aprendi, armadilhas e como replicar no SaaS.
   dados reais do dev nunca se misturam com o seed fictício nem com o E2E.
 - Tipo do commit importa: ferramenta de dev é `chore`/`build`, não `feat`,
   senão vira "novidade" no changelog e sobe a versão.
+
+## Mudança de rota: custo zero sem cartão (2026-12-08)
+- Armadilha: "plano gratuito" não quer dizer "sem custo de entrada". O
+  Google Cloud pediu pré-pagamento (~R$ 170) para pessoa física, que só volta
+  ao encerrar a conta de faturamento. Conferir o **cadastro**, não só a
+  tabela de preços, antes de fechar o ADR.
+- Regra nova (ADR 0016): nenhum serviço com cartão. Sem cartão, o pior caso
+  de um erro é o serviço suspenso, nunca uma fatura.
+- Limite gratuito é por conta, não por serviço: as 750 h do Render são do
+  workspace. Isso decidiu sozinho que não haveria staging.
+- Banco serverless só desliga sem conexões: pool do Hikari com
+  `minimumIdle=0` e nenhuma tarefa periódica no banco (cuidado com a limpeza
+  do Spring Session, que roda a cada minuto por padrão). Senão o "app sempre
+  acordado" esgota a cota do Neon em semanas.
+- O que se perde ao sair de uma nuvem com IAM: federação OIDC (sem segredo
+  permanente) e cofre com permissão por segredo. Em PaaS, o deploy hook com
+  escopo mínimo e aprovação manual é a alternativa.
+- Para o SaaS: decidir o fornecedor só depois de criar a conta de teste e
+  ver o que o cadastro exige.

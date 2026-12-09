@@ -1,6 +1,6 @@
 # 0011. Logs JSON, Actuator, Sentry e monitor externo
 
-- **Status:** Aceito
+- **Status:** Substituído por [0023](0023-observabilidade-e-keep-alive.md)
 - **Data:** 2026-12-08
 
 ## Contexto

@@ -1,6 +1,6 @@
 # 0005. CI/CD no GitHub Actions com Workload Identity Federation
 
-- **Status:** Aceito
+- **Status:** Substituído por [0020](0020-imagens-ghcr-e-deploy-hook.md)
 - **Data:** 2026-12-08
 
 ## Contexto

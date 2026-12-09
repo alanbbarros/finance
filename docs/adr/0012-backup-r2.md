@@ -1,6 +1,6 @@
 # 0012. Backup diário criptografado no Cloudflare R2
 
-- **Status:** Aceito
+- **Status:** Substituído por [0024](0024-backup-backblaze-b2.md)
 - **Data:** 2026-12-08
 
 ## Contexto

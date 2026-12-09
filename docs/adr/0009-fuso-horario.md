@@ -1,6 +1,6 @@
 # 0009. Fuso horário fixo America/Sao_Paulo
 
-- **Status:** Aceito
+- **Status:** Aceito (o item do Cloud Scheduler foi substituído pelo ADR [0022](0022-rotinas-diarias-no-proprio-app.md): o fuso vai no próprio `@Scheduled`)
 - **Data:** 2026-12-08
 
 ## Contexto

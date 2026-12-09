@@ -1,6 +1,6 @@
 # 0002. Hospedagem no Cloud Run, um container só
 
-- **Status:** Aceito
+- **Status:** Substituído por [0017](0017-hospedagem-render.md)
 - **Data:** 2026-12-08
 
 ## Contexto

@@ -1,6 +1,6 @@
 # 0006. Imagens no Artifact Registry com limpeza automática
 
-- **Status:** Aceito
+- **Status:** Substituído por [0020](0020-imagens-ghcr-e-deploy-hook.md)
 - **Data:** 2026-12-08
 
 ## Contexto

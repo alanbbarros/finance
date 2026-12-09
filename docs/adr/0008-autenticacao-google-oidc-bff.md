@@ -1,6 +1,6 @@
 # 0008. Login com Google OIDC no padrão BFF
 
-- **Status:** Aceito
+- **Status:** Aceito (ambientes e hospedagem atualizados pelos ADRs [0017](0017-hospedagem-render.md) e [0019](0019-ambientes-local-e-producao.md): OAuth clients só de dev e produção, num projeto GCP sem faturamento)
 - **Data:** 2026-12-08
 
 ## Contexto
