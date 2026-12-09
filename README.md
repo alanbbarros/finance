@@ -52,6 +52,11 @@ cd backend && mvn spring-boot:run    # API em localhost:8080/api
 cd frontend && npm install && npm start   # Web em localhost:4200
 ```
 
+O compose publica as portas só em `127.0.0.1` (ADR 0027): o banco local tem
+dados reais e ainda não há login. Para abrir na rede local (ex.: pelo
+celular), defina `BIND_ADDRESS=0.0.0.0` no `.env`, de propósito e por pouco
+tempo.
+
 ### Dados de exemplo (seed)
 
 O sandbox já roda o seed. Para popular outro ambiente com a API no ar:
@@ -75,8 +80,11 @@ correspondentes estiverem vazias.
 | Segredos | gitleaks | — | hook `pre-commit` |
 
 Os hooks (lefthook) são instalados pelo `npm install` na raiz e rodam só
-sobre os arquivos em stage. Para `git blame` ignorar os commits de
-formatação: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+sobre os arquivos em stage. O de segredos usa o gitleaks local ou, sem ele,
+o Docker: com o Docker Desktop parado e sem gitleaks, o commit é bloqueado
+(ADR 0027). Pular só ele, de propósito:
+`LEFTHOOK_EXCLUDE=gitleaks git commit ...`. Para `git blame` ignorar os
+commits de formatação: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 ## CI
 
