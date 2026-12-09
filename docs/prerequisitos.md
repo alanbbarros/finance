@@ -13,7 +13,7 @@ O que precisa existir antes de cada fase, e como conferir.
 | Maven | 3.9 | `mvn -version` | ok (3.9.15) |
 | Node.js | 22.13+ ou 24 LTS (Angular e ESLint exigem 22.13 na série 22) | `node --version` | **atualizar**: 20.19 saiu de suporte em abr/2026 |
 | age | 1.2+ | `age --version` | **instalar** (Fase 8, criptografia do backup) |
-| gitleaks | opcional | roda via Docker: `docker run --rm -v ${PWD}:/repo ghcr.io/gitleaks/gitleaks:latest git /repo` | ok via Docker |
+| gitleaks | 8.19+, ou o Docker rodando (o hook usa a imagem) | `gitleaks version` ou `docker info`; sem nenhum dos dois o hook bloqueia o commit (ADR 0027) | ok via Docker |
 
 Instalação no Windows (winget):
 
