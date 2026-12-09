@@ -18,28 +18,20 @@ services:
       timeout: 5s
       retries: 5
 
-  api:
-    container_name: ${CONTAINER_PREFIX:-finance}-api
+  # Imagem única (Dockerfile na raiz): API em /api e o Angular em /.
+  app:
+    container_name: ${CONTAINER_PREFIX:-finance}-app
     build:
-      context: ./backend
+      context: .
     environment:
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://postgres:5432/finance}
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-finance}
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-finance}
     ports:
-      - "${API_PORT:-8080}:8080"
+      - "${APP_PORT:-8080}:8080"
     depends_on:
       postgres:
         condition: service_healthy
-
-  web:
-    container_name: ${CONTAINER_PREFIX:-finance}-web
-    build:
-      context: ./frontend
-    ports:
-      - "${WEB_PORT:-4200}:80"
-    depends_on:
-      - api
 
 volumes:
   postgres-data:

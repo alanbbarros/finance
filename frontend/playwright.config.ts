@@ -6,6 +6,10 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  // No CI o alvo é a imagem de produção limitada a 0,1 CPU (ADR 0019): vários
+  // navegadores em paralelo só disputam a mesma fração de CPU e estouram o
+  // timeout. Localmente, paralelo.
+  workers: process.env['CI'] ? 1 : undefined,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? [['github'], ['html', { open: 'never' }]] : 'list',

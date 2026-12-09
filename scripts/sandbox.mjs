@@ -15,15 +15,16 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PROJECT = 'finance-sandbox';
-const PORTS = { POSTGRES_PORT: '55432', API_PORT: '18080', WEB_PORT: '14200' };
-const API = `http://localhost:${PORTS.API_PORT}/api`;
-const WEB = `http://localhost:${PORTS.WEB_PORT}`;
+const PORTS = { POSTGRES_PORT: '55432', APP_PORT: '14200' };
+// Um processo só serve o Angular (/) e a API (/api).
+const WEB = `http://localhost:${PORTS.APP_PORT}`;
+const API = `${WEB}/api`;
 
 // Variáveis exportadas no seu shell venceriam o --env-file na interpolação do
 // compose; removê-las garante que o sandbox use só os valores do .env.example.
 const env = { ...process.env };
 for (const key of Object.keys(env)) {
-  if (/^(POSTGRES_(DB|USER|PASSWORD|PORT)|SPRING_DATASOURCE_\w+|API_PORT|WEB_PORT|CONTAINER_PREFIX)$/.test(key)) delete env[key];
+  if (/^(POSTGRES_(DB|USER|PASSWORD|PORT)|SPRING_DATASOURCE_\w+|APP_PORT|CONTAINER_PREFIX)$/.test(key)) delete env[key];
 }
 Object.assign(env, PORTS, { CONTAINER_PREFIX: PROJECT });
 const compose = (...args) => {
@@ -37,10 +38,11 @@ const compose = (...args) => {
 
 async function waitForApi(timeoutMs = 300_000) {
   const deadline = Date.now() + timeoutMs;
-  process.stdout.write(`Esperando a API em ${API}/actuator/health `);
+  // Readiness: só fica UP quando o app consegue falar com o banco.
+  process.stdout.write(`Esperando a API em ${API}/actuator/health/readiness `);
   while (Date.now() < deadline) {
     try {
-      const res = await fetch(`${API}/actuator/health`);
+      const res = await fetch(`${API}/actuator/health/readiness`);
       if (res.ok) {
         console.log(' ok');
         return;
@@ -51,14 +53,14 @@ async function waitForApi(timeoutMs = 300_000) {
     process.stdout.write('.');
     await new Promise((r) => setTimeout(r, 2000));
   }
-  throw new Error('A API não respondeu a tempo. Veja: docker compose -p finance-sandbox logs api');
+  throw new Error('A API não respondeu a tempo. Veja: docker compose -p finance-sandbox logs app');
 }
 
 const command = process.argv[2] ?? 'up';
 if (command === 'down') {
   compose('down', '--volumes', '--remove-orphans');
 } else if (command === 'up') {
-  compose('up', '--build', '--detach', '--wait', 'postgres', 'api', 'web');
+  compose('up', '--build', '--detach', '--wait', 'postgres', 'app');
   await waitForApi();
   const seed = spawnSync(process.execPath, [join(root, 'scripts', 'seed-dev.mjs')], {
     stdio: 'inherit',

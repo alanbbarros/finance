@@ -9,7 +9,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 | --- | --- |
 | 0. Preparação | ✅ |
 | 1. Base do repositório | ✅ |
-| 2. App pronto para produção | 🔄 |
+| 2. App pronto para produção | ✅ |
 | 3. Autenticação | ⬜ |
 | 4. CI (em paralelo à 2 e à 3) | 🔄 |
 | 5. Infraestrutura | ⬜ |
@@ -28,28 +28,29 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] Testes de integração, sandbox em 1 comando e smoke test com Playwright (#3)
 - [x] Hospedagem no Render Free sem cartão, ADRs 0016–0024 (#18)
 
-## 2. App pronto para produção 🔄
+## 2. App pronto para produção ✅
 
-- [ ] Perfil de produção, logs em JSON e liveness sem banco (#33, PR aberto)
-- [ ] Fuso America/Sao_Paulo com relógio injetado (#39, PR aberto)
-- [ ] Spring servindo o Angular
-- [ ] Node 22/24
-- [ ] Unique `recurring_id` + data
-- [ ] JVM ajustada para 512 MB / 0,1 CPU
-- [ ] Hikari com `minimumIdle=0`
-- [ ] Limpeza diária do Spring Session
+- [x] Perfil de produção, logs em JSON e liveness sem banco (#33)
+- [x] Hikari com `minimumIdle=0` (#33)
+- [x] Fuso America/Sao_Paulo com relógio injetado (#39)
+- [x] Unique `recurring_id` + data (#41)
+- [x] Spring servindo o Angular numa imagem única, Node 24 (#46)
+- [x] JVM ajustada para 512 MB / 0,1 CPU: subida 151 s → 55 s (#46)
+- [x] Learning log da fase (#43)
+- A limpeza diária do Spring Session foi para a Fase 3, junto com o login
 
 ## 3. Autenticação ⬜
 
 - [ ] Login Google (OIDC) no padrão BFF
+- [ ] Limpeza diária do Spring Session (ADR 0018)
 
 ## 4. CI 🔄
 
-- [ ] Workflow de PR (#34, PR aberto)
+- [x] Workflow de PR (#34)
 - [ ] CodeQL e Trivy (#35, PR aberto)
-- [ ] Dependabot agrupado (#36, PR aberto)
-- [ ] Checks obrigatórios na main (#37, PR aberto)
-- [ ] release-please com GitHub App (#38, PR aberto)
+- [ ] Dependabot agrupado (#47, PR aberto)
+- [ ] Checks obrigatórios na main (#48, PR aberto)
+- [ ] release-please com GitHub App (#49, PR aberto)
 - [ ] Fechar os PRs soltos do Dependabot
 
 ## 5. Infraestrutura ⬜
