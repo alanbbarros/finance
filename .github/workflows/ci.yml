@@ -1,0 +1,102 @@
+# CI de todo PR (e da main depois do merge). Repete o que os hooks locais
+# fazem (eles podem ser pulados com LEFTHOOK=0) e roda o que é lento demais
+# para o hook: testes de integração com Postgres real e o build completo.
+#
+# Os nomes dos jobs (name:) são os checks obrigatórios da main
+# (infra/github/setup-repo.sh). Renomear um job exige atualizar o ruleset,
+# senão o merge fica travado esperando um check que nunca mais aparece.
+# Detalhes e o porquê de cada job: docs/ci.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Token só-leitura: nenhum job aqui escreve no repositório.
+permissions:
+  contents: read
+
+# Um push novo no mesmo PR cancela a execução anterior (economiza minutos);
+# na main cada commit roda até o fim.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      # Ações fixadas por SHA (imutável); o Dependabot propõe as atualizações.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21" # igual a <java.version> do backend/pom.xml
+          cache: maven # ~/.m2, com chave no hash dos pom.xml
+
+      # verify = Spotless (check) + unitários (surefire) + integração com
+      # Postgres real via Testcontainers (failsafe, *IT). O runner já tem Docker.
+      - run: mvn --batch-mode --no-transfer-progress verify
+
+      - name: Relatórios de teste (só se falhar)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-test-reports
+          path: |
+            backend/target/surefire-reports/
+            backend/target/failsafe-reports/
+          retention-days: 7
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm # ~/.npm, com chave no hash do lockfile
+          cache-dependency-path: frontend/package-lock.json
+
+      # ci: instala exatamente o lockfile (falha se ele divergir do package.json).
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # histórico inteiro: segredo apagado num commit antigo continua lá
+          persist-credentials: false
+
+      # Mesma imagem (versão + digest) do hook scripts/hooks/gitleaks-staged.sh;
+      # atualizar as duas juntas. Imagem oficial em vez da gitleaks-action, que
+      # exige licença para contas de organização e é mais uma ação de terceiro.
+      - name: Varredura de segredos no histórico
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" -w /repo
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git --redact --no-banner --verbose /repo
