@@ -33,7 +33,7 @@ inesperado vira cobrança.
 | Backup | Backblaze B2 | 10 GB grátis (ADR 0024) |
 | Erros | Sentry | Developer (ADR 0023) |
 | Disponibilidade e keep-alive | UptimeRobot | Free (ADR 0023) |
-| Alerta de rotina que não rodou | Healthchecks.io | Hobbyist (ADR 0024) |
+| Alerta de rotina que não rodou | Healthchecks.io | Hobbyist (ADR 0023) |
 
 ## Consequências
 - Risco de cobrança inesperada: zero. O pior caso é um serviço suspenso até

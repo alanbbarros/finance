@@ -42,3 +42,12 @@ O que substitui o staging:
 Com instância paga, o staging volta como no ADR 0004 (mesma imagem
 promovida, banco próprio). O smoke test com a imagem final no CI continua
 valendo mesmo com staging.
+
+## Revisões (2026-12-09)
+- **Rollback:** voltar a imagem não volta o banco. A condição para o
+  rollback ser seguro (migrations expand/contract e ensaio com a imagem
+  anterior) e o critério de verificação do plano B estão no ADR
+  [0026](0026-migrations-compativeis-e-rollback.md).
+- **Ambiente local:** o compose publica as portas em todas as interfaces,
+  com os dados reais do dono. A proposta de fechar no loopback está no ADR
+  [0027](0027-ambiente-local-fechado.md).

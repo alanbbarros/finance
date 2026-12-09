@@ -36,3 +36,13 @@ o review gasta tempo com estilo e erros simples chegam ao CI (ou à produção).
 ## Como replicar no SaaS
 Configurar tudo isso no primeiro commit: formatar código existente depois é
 um commit enorme e um `git blame` poluído.
+
+## Errata (2026-12-09)
+- A formatação não veio num PR só dela: o squash do PR #2 (`bb278a4`) também
+  criou scripts e configuração, como o lint com `--max-warnings 64`. Ignorado
+  pelo `git blame`, ele fazia essas linhas aparecerem num commit em que elas
+  não existiam. Saiu do `.git-blame-ignore-revs`; só entra lá commit que seja
+  apenas formatação.
+- O hook de segredos libera o commit quando não há gitleaks nem Docker
+  rodando. A mudança para bloquear nesse caso está no ADR
+  [0027](0027-ambiente-local-fechado.md) (proposto).

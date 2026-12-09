@@ -33,6 +33,9 @@ Para criar um novo: copie `0000-template.md` para o próximo número livre.
 | [0019](0019-ambientes-local-e-producao.md) | Ambientes: local, sandbox e produção, sem staging | Aceito |
 | [0020](0020-imagens-ghcr-e-deploy-hook.md) | Imagens no GHCR e deploy por deploy hook do Render | Aceito |
 | [0021](0021-segredos-render-e-github-environments.md) | Segredos no Render e em GitHub Environments | Aceito |
-| [0022](0022-rotinas-diarias-no-proprio-app.md) | Rotinas diárias no próprio app, com recuperação na subida | Aceito |
+| [0022](0022-rotinas-diarias-no-proprio-app.md) | Rotinas diárias no próprio app, com recuperação na subida | Aceito (recorrências: ver 0025) |
 | [0023](0023-observabilidade-e-keep-alive.md) | Logs JSON, Actuator, Sentry, keep-alive e alerta de rotina | Aceito |
 | [0024](0024-backup-backblaze-b2.md) | Backup diário criptografado no Backblaze B2 | Aceito |
+| [0025](0025-recorrencias-por-competencia.md) | Recorrências identificadas pela competência, com exceções preservadas | Proposto |
+| [0026](0026-migrations-compativeis-e-rollback.md) | Migrations compatíveis com a versão anterior e rollback verificável | Aceito |
+| [0027](0027-ambiente-local-fechado.md) | Ambiente local fechado: portas no loopback e hook que bloqueia | Proposto |

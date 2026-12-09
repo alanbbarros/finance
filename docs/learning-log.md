@@ -28,8 +28,10 @@ Ao fim de cada fase: o que aprendi, armadilhas e como replicar no SaaS.
 ## Fase 1: base do repositório (2026-12-08)
 - Formatação automática no primeiro dia: aplicar depois gera um commit
   gigante. Com merge por squash, o PR inteiro vira um commit só; por isso a
-  formatação veio num PR próprio, cujo commit entra no
-  `.git-blame-ignore-revs`.
+  formatação precisa de um PR **só dela** para o commit entrar no
+  `.git-blame-ignore-revs`. Armadilha (corrigida em 2026-12-09): o PR #2
+  misturou formatação com scripts novos; ignorado pelo blame, ele escondia de
+  onde vinha a regra de lint. Commit misto não entra no arquivo.
 - Lint em código existente: corrigir o que é seguro, rebaixar o resto a
   aviso com **catraca** (`--max-warnings`), e nunca deixar o número subir.
 - Armadilha: Testcontainers 1.20 não conversa com Docker Engine 29; a
@@ -53,10 +55,12 @@ Ao fim de cada fase: o que aprendi, armadilhas e como replicar no SaaS.
   de um erro é o serviço suspenso, nunca uma fatura.
 - Limite gratuito é por conta, não por serviço: as 750 h do Render são do
   workspace. Isso decidiu sozinho que não haveria staging.
-- Banco serverless só desliga sem conexões: pool do Hikari com
-  `minimumIdle=0` e nenhuma tarefa periódica no banco (cuidado com a limpeza
-  do Spring Session, que roda a cada minuto por padrão). Senão o "app sempre
-  acordado" esgota a cota do Neon em semanas.
+- Banco serverless só desliga sem **atividade**: o que o mantém ligado são
+  consultas periódicas (inclusive validação e keepalive do pool), não uma
+  conexão ociosa. Pool do Hikari com `minimumIdle=0` e nenhuma tarefa
+  periódica no banco (cuidado com a limpeza do Spring Session, que roda a
+  cada minuto por padrão). Senão o "app sempre acordado" esgota a cota do
+  Neon em semanas. (Corrigido em 2026-12-09; ver errata do ADR 0018.)
 - O que se perde ao sair de uma nuvem com IAM: federação OIDC (sem segredo
   permanente) e cofre com permissão por segredo. Em PaaS, o deploy hook com
   escopo mínimo e aprovação manual é a alternativa.

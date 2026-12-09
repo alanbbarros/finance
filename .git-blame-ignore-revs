@@ -1,5 +1,7 @@
 # Commits de formatação em massa (ignorados pelo git blame).
 # Uso local: git config blame.ignoreRevsFile .git-blame-ignore-revs
-
-# build: add formatters, linters, git hooks and repository settings (#2)
-bb278a439744a64615db9b25866132cab2d2368b
+#
+# Só entra aqui commit que seja SÓ formatação. O squash do PR #2 (bb278a4)
+# saiu daqui: além de formatar, ele criou scripts (ex.: o lint com
+# --max-warnings 64), e o blame passava a atribuir essas linhas a um commit
+# em que elas nem existiam.
