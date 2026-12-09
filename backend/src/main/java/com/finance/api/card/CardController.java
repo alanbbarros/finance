@@ -12,6 +12,7 @@ import com.finance.api.transaction.dto.TransactionDto;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -37,32 +38,35 @@ public class CardController {
     private final CardPaymentService paymentService;
     private final DebtRepository debtRepository;
     private final RecurringTransactionRepository recurringRepository;
+    private final Clock clock;
 
     public CardController(
             CardRepository repository,
             CardBillingService billingService,
             CardPaymentService paymentService,
             DebtRepository debtRepository,
-            RecurringTransactionRepository recurringRepository) {
+            RecurringTransactionRepository recurringRepository,
+            Clock clock) {
         this.repository = repository;
         this.billingService = billingService;
         this.paymentService = paymentService;
         this.debtRepository = debtRepository;
         this.recurringRepository = recurringRepository;
+        this.clock = clock;
     }
 
     @GetMapping
     @Transactional(readOnly = true)
     public List<CardDto> list() {
         return repository.findAll().stream()
-                .map(card -> CardDto.from(card, billingService))
+                .map(card -> CardDto.from(card, billingService, today()))
                 .toList();
     }
 
     @GetMapping("/{id}")
     @Transactional(readOnly = true)
     public CardDto get(@PathVariable UUID id) {
-        return CardDto.from(find(id), billingService);
+        return CardDto.from(find(id), billingService, today());
     }
 
     @PostMapping
@@ -70,7 +74,7 @@ public class CardController {
     public CardDto create(@Valid @RequestBody CardRequest body) {
         Card card = new Card();
         apply(card, body);
-        return CardDto.from(repository.save(card), billingService);
+        return CardDto.from(repository.save(card), billingService, today());
     }
 
     @PutMapping("/{id}")
@@ -83,7 +87,7 @@ public class CardController {
                     "Cartões com histórico financeiro mantêm o fechamento e o vencimento registrados.");
         }
         apply(card, body);
-        return CardDto.from(repository.save(card), billingService);
+        return CardDto.from(repository.save(card), billingService, today());
     }
 
     @DeleteMapping("/{id}")
@@ -101,18 +105,18 @@ public class CardController {
 
     @PostMapping("/{id}/mark-paid")
     public CardDto markPaid(@PathVariable UUID id, @RequestParam(required = false) LocalDate closeDate) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = today();
         Card card = closeDate == null
                 ? paymentService.payLastClosedInvoice(id, today)
                 : paymentService.payInvoice(id, today, closeDate);
-        return CardDto.from(card, billingService);
+        return CardDto.from(card, billingService, today());
     }
 
     @GetMapping("/{id}/invoice")
     @Transactional(readOnly = true)
     public CardInvoiceDto invoice(@PathVariable UUID id, @RequestParam(required = false) LocalDate ref) {
         Card card = find(id);
-        BillingCycle cycle = billingService.currentCycle(card, ref == null ? LocalDate.now() : ref);
+        BillingCycle cycle = billingService.currentCycle(card, ref == null ? today() : ref);
         return CardInvoiceDto.from(
                 cycle,
                 billingService.computeBill(card, cycle),
@@ -128,7 +132,7 @@ public class CardController {
     @Transactional
     public CardDto addPurchase(@PathVariable UUID id, @Valid @RequestBody AddPurchaseRequest body) {
         Card card = findForUpdate(id);
-        LocalDate today = LocalDate.now();
+        LocalDate today = today();
         BillingCycle first = billingService.currentCycle(card, today);
         if (billingService.isPaid(card, first)) {
             first = billingService.nextCycle(card, today);
@@ -143,7 +147,7 @@ public class CardController {
         installment.setMonthly(monthly);
         installment.setSort(card.getInstallments().size());
         card.getInstallments().add(installment);
-        return CardDto.from(repository.save(card), billingService);
+        return CardDto.from(repository.save(card), billingService, today());
     }
 
     private Card find(UUID id) {
@@ -162,5 +166,9 @@ public class CardController {
         card.setCreditLimit(body.creditLimit());
         card.setInvoiceDue(body.invoiceDue());
         card.setCloseDay(body.closeDay());
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock);
     }
 }

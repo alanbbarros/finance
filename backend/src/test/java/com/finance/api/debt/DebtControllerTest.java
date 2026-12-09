@@ -12,6 +12,7 @@ import com.finance.api.card.CardRepository;
 import com.finance.api.debt.dto.DebtAdvanceRequest;
 import com.finance.api.debt.dto.DebtDto;
 import com.finance.api.debt.dto.DebtRequest;
+import com.finance.api.support.TestClocks;
 import com.finance.api.transaction.Transaction;
 import com.finance.api.transaction.TransactionRepository;
 import java.math.BigDecimal;
@@ -28,8 +29,12 @@ class DebtControllerTest {
     private final DebtInstallmentRepository installmentRepository = mock(DebtInstallmentRepository.class);
     private final CardRepository cardRepository = mock(CardRepository.class);
     private final TransactionRepository transactionRepository = mock(TransactionRepository.class);
-    private final DebtController controller =
-            new DebtController(debtRepository, installmentRepository, cardRepository, transactionRepository);
+    private final DebtController controller = new DebtController(
+            debtRepository,
+            installmentRepository,
+            cardRepository,
+            transactionRepository,
+            TestClocks.saoPaulo("2026-06-15T12:00"));
 
     private Debt debt(UUID id, int pendingInstallments) {
         Debt debt = new Debt();

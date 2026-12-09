@@ -9,9 +9,9 @@ import com.finance.api.card.dto.AddPurchaseRequest;
 import com.finance.api.card.dto.CardDto;
 import com.finance.api.debt.DebtRepository;
 import com.finance.api.recurring.RecurringTransactionRepository;
+import com.finance.api.support.TestClocks;
 import com.finance.api.transaction.TransactionRepository;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,7 +29,8 @@ class CardControllerTest {
             billingService,
             paymentService,
             mock(DebtRepository.class),
-            mock(RecurringTransactionRepository.class));
+            mock(RecurringTransactionRepository.class),
+            TestClocks.saoPaulo("2026-06-15T12:00"));
 
     private Card card(UUID id) {
         Card card = new Card();
@@ -76,7 +77,7 @@ class CardControllerTest {
     @Test
     void newPurchaseDoesNotChangeTheAlreadyClosedInvoice() {
         Card card = card(UUID.randomUUID());
-        card.setCloseDay(LocalDate.now().getDayOfMonth() == 1 ? 2 : 1);
+        card.setCloseDay(1); // hoje (relógio fixo) é dia 15: a fatura do dia 1 já fechou
         stub(card);
 
         CardDto dto =

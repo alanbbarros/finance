@@ -29,8 +29,7 @@ public record CardDto(
         LocalDate lastClosedDate,
         CardInvoiceSummaryDto openInvoice) {
 
-    public static CardDto from(Card card, CardBillingService billingService) {
-        java.time.LocalDate today = java.time.LocalDate.now();
+    public static CardDto from(Card card, CardBillingService billingService, LocalDate today) {
         BillingCycle closed = billingService.lastClosedCycle(card, today);
         BillingCycle open = billingService.openCycle(card, today);
         BigDecimal nextBill = billingService.computeBill(card, open);

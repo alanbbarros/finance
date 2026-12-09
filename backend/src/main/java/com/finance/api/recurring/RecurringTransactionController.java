@@ -7,6 +7,7 @@ import com.finance.api.recurring.dto.RecurringTransactionDto;
 import com.finance.api.recurring.dto.RecurringTransactionRequest;
 import com.finance.api.transaction.TransactionRepository;
 import jakarta.validation.Valid;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -30,16 +31,19 @@ public class RecurringTransactionController {
     private final CardRepository cardRepository;
     private final TransactionRepository transactionRepository;
     private final RecurringMaterializationService materializationService;
+    private final Clock clock;
 
     public RecurringTransactionController(
             RecurringTransactionRepository repository,
             CardRepository cardRepository,
             TransactionRepository transactionRepository,
-            RecurringMaterializationService materializationService) {
+            RecurringMaterializationService materializationService,
+            Clock clock) {
         this.repository = repository;
         this.cardRepository = cardRepository;
         this.transactionRepository = transactionRepository;
         this.materializationService = materializationService;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -80,7 +84,8 @@ public class RecurringTransactionController {
     @Transactional
     public void delete(@PathVariable UUID id) {
         RecurringTransaction recurring = find(id);
-        transactionRepository.deleteByRecurring_IdAndStatusAndDateGreaterThanEqual(id, "scheduled", LocalDate.now());
+        transactionRepository.deleteByRecurring_IdAndStatusAndDateGreaterThanEqual(
+                id, "scheduled", LocalDate.now(clock));
         repository.delete(recurring);
     }
 

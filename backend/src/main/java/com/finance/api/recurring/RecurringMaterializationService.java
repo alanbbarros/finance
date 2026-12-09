@@ -1,7 +1,9 @@
 package com.finance.api.recurring;
 
+import com.finance.api.config.TimeConfig;
 import com.finance.api.transaction.Transaction;
 import com.finance.api.transaction.TransactionRepository;
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -17,29 +19,36 @@ public class RecurringMaterializationService {
 
     private final RecurringTransactionRepository recurringRepository;
     private final TransactionRepository transactionRepository;
+    private final Clock clock;
 
     public RecurringMaterializationService(
-            RecurringTransactionRepository recurringRepository, TransactionRepository transactionRepository) {
+            RecurringTransactionRepository recurringRepository,
+            TransactionRepository transactionRepository,
+            Clock clock) {
         this.recurringRepository = recurringRepository;
         this.transactionRepository = transactionRepository;
+        this.clock = clock;
     }
 
+    // Chamado pelo proxy: sem o @Transactional aqui, a chamada interna a
+    // materializeDaily() não abriria transação.
     @EventListener(ApplicationReadyEvent.class)
+    @Transactional
     public void materializeOnStartup() {
         materializeDaily();
     }
 
-    @Scheduled(cron = "0 5 0 * * *")
+    @Scheduled(cron = "0 5 0 * * *", zone = TimeConfig.ZONE_ID)
     @Transactional
     public void materializeDaily() {
-        LocalDate from = LocalDate.now();
+        LocalDate from = LocalDate.now(clock);
         LocalDate to = from.plusDays(90);
         recurringRepository.findByActiveTrue().forEach(rule -> materializeRange(rule, from, to));
     }
 
     @Transactional
     public void refreshFuture(RecurringTransaction rule) {
-        LocalDate from = LocalDate.now();
+        LocalDate from = LocalDate.now(clock);
         transactionRepository.deleteByRecurring_IdAndStatusAndDateGreaterThanEqual(rule.getId(), "scheduled", from);
         if (rule.isActive()) {
             materializeRange(rule, from, from.plusDays(90));
