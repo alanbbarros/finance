@@ -44,6 +44,9 @@ concurrency:
 env:
   # Nome do pacote no GHCR: sempre minúsculo (o registro exige).
   IMAGE: ghcr.io/alanbbarros/finance
+  # Primeira versão com login (ADR 0008). Nada anterior vai para produção,
+  # nem por rollback: seria a API aberta para a internet.
+  MIN_DEPLOY_VERSION: 0.3.0
 
 jobs:
   # Resolve e valida a tag uma vez só; o resto do workflow usa as saídas.
@@ -86,6 +89,10 @@ jobs:
           # ADR 0020: só vai para produção o que passou pela main protegida.
           git merge-base --is-ancestor "$sha" origin/main \
             || { echo "::error::O commit de $tag não está na main."; exit 1; }
+          lowest=$(printf '%s\n' "$MIN_DEPLOY_VERSION" "${tag#v}" | sort -V | head -1)
+          if [ "$deploy" = true ] && [ "$lowest" != "$MIN_DEPLOY_VERSION" ]; then
+            echo "::error::$tag é anterior a $MIN_DEPLOY_VERSION (primeira versão com login): não vai para produção."; exit 1
+          fi
           if [ "$build" != true ] && [ "$deploy" != true ]; then
             echo "::error::Nada a fazer: marque build, deploy ou os dois."; exit 1
           fi
