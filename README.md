@@ -22,15 +22,18 @@ lancamentos nele.
 
 ```bash
 npm install        # uma vez: ferramentas da raiz e hooks do Git
-npm run sandbox    # sobe Postgres + API + Web isolados e roda o seed
+npm run sandbox    # sobe Postgres + app (imagem de produção) isolados e roda o seed
 ```
 
 | Serviço | URL |
 | --- | --- |
 | Frontend | <http://localhost:14200> |
-| API | <http://localhost:18080/api> |
-| Liveness (não consulta o banco; alvo do keep-alive) | <http://localhost:18080/api/actuator/health/liveness> |
-| Readiness (inclui o banco) | <http://localhost:18080/api/actuator/health/readiness> |
+| API | <http://localhost:14200/api> |
+| Liveness (não consulta o banco; alvo do keep-alive) | <http://localhost:14200/api/actuator/health/liveness> |
+| Readiness (inclui o banco) | <http://localhost:14200/api/actuator/health/readiness> |
+
+O sandbox roda a mesma imagem que vai para produção (`Dockerfile` na raiz):
+um processo Spring Boot serve o Angular em `/` e a API em `/api`.
 
 `npm run sandbox:down` derruba e apaga o banco do sandbox. O sandbox é um
 projeto Docker separado (`finance-sandbox`), com volume e portas próprios e as
