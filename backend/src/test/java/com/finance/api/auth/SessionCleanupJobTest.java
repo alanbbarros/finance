@@ -15,11 +15,11 @@ import org.springframework.scheduling.support.CronExpression;
 /** Quando a limpeza de sessões roda (ADR 0018 e 0022). */
 class SessionCleanupJobTest {
 
-    private final Method job = method();
+    private final Method job = method("deleteExpiredSessions");
 
-    private static Method method() {
+    private static Method method(String name) {
         try {
-            return SessionCleanupJob.class.getMethod("deleteExpiredSessions");
+            return SessionCleanupJob.class.getMethod(name);
         } catch (NoSuchMethodException e) {
             throw new AssertionError(e);
         }
@@ -45,6 +45,7 @@ class SessionCleanupJobTest {
     void alsoRunsWhenTheAppStarts() {
         // O Render pode reiniciar o container a qualquer hora: se ele estava fora
         // do ar às 00:20, a limpeza acontece na subida.
-        assertThat(job.getAnnotation(EventListener.class).value()).containsExactly(ApplicationReadyEvent.class);
+        Method onStartup = method("deleteExpiredSessionsOnStartup");
+        assertThat(onStartup.getAnnotation(EventListener.class).value()).containsExactly(ApplicationReadyEvent.class);
     }
 }

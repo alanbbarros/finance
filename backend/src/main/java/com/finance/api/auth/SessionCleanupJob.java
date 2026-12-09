@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -43,7 +44,20 @@ public class SessionCleanupJob {
         this.clock = clock;
     }
 
+    /**
+     * Na subida a limpeza é opcional: se o banco oscilar, só loga. Exceção num
+     * listener de {@code ApplicationReadyEvent} derrubaria o app inteiro; a
+     * rotina das 00:20 tenta de novo.
+     */
     @EventListener(ApplicationReadyEvent.class)
+    public void deleteExpiredSessionsOnStartup() {
+        try {
+            deleteExpiredSessions();
+        } catch (DataAccessException e) {
+            log.warn("Limpeza de sessões na subida falhou; fica para a rotina diária", e);
+        }
+    }
+
     @Scheduled(cron = "0 20 0 * * *", zone = TimeConfig.ZONE_ID)
     public void deleteExpiredSessions() {
         int deleted = jdbc.update(DELETE_EXPIRED, clock.millis());
