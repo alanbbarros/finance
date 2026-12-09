@@ -119,7 +119,39 @@ commit nosso). Os resultados ficam em *Security > Code scanning*.
 
 ## Dependabot
 
-Chega num PR próprio da Fase 4.
+Configuração em `.github/dependabot.yml`. Ecossistemas: npm (`/frontend` e
+`/`), Maven (`/backend`), GitHub Actions, imagens base dos Dockerfiles e o
+compose. Agenda: toda segunda, 06:00 (Brasília). O ecossistema Docker não
+tem grupo `security`: o banco de advisories não cobre tags de imagem (CVE da
+imagem é papel do scan de imagem do Trivy, Fase 6).
+
+| Grupo | O que junta | Quando |
+| --- | --- | --- |
+| `security` | Todas as correções de segurança do ecossistema | Assim que o alerta aparece |
+| `minor-patch` | Todas as atualizações minor e patch | Semanal |
+| `angular` | Major do Angular (pacotes que precisam andar juntos) | Semanal |
+| `actions` | Todas as Actions, major incluído (fixadas por SHA, só rodam no CI) | Semanal |
+| sem grupo | Cada major (fora Angular e Actions), num PR próprio | Semanal |
+
+- **Por que agrupar:** sem grupos, cada pacote vira um PR (a `main` chegou a
+  ter ~23 abertos), cada um rodando o CI inteiro e conflitando com os outros
+  no lockfile. Agrupado, é um PR por ecossistema por semana.
+- **Por que major separado:** quebra compatibilidade e pede leitura do
+  changelog; misturado com 30 patches, ninguém lê.
+- **Imagens base sem major** (`ignore` de `semver-major`): Java 21 → 25 ou
+  Postgres 17 → 18 é decisão deliberada (e às vezes ADR), não PR automático.
+- **`cooldown` de 5 dias:** versão nova só é proposta depois de 5 dias
+  publicada. Pacote legítimo sequestrado costuma ter a versão maliciosa
+  descoberta e retirada nesse prazo. Correções de segurança não esperam.
+- **Prefixo de commit = o que vai para produção.** Dependência de runtime
+  (npm do `/frontend`, Maven, imagem base) usa `fix(deps)`: o release-please
+  gera uma versão patch e o deploy leva a correção para produção. Sem isso,
+  uma correção de segurança mergeada como `build` ficaria parada na `main`
+  até o próximo `feat`/`fix`. Dev-dependency e ferramentas da raiz usam
+  `build(deps-dev)`/`build(deps)`, e as Actions `ci(deps)`: tipos ocultos no
+  changelog, sem release (`release-please-config.json`).
+- **Ações fixadas por SHA:** o Dependabot atualiza o SHA e o comentário
+  `# vX.Y.Z` juntos.
 
 ## Checks obrigatórios na `main`
 
