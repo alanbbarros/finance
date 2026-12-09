@@ -30,7 +30,8 @@ $envFile = Join-Path $projectRoot ".env"
 if (Test-Path $envFile) {
     foreach ($line in Get-Content $envFile) {
         if ($line -match '^\s*(GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|APP_OWNER_EMAIL)\s*=\s*(.*)$') {
-            Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2].Trim()
+            # Tira aspas em volta, como o docker compose faz com o .env.
+            Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2].Trim().Trim('"', "'")
         }
     }
 } else {

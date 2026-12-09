@@ -58,6 +58,8 @@ class SpaRoutingIT extends PostgresIntegrationTest {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.headers().firstValue("Cache-Control"))
                 .hasValueSatisfying(value -> assertThat(value).contains("max-age=31536000", "immutable"));
+        // Cache público: a resposta não pode carregar o cookie de CSRF de ninguém.
+        assertThat(response.headers().allValues("Set-Cookie")).isEmpty();
     }
 
     @Test

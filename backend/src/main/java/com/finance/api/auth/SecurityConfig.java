@@ -10,9 +10,11 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
@@ -49,7 +51,30 @@ public class SecurityConfig {
     static final String CALLBACK_URI = "/api/login/oauth2/code/*";
     static final String LOGOUT_URI = "/api/logout";
 
+    /**
+     * Arquivos estáticos ({@code main-ABCD1234.js}, {@code favicon.ico}): públicos,
+     * sem CSRF e sem sessão. A resposta deles pode ir para cache público e não
+     * deve levar cookie de ninguém.
+     */
     @Bean
+    @Order(1)
+    SecurityFilterChain staticFilesFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher(SecurityConfig::isStaticFile)
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .csrf(csrf -> csrf.disable())
+                .requestCache(cache -> cache.requestCache(new NullRequestCache()))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        return http.build();
+    }
+
+    static boolean isStaticFile(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return !path.startsWith("/api/")
+                && path.substring(path.lastIndexOf('/') + 1).contains(".");
+    }
+
+    @Bean
+    @Order(2)
     SecurityFilterChain securityFilterChain(HttpSecurity http, OwnerOidcUserService ownerOidcUserService)
             throws Exception {
         http.authorizeHttpRequests(auth -> auth.requestMatchers(

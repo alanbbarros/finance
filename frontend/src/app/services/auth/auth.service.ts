@@ -46,12 +46,10 @@ export class AuthService {
     window.location.assign(AuthService.LOGIN_URL);
   }
 
+  /** Só sai da tela depois que o servidor encerrou a sessão; se falhar, quem chamou mostra o erro. */
   async logout(): Promise<void> {
-    try {
-      await firstValueFrom(this.http.post<void>(`${environment.apiBaseUrl}/logout`, null));
-    } finally {
-      this.me.set(null);
-    }
+    await firstValueFrom(this.http.post<void>(`${environment.apiBaseUrl}/logout`, null));
+    this.me.set(null);
   }
 
   /** A sessão expirou no meio do uso (a API respondeu 401). */
