@@ -62,3 +62,18 @@ Ao fim de cada fase: o que aprendi, armadilhas e como replicar no SaaS.
   escopo mínimo e aprovação manual é a alternativa.
 - Para o SaaS: decidir o fornecedor só depois de criar a conta de teste e
   ver o que o cadastro exige.
+
+## Fase 2: perfil de produção e health checks (2026-12-09)
+- Perfil `prod` só com o que muda entre ambientes. A URL do banco não tem
+  valor padrão ali: sem a variável, o app não sobe. É melhor falhar na
+  subida do que conectar no lugar errado.
+- Liveness e readiness são perguntas diferentes. Liveness ("o processo está
+  vivo?") é chamada a cada 5 min e não pode tocar no banco. Readiness ("consigo
+  atender?") inclui o banco e é usada no smoke test. Um teste de integração
+  garante que o `db` nunca entra no liveness.
+- Logs em JSON (ECS, nativo do Spring Boot 4) só em produção: no dev, o texto
+  é mais fácil de ler; no painel do Render, o JSON dá para filtrar por campo.
+- Atrás de proxy HTTPS (Render), `forward-headers-strategy: framework` faz o
+  app enxergar `https://`. Sem isso, redirects e o login OIDC saem errados.
+- CORS só fora de produção: com o Spring servindo o Angular, tudo é mesma
+  origem, e liberar origens em prod só aumenta a superfície de ataque.

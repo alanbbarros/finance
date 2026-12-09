@@ -1,0 +1,23 @@
+# Perfil de produção (Render + Neon), ativado com SPRING_PROFILES_ACTIVE=prod.
+# Só a configuração muda entre ambientes; a imagem é a mesma (ADR 0019/0021).
+
+spring:
+  datasource:
+    # Sem valor padrão: se a variável faltar, o app não sobe (falha cedo em
+    # vez de tentar o Postgres local). A URL do Neon já traz sslmode=require.
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+logging:
+  structured:
+    format:
+      # Uma linha JSON por log (formato ECS), legível no painel do Render e
+      # filtrável por campo. Nunca logar valores financeiros (ADR 0023).
+      console: ecs
+
+server:
+  # O Render termina o HTTPS no proxy e repassa X-Forwarded-Proto/Host. Sem
+  # isto, o app acha que está em http:// e gera URLs e redirects errados
+  # (o login OIDC da Fase 3 depende disso).
+  forward-headers-strategy: framework

@@ -5,6 +5,12 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/finance}
     username: ${SPRING_DATASOURCE_USERNAME:finance}
     password: ${SPRING_DATASOURCE_PASSWORD:finance}
+    hikari:
+      # Pool que esvazia quando ninguém usa o app (ADR 0018): o Neon só
+      # suspende o banco (e para de contar horas de computação) quando não
+      # há conexão aberta. 60 s depois da última consulta, o pool fecha tudo.
+      minimum-idle: 0
+      idle-timeout: 60000
   flyway:
     enabled: true
   jpa:
@@ -26,3 +32,13 @@ management:
     health:
       probes:
         enabled: true
+      group:
+        # Liveness: "o processo está de pé?". Não consulta o banco, porque é
+        # chamado a cada 5 min pelo keep-alive e pelo health check do Render:
+        # tocar no banco ali impediria o Neon de suspender (ADR 0018/0023).
+        liveness:
+          include: livenessState
+        # Readiness: "consigo atender?". Inclui o banco; usado no smoke test
+        # do CI e manualmente, nunca em polling.
+        readiness:
+          include: readinessState,db
