@@ -72,6 +72,14 @@ Os hooks (lefthook) são instalados pelo `npm install` na raiz e rodam só
 sobre os arquivos em stage. Para `git blame` ignorar os commits de
 formatação: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
+## CI
+
+Todo PR roda no GitHub Actions o mesmo que os hooks e mais um pouco:
+`backend` (`mvn verify`, com integração em Postgres real), `frontend`
+(formato, lint, testes e build), `gitleaks` (histórico inteiro) e
+`commitlint` (título do PR). O smoke E2E é opcional (rótulo `e2e` no PR).
+Detalhes e o porquê de cada job: [docs/ci.md](docs/ci.md).
+
 ## Testes
 
 Os testes existem para garantir uma coisa: **os numeros que aparecem na tela

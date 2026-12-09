@@ -1,0 +1,53 @@
+# Conventional Commits no título do PR e nos commits dele.
+# O título importa mais: com merge por squash ele vira a mensagem do commit na
+# main, que o release-please lê para decidir a versão e montar o changelog.
+#
+# Workflow separado do CI porque roda também quando o título é editado
+# ("edited"): corrigir o título não deve repetir o build e os testes.
+name: commitlint
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  commitlint:
+    name: commitlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # precisa da base do PR para listar os commits dele
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # Ferramentas da raiz (commitlint). --ignore-scripts pula o "prepare",
+      # que instalaria os hooks do lefthook: inúteis no runner.
+      - run: npm ci --ignore-scripts
+
+      # Título via variável de ambiente, nunca interpolado no script: um título
+      # malicioso viraria comando no shell (injeção em workflow).
+      - name: Título do PR
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | npx --no-install commitlint --verbose
+
+      # Merge commits ("Update branch") são ignorados pelo commitlint.
+      - name: Commits do PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: npx --no-install commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
