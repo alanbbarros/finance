@@ -9,6 +9,8 @@ cartao, materializacao de recorrencias, baixa de consignado e o acerto mensal.
 `transactions` e o livro-caixa central — cartoes, dividas e acerto geram
 lancamentos nele.
 
+Caminho até produção: [docs/roadmap.md](docs/roadmap.md).
+
 ## Stack
 
 - **Frontend:** Angular 21, standalone components, signals; testes com Vitest
