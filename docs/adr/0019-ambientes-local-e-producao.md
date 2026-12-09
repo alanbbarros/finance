@@ -48,6 +48,7 @@ valendo mesmo com staging.
   rollback ser seguro (migrations expand/contract e ensaio com a imagem
   anterior) e o critério de verificação do plano B estão no ADR
   [0026](0026-migrations-compativeis-e-rollback.md).
-- **Ambiente local:** o compose publica as portas em todas as interfaces,
-  com os dados reais do dono. A proposta de fechar no loopback está no ADR
-  [0027](0027-ambiente-local-fechado.md).
+- **Ambiente local:** o compose publicava as portas em todas as interfaces,
+  com os dados reais do dono. Desde o ADR
+  [0027](0027-ambiente-local-fechado.md) elas ficam no loopback
+  (`127.0.0.1`); a rede local só com `BIND_ADDRESS` no `.env`.

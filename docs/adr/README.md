@@ -38,4 +38,4 @@ Para criar um novo: copie `0000-template.md` para o próximo número livre.
 | [0024](0024-backup-backblaze-b2.md) | Backup diário criptografado no Backblaze B2 | Aceito |
 | [0025](0025-recorrencias-por-competencia.md) | Recorrências identificadas pela competência, com exceções preservadas | Proposto |
 | [0026](0026-migrations-compativeis-e-rollback.md) | Migrations compatíveis com a versão anterior e rollback verificável | Aceito |
-| [0027](0027-ambiente-local-fechado.md) | Ambiente local fechado: portas no loopback e hook que bloqueia | Proposto |
+| [0027](0027-ambiente-local-fechado.md) | Ambiente local fechado: portas no loopback e hook que bloqueia | Aceito |

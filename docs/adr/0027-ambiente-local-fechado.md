@@ -1,6 +1,6 @@
 # 0027. Ambiente local fechado: portas só no loopback e hook de segredos que bloqueia
 
-- **Status:** Proposto (passa a Aceito no PR que implementa)
+- **Status:** Aceito (2026-12-09)
 - **Data:** 2026-12-09
 - **Altera:** [0019](0019-ambientes-local-e-producao.md) (ambiente local) e
   [0015](0015-qualidade-local-e-hooks.md) (hook de segredos)
