@@ -43,6 +43,7 @@ um commit enorme e um `git blame` poluído.
   pelo `git blame`, ele fazia essas linhas aparecerem num commit em que elas
   não existiam. Saiu do `.git-blame-ignore-revs`; só entra lá commit que seja
   apenas formatação.
-- O hook de segredos libera o commit quando não há gitleaks nem Docker
-  rodando. A mudança para bloquear nesse caso está no ADR
-  [0027](0027-ambiente-local-fechado.md) (proposto).
+- O hook de segredos liberava o commit quando não havia gitleaks nem Docker
+  rodando, e passava sem varrer nada dentro de um `git worktree`. Desde o ADR
+  [0027](0027-ambiente-local-fechado.md) ele varre o conteúdo em stage e
+  bloqueia nesses casos.
