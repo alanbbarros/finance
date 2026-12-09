@@ -52,7 +52,8 @@ sentry:
   # Versão do pom (o release-please atualiza): liga o erro à release.
   release: "@project.version@"
   send-default-pii: false
-  max-request-body-size: never
+  # Corpo da requisição nunca sai (o padrão já é none; fica explícito).
+  max-request-body-size: none
   # Só erros: tracing gastaria a cota grátis e CPU do container de 0,1 CPU.
   logging:
     minimum-event-level: error
