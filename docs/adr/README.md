@@ -26,3 +26,4 @@ Para criar um novo: copie `0000-template.md` para o próximo número livre.
 | [0012](0012-backup-r2.md) | Backup diário criptografado no Cloudflare R2 | Aceito |
 | [0013](0013-versionamento-e-releases.md) | Conventional Commits, SemVer e release-please | Aceito |
 | [0014](0014-visibilidade-do-repositorio.md) | Repositório público, começando de uma foto limpa | Aceito |
+| [0015](0015-qualidade-local-e-hooks.md) | Formatadores, lint e hooks com lefthook | Aceito |

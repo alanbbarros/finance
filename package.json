@@ -9,7 +9,11 @@
     "dev:up": "docker compose up --build",
     "build": "npm --prefix frontend run build && cd backend && mvn package",
     "test": "npm --prefix frontend test && cd backend && mvn test",
-    "prepare": "lefthook install"
+    "verify": "npm --prefix frontend run lint && npm --prefix frontend run format:check && npm --prefix frontend test && npm --prefix frontend run build && cd backend && mvn verify",
+    "prepare": "lefthook install",
+    "sandbox": "node scripts/sandbox.mjs up",
+    "sandbox:down": "node scripts/sandbox.mjs down",
+    "e2e": "npm --prefix frontend run e2e"
   },
   "devDependencies": {
     "@commitlint/cli": "20.5.3",

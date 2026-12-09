@@ -12,44 +12,65 @@ lancamentos nele.
 ## Stack
 
 - **Frontend:** Angular 21, standalone components, signals; testes com Vitest
-- **Backend:** Java 21, Spring Boot 4, Spring Data JPA; testes com JUnit 5 + Mockito
-- **Banco:** PostgreSQL 17 no Docker Compose, schema versionado com Flyway (V1 a V6)
+- **Backend:** Java 21, Spring Boot 4, Spring Data JPA; testes com JUnit 5, Mockito e Testcontainers
+- **Banco:** PostgreSQL 17 no Docker Compose, schema versionado com Flyway
 - **Infra local:** Docker Compose para Postgres, API e Web
 
 ## Como rodar
 
+**Em 1 comando, com dados fictícios** (precisa de Docker e Node 22+):
+
 ```bash
-cp .env.example .env
-docker compose up --build
+npm install        # uma vez: ferramentas da raiz e hooks do Git
+npm run sandbox    # sobe Postgres + API + Web isolados e roda o seed
 ```
 
-| Servico | URL |
+| Serviço | URL |
 | --- | --- |
-| Frontend | <http://localhost:4200> |
-| API | <http://localhost:8080/api> |
-| Health check | <http://localhost:8080/api/actuator/health> |
-| PostgreSQL | `localhost:5432` |
+| Frontend | <http://localhost:14200> |
+| API | <http://localhost:18080/api> |
+| Health check | <http://localhost:18080/api/actuator/health> |
 
-Para desenvolvimento separado:
+`npm run sandbox:down` derruba e apaga o banco do sandbox. O sandbox é um
+projeto Docker separado (`finance-sandbox`), com volume e portas próprios e as
+variáveis do `.env.example`: ele nunca toca no seu ambiente de desenvolvimento.
+
+**Ambiente de desenvolvimento** (seu banco local, hot reload):
 
 ```bash
-docker compose up postgres   # banco
-cd backend && mvn spring-boot:run
-cd frontend && npm install && npm start
+cp .env.example .env
+./start-dev.ps1                      # Postgres no Docker + API + Angular
+# ou, em partes:
+docker compose up postgres           # banco em localhost:5432
+cd backend && mvn spring-boot:run    # API em localhost:8080/api
+cd frontend && npm install && npm start   # Web em localhost:4200
 ```
 
 ### Dados de exemplo (seed)
 
-Para visualizar as telas populadas em desenvolvimento, com a API no ar:
+O sandbox já roda o seed. Para popular outro ambiente com a API no ar:
 
 ```bash
-node scripts/seed-dev.mjs
+API_BASE=http://localhost:8080/api node scripts/seed-dev.mjs
 ```
 
-O script é aditivo e idempotente: mantém os cartões existentes e só semeia dívidas,
-lançamentos e recorrências se as tabelas correspondentes estiverem vazias (pode rodar
-de novo sem duplicar). Aponta para `http://localhost:8080/api` por padrão — troque com
-`API_BASE=... node scripts/seed-dev.mjs`.
+O script é aditivo e idempotente: cria um cartão de exemplo se não houver
+nenhum e só semeia dívidas, lançamentos e recorrências se as tabelas
+correspondentes estiverem vazias.
+
+## Qualidade: formatação, lint e hooks
+
+| Onde | Ferramenta | Corrigir | Checar |
+| --- | --- | --- | --- |
+| Backend | Spotless (palantir-java-format) | `mvn spotless:apply` | `mvn verify` |
+| Frontend | Prettier | `npm run format` | `npm run format:check` |
+| Frontend | ESLint (angular-eslint) | — | `npm run lint` |
+| Commits | commitlint (Conventional Commits) | — | hook `commit-msg` |
+| Segredos | gitleaks | — | hook `pre-commit` |
+
+Os hooks (lefthook) são instalados pelo `npm install` na raiz e rodam só
+sobre os arquivos em stage. Para `git blame` ignorar os commits de
+formatação: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 ## Testes
 
@@ -59,11 +80,17 @@ calculo do frontend (as funcoes puras que produzem os valores do dashboard,
 orcamento e acerto).
 
 ```bash
+npm run verify                # raiz: tudo o que o CI vai checar (lint, formato, testes, build)
 npm test                      # raiz: frontend (vitest) + backend (mvn test)
-cd backend && mvn test        # so backend
+cd backend && mvn test        # backend: so unitarios (rapidos)
+cd backend && mvn verify      # backend: unitarios + integracao (Postgres real) + Spotless
 cd frontend && npm test       # so frontend
 cd frontend && npm run test:watch
+npm run e2e                   # smoke test Playwright (com o sandbox no ar)
 ```
+
+Os testes de integracao (`*IT.java`) usam Testcontainers: sobem um Postgres 17
+de verdade com as migrations do Flyway, entao precisam do Docker rodando.
 
 | Suite | O que protege |
 | --- | --- |
@@ -80,6 +107,11 @@ cd frontend && npm run test:watch
 | `cash-timeline.spec.ts` | Saldo-base e movimentos de caixa da Visao |
 | `budget-plan.spec.ts` | Base do mes (renda x compromissos), envelopes por categoria, progresso do mes |
 | `debt-insights.spec.ts` | Saldo devedor, economia, custo projetado e selecao das ultimas parcelas |
+| `CardInvoiceCashIT` | Fatura x caixa no Postgres real: um unico evento de caixa por fatura paga |
+| `RecurringMaterializationIT` | Recorrencias no Postgres real: idempotencia, fim de mes, parcelas |
+| `PayrollDebtIT` | Consignado no Postgres real: baixa sem evento de caixa |
+| `SettlementIT` | Acerto no Postgres real: Pix liquido, sem confirmar duas vezes, desfazer |
+| `e2e/smoke.spec.ts` | Todas as telas abrem sem erro de JS nem chamada de API falhando |
 
 ## Regras financeiras: como a aplicacao trata os numeros
 

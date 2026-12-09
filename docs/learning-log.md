@@ -24,3 +24,22 @@ Ao fim de cada fase: o que aprendi, armadilhas e como replicar no SaaS.
 - Para o SaaS: `.gitignore` com pastas de dados no primeiro commit, gitleaks
   no pre-commit e no CI desde o dia 1, fixtures sempre fictícios e orçamento
   do plano do GitHub.
+
+## Fase 1: base do repositório (2026-12-08)
+- Formatação automática no primeiro dia: aplicar depois gera um commit
+  gigante. Com merge por squash, o PR inteiro vira um commit só; por isso a
+  formatação veio num PR próprio, cujo commit entra no
+  `.git-blame-ignore-revs`.
+- Lint em código existente: corrigir o que é seguro, rebaixar o resto a
+  aviso com **catraca** (`--max-warnings`), e nunca deixar o número subir.
+- Armadilha: Testcontainers 1.20 não conversa com Docker Engine 29; a
+  versão gerenciada pelo Spring Boot 4 (2.x) resolve. Prefira sempre a versão
+  do BOM a fixar versão na mão.
+- Armadilha: o lefthook casa o `glob` antes de aplicar `root`. Teste o hook
+  com um erro de propósito: um hook que nunca falha não protege nada.
+- Unitário (`mvn test`) separado de integração (`*IT`, `mvn verify`): feedback
+  rápido no dia a dia, Postgres real antes do merge.
+- Ambiente de exemplo isolado (projeto Docker, volume e portas próprios): os
+  dados reais do dev nunca se misturam com o seed fictício nem com o E2E.
+- Tipo do commit importa: ferramenta de dev é `chore`/`build`, não `feat`,
+  senão vira "novidade" no changelog e sobe a versão.

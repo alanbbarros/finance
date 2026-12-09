@@ -108,11 +108,17 @@ async function seedType(name, existing, items, path) {
 async function main() {
   console.log(`Seed de desenvolvimento → ${API}`);
 
-  const cards = await get('/cards');
-  const cardId = cards[0]?.id ?? null;
-  console.log(cardId
-    ? `• Cartões: ${cards.length} encontrado(s), vinculando a "${cards[0].name}".`
-    : '• Nenhum cartão encontrado — dívidas/lançamentos ficam sem cartão.');
+  let cards = await get('/cards');
+  if (cards.length === 0) {
+    await post('/cards', {
+      name: 'Cartão Exemplo', color: '#8a05be', last4: '0000', brand: 'MASTER',
+      creditLimit: 5000, closeDay: 3, invoiceDue: 10,
+    });
+    cards = await get('/cards');
+    console.log('✓ Cartões: 1 criado (Cartão Exemplo).');
+  }
+  const cardId = cards[0].id;
+  console.log(`• Vinculando dívidas e lançamentos a "${cards[0].name}".`);
 
   const [debts, transactions, recurring] = await Promise.all([
     get('/debts'), get('/transactions'), get('/recurring-transactions'),
