@@ -148,3 +148,27 @@ Ao fim de cada fase: o que aprendi, armadilhas e como replicar no SaaS.
   opcional (rótulo `e2e`) até rodar contra a imagem publicada (Fase 6).
 - Para o SaaS: CI, CodeQL, Dependabot agrupado e checks obrigatórios no
   primeiro PR, quando ainda não há dívida para limpar.
+
+## Fase 3: login Google no padrão BFF (2026-12-09)
+- BFF = o navegador nunca vê token. O Spring faz o fluxo OIDC e devolve só um
+  cookie `HttpOnly`; o Angular pergunta `/api/me` e, com 401, mostra a tela de
+  login. API responde 401 (nunca redirect): quem decide a tela é o frontend.
+- Tudo do backend sob `/api`, inclusive os endpoints do OAuth
+  (`/api/oauth2/authorization/google`, `/api/login/oauth2/code/google`): um
+  único proxy no `ng serve` e mesma origem em dev e em produção, sem CORS.
+- Armadilha: o CSRF "modo SPA" do Spring Security 7 (`csrf.spa()`) não grava o
+  cookie `XSRF-TOKEN` sozinho, porque o token é carregado sob demanda. Sem um
+  filtro que leia o token, o primeiro POST do Angular leva 403.
+- Armadilha de teste: o `csrf()` do spring-security-test troca o repositório
+  de tokens do MockMvc e mascara a falta do cookie; o teste do cookie roda
+  contra o servidor real.
+- Sessão no Postgres (Spring Session JDBC, tabelas pelo Flyway) com a limpeza
+  de cada minuto desligada (`cleanup-cron: "-"`) e um job diário, para não
+  acordar o Neon (ADR 0018).
+- Allowlist falha fechada: sem `APP_OWNER_EMAIL`, ninguém entra; e-mail só
+  conta se o Google disser que é verificado.
+- E2E sem Google: um provedor OIDC de mentira no compose do sandbox testa o
+  fluxo inteiro (redirect, code, token, validação do `id_token`) sem conta
+  real e sem backdoor na imagem.
+- Para o SaaS: o BFF continua; a allowlist vira cadastro de usuários e
+  tenants.

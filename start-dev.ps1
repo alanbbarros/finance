@@ -23,6 +23,20 @@ Assert-Command "npm"
 Write-Host "Subindo Postgres no Docker..." -ForegroundColor Cyan
 docker compose --project-directory $projectRoot up -d postgres
 
+# Login Google (ADR 0008): o Spring lê o client de dev e a conta do dono das
+# variáveis de ambiente. Copia só essas três do .env (as de banco do .env
+# apontam para o host "postgres" do compose e quebrariam o mvn local).
+$envFile = Join-Path $projectRoot ".env"
+if (Test-Path $envFile) {
+    foreach ($line in Get-Content $envFile) {
+        if ($line -match '^\s*(GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|APP_OWNER_EMAIL)\s*=\s*(.*)$') {
+            Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2].Trim()
+        }
+    }
+} else {
+    Write-Host "Sem .env: o login com Google nao vai funcionar (copie o .env.example)." -ForegroundColor Yellow
+}
+
 Write-Host "Abrindo backend Spring Boot..." -ForegroundColor Cyan
 Start-Process powershell -ArgumentList @(
     "-NoExit",

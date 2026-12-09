@@ -2,12 +2,10 @@ package com.finance.api.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.finance.api.config.WebConfig;
 import com.finance.api.support.PostgresIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.ApplicationContext;
 import org.springframework.core.env.Environment;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -23,19 +21,20 @@ import org.springframework.test.context.ActiveProfiles;
         properties = {
             "SPRING_DATASOURCE_URL=jdbc:postgresql://unused/unused",
             "SPRING_DATASOURCE_USERNAME=unused",
-            "SPRING_DATASOURCE_PASSWORD=unused"
+            "SPRING_DATASOURCE_PASSWORD=unused",
+            "GOOGLE_CLIENT_ID=unused",
+            "GOOGLE_CLIENT_SECRET=unused",
+            "APP_OWNER_EMAIL=owner@example.test"
         })
 class ProdProfileIT extends PostgresIntegrationTest {
-
-    @Autowired
-    ApplicationContext context;
 
     @Autowired
     Environment env;
 
     @Test
-    void noCorsOriginsAreAllowedInProduction() {
-        assertThat(context.getBeanNamesForType(WebConfig.class)).isEmpty();
+    void sessionCookieOnlyTravelsOverHttps() {
+        assertThat(env.getProperty("server.servlet.session.cookie.secure")).isEqualTo("true");
+        assertThat(env.getProperty("server.servlet.session.cookie.http-only")).isEqualTo("true");
     }
 
     @Test

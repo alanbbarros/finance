@@ -39,3 +39,5 @@ imports/
 # Playwright
 frontend/playwright-report/
 frontend/test-results/
+# Cookie de sessão salvo pelo login do E2E (e2e/auth.setup.ts).
+frontend/e2e/.auth/

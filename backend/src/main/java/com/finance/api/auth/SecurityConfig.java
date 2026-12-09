@@ -1,0 +1,118 @@
+package com.finance.api.auth;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.savedrequest.NullRequestCache;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * Login com Google no padrão BFF (ADR 0008): o backend faz o fluxo OIDC e guarda
+ * os tokens; o navegador só recebe o cookie de sessão ({@code HttpOnly}), que
+ * vive no Postgres (Spring Session JDBC).
+ *
+ * <ul>
+ *   <li>Tudo em {@code /api} exige login, menos os health checks. Sem sessão, a
+ *       API responde 401 (nunca redirect): quem decide mostrar a tela de login é
+ *       o Angular.
+ *   <li>O shell do Angular ({@code /}, rotas, bundles) é público: não tem dado
+ *       nenhum, e é ele que mostra o botão "Entrar com Google".
+ *   <li>Os endpoints do OAuth também ficam sob {@code /api}, para um único
+ *       proxy (dev) ou rota cobrir tudo o que é do backend.
+ *   <li>CSRF no modo SPA: cookie {@code XSRF-TOKEN} legível pelo Angular, que o
+ *       devolve no cabeçalho {@code X-XSRF-TOKEN} em todo POST/PUT/DELETE.
+ * </ul>
+ */
+@Configuration(proxyBeanMethods = false)
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@EnableConfigurationProperties(AuthProperties.class)
+public class SecurityConfig {
+
+    static final String AUTHORIZATION_BASE_URI = "/api/oauth2/authorization";
+    static final String CALLBACK_URI = "/api/login/oauth2/code/*";
+    static final String LOGOUT_URI = "/api/logout";
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http, OwnerOidcUserService ownerOidcUserService)
+            throws Exception {
+        http.authorizeHttpRequests(auth -> auth.requestMatchers(
+                                "/api/actuator/health", "/api/actuator/health/**", "/api/actuator/info")
+                        .permitAll()
+                        .requestMatchers("/api/**")
+                        .authenticated()
+                        .anyRequest()
+                        .permitAll())
+                .oauth2Login(login -> login
+                        // Sem página de login gerada pelo Spring: a tela é do Angular.
+                        .loginPage("/")
+                        .authorizationEndpoint(endpoint -> endpoint.baseUri(AUTHORIZATION_BASE_URI))
+                        .redirectionEndpoint(endpoint -> endpoint.baseUri(CALLBACK_URI))
+                        .userInfoEndpoint(userInfo -> userInfo.oidcUserService(ownerOidcUserService))
+                        .defaultSuccessUrl("/", true)
+                        .failureHandler(loginFailureHandler()))
+                .exceptionHandling(
+                        errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .logout(logout -> logout.logoutUrl(LOGOUT_URI)
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+                // Sem "lembrar a URL pedida antes do login": o app sempre volta para "/".
+                // Lembrar exigiria criar uma sessão (linha no banco) para cada
+                // acesso anônimo à API, inclusive de robôs, acordando o Neon.
+                .requestCache(cache -> cache.requestCache(new NullRequestCache()))
+                .csrf(csrf -> csrf.spa())
+                .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class);
+        return http.build();
+    }
+
+    /**
+     * Conta fora da allowlist: 403 com uma página curta, sem dizer qual conta é a
+     * autorizada. Outras falhas (state inválido, usuário cancelou no Google): 401.
+     */
+    private static AuthenticationFailureHandler loginFailureHandler() {
+        return (request, response, exception) -> {
+            boolean denied = exception instanceof OAuth2AuthenticationException oauth
+                    && OwnerOidcUserService.NOT_OWNER.equals(oauth.getError().getErrorCode());
+            response.setStatus(denied ? HttpServletResponse.SC_FORBIDDEN : HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType(MediaType.TEXT_HTML_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            String message = denied ? "Esta conta não tem acesso ao Finance." : "Não foi possível concluir o login.";
+            response.getWriter()
+                    .write("<!doctype html><meta charset=\"utf-8\"><title>Finance</title>" + "<p>" + message
+                            + "</p><p><a href=\"/\">Voltar</a></p>");
+        };
+    }
+
+    /**
+     * O token de CSRF é carregado sob demanda: sem quem o leia, o cookie
+     * {@code XSRF-TOKEN} nunca é escrito e o primeiro POST do Angular leva 403.
+     * Este filtro lê o token em toda resposta, o que grava o cookie.
+     */
+    static final class CsrfCookieFilter extends OncePerRequestFilter {
+
+        @Override
+        protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+                throws ServletException, IOException {
+            CsrfToken token = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+            if (token != null) {
+                token.getToken();
+            }
+            chain.doFilter(request, response);
+        }
+    }
+}

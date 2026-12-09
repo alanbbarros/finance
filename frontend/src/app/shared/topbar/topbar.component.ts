@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
 import { ThemeService } from '../../services/theme.service';
 import { CalendarService } from '../../services/calendar.service';
+import { AuthService } from '../../services/auth/auth.service';
 
 const PAGE_NAMES: Record<string, string> = {
   '': 'Visão geral',
@@ -62,6 +63,7 @@ const PAGE_NAMES: Record<string, string> = {
         >
           {{ theme.theme() === 'light' ? '◑' : '◐' }}
         </button>
+        <button class="gf-btn gf-btn--ghost" type="button" (click)="auth.logout()">Sair</button>
         @if (showMonthStepper()) {
           <div class="cm-month-stepper">
             <button class="cm-step" aria-label="Mês anterior" (click)="calendar.prevMonth()">‹</button>
@@ -83,6 +85,7 @@ export class TopbarComponent {
   private router = inject(Router);
   readonly theme = inject(ThemeService);
   readonly calendar = inject(CalendarService);
+  readonly auth = inject(AuthService);
 
   readonly displayCrumb: Signal<string>;
 

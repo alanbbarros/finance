@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PROJECT = 'finance-sandbox';
-const PORTS = { POSTGRES_PORT: '55432', APP_PORT: '14200' };
+const PORTS = { POSTGRES_PORT: '55432', APP_PORT: '14200', OIDC_PORT: '14300' };
 // Um processo só serve o Angular (/) e a API (/api).
 const WEB = `http://localhost:${PORTS.APP_PORT}`;
 const API = `${WEB}/api`;
@@ -25,13 +25,18 @@ const API = `${WEB}/api`;
 // (inclusive BIND_ADDRESS: o sandbox fica sempre no loopback, ADR 0027).
 const env = { ...process.env };
 for (const key of Object.keys(env)) {
-  if (/^(POSTGRES_(DB|USER|PASSWORD|PORT)|SPRING_DATASOURCE_\w+|APP_PORT|BIND_ADDRESS|CONTAINER_PREFIX)$/.test(key)) delete env[key];
+  if (/^(POSTGRES_(DB|USER|PASSWORD|PORT)|SPRING_DATASOURCE_\w+|APP_PORT|OIDC_PORT|BIND_ADDRESS|CONTAINER_PREFIX|GOOGLE_CLIENT_\w+|APP_OWNER_EMAIL)$/.test(key)) delete env[key];
 }
 Object.assign(env, PORTS, { CONTAINER_PREFIX: PROJECT });
 const compose = (...args) => {
   const result = spawnSync(
     'docker',
-    ['compose', '-p', PROJECT, '--env-file', join(root, '.env.example'), '-f', join(root, 'docker-compose.yml'), ...args],
+    [
+      'compose', '-p', PROJECT, '--env-file', join(root, '.env.example'),
+      // Por cima do compose normal: o login vai para o OIDC de mentira.
+      '-f', join(root, 'docker-compose.yml'), '-f', join(root, 'docker-compose.sandbox.yml'),
+      ...args,
+    ],
     { stdio: 'inherit', env, cwd: root },
   );
   if (result.status !== 0) process.exit(result.status ?? 1);
@@ -61,7 +66,7 @@ const command = process.argv[2] ?? 'up';
 if (command === 'down') {
   compose('down', '--volumes', '--remove-orphans');
 } else if (command === 'up') {
-  compose('up', '--build', '--detach', '--wait', 'postgres', 'app');
+  compose('up', '--build', '--detach', '--wait', 'postgres', 'oidc', 'app');
   await waitForApi();
   const seed = spawnSync(process.execPath, [join(root, 'scripts', 'seed-dev.mjs')], {
     stdio: 'inherit',
