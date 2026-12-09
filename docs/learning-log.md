@@ -62,3 +62,16 @@ Ao fim de cada fase: o que aprendi, armadilhas e como replicar no SaaS.
   escopo mínimo e aprovação manual é a alternativa.
 - Para o SaaS: decidir o fornecedor só depois de criar a conta de teste e
   ver o que o cadastro exige.
+
+## Fase 2: fuso horário e relógio injetado (2026-12-09)
+- O servidor do Render roda em UTC. Entre 21h e 0h de Brasília, o UTC já
+  está no dia seguinte: com `LocalDate.now()`, a parcela de amanhã daria
+  baixa hoje à noite. "Hoje" passa a vir de um `Clock` fixo em
+  `America/Sao_Paulo`, e os `@Scheduled` declaram `zone` explicitamente.
+- `Clock` injetado deixa testar 23h59 e 00h01 sem mexer no relógio da máquina
+  (e acabou com um teste que dependia do dia em que rodava).
+- `LocalDate` → coluna `date` não sofre conversão de fuso no driver do
+  Postgres: um teste grava com a JVM em +14h e -11h e confere a data.
+  Por isso não foi preciso `hibernate.jdbc.time_zone`.
+- Fixar o fuso da JVM e do container (`-Duser.timezone`, `TZ`) fica para o
+  PR da imagem; com o `Clock`, isso só afeta logs e datas de auditoria.

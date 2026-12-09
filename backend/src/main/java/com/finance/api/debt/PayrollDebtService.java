@@ -1,5 +1,7 @@
 package com.finance.api.debt;
 
+import com.finance.api.config.TimeConfig;
+import java.time.Clock;
 import java.time.LocalDate;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -15,16 +17,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class PayrollDebtService {
 
     private final DebtRepository debtRepository;
+    private final Clock clock;
 
-    public PayrollDebtService(DebtRepository debtRepository) {
+    public PayrollDebtService(DebtRepository debtRepository, Clock clock) {
         this.debtRepository = debtRepository;
+        this.clock = clock;
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    @Scheduled(cron = "0 10 0 * * *")
+    @Scheduled(cron = "0 10 0 * * *", zone = TimeConfig.ZONE_ID)
     @Transactional
     public void settleDueInstallments() {
-        settleDueInstallments(LocalDate.now());
+        settleDueInstallments(LocalDate.now(clock));
     }
 
     @Transactional

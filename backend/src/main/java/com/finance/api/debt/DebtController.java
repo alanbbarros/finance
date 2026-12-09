@@ -11,6 +11,7 @@ import com.finance.api.transaction.Transaction;
 import com.finance.api.transaction.TransactionRepository;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -37,16 +38,19 @@ public class DebtController {
     private final DebtInstallmentRepository installmentRepository;
     private final CardRepository cardRepository;
     private final TransactionRepository transactionRepository;
+    private final Clock clock;
 
     public DebtController(
             DebtRepository repository,
             DebtInstallmentRepository installmentRepository,
             CardRepository cardRepository,
-            TransactionRepository transactionRepository) {
+            TransactionRepository transactionRepository,
+            Clock clock) {
         this.repository = repository;
         this.installmentRepository = installmentRepository;
         this.cardRepository = cardRepository;
         this.transactionRepository = transactionRepository;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -305,13 +309,14 @@ public class DebtController {
 
         installment.setStatus("paid");
         installment.setPaidAmount(installment.getPlannedAmount());
-        installment.setPaidAt(LocalDate.now());
+        LocalDate today = LocalDate.now(clock);
+        installment.setPaidAt(today);
 
         // Consignado: desconta direto do salario, nao existe evento de caixa.
         if (!debt.isPayrollDeducted()) {
             Transaction tx = new Transaction();
             tx.setDebtPayment(true);
-            tx.setDate(LocalDate.now());
+            tx.setDate(today);
             tx.setAmount(installment.getPlannedAmount().negate());
             tx.setCategory(debt.getCategory());
             tx.setLabel("Parcela " + installment.getSequenceNo() + "/" + debt.getTotalInstallments() + " - "

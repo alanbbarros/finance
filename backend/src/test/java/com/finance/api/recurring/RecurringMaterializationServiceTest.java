@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.finance.api.support.TestClocks;
 import com.finance.api.transaction.Transaction;
 import com.finance.api.transaction.TransactionRepository;
 import java.math.BigDecimal;
@@ -20,8 +21,8 @@ class RecurringMaterializationServiceTest {
 
     private final RecurringTransactionRepository recurringRepository = mock(RecurringTransactionRepository.class);
     private final TransactionRepository transactionRepository = mock(TransactionRepository.class);
-    private final RecurringMaterializationService service =
-            new RecurringMaterializationService(recurringRepository, transactionRepository);
+    private final RecurringMaterializationService service = new RecurringMaterializationService(
+            recurringRepository, transactionRepository, TestClocks.saoPaulo("2026-06-15T12:00"));
 
     @Test
     void materializeRangeCreatesScheduledTransactionsWithinEffectiveRange() {
@@ -115,6 +116,30 @@ class RecurringMaterializationServiceTest {
 
         verify(transactionRepository, never()).existsByRecurringAndDate(eq(rule), any(LocalDate.class));
         verify(transactionRepository, never()).save(any(Transaction.class));
+    }
+
+    @Test
+    void dailyRunAt2359StillMaterializesTodaysOccurrence() {
+        // 30/06 às 23h59 em Brasília (em UTC já é 01/07): a ocorrência de 30/06 é de hoje.
+        firstMaterializedDate("2026-06-30T23:59", LocalDate.of(2026, 6, 30));
+    }
+
+    @Test
+    void dailyRunAt0001StartsFromTheNewDay() {
+        firstMaterializedDate("2026-07-01T00:01", LocalDate.of(2026, 7, 30));
+    }
+
+    private void firstMaterializedDate(String saoPauloNow, LocalDate expected) {
+        RecurringMaterializationService daily = new RecurringMaterializationService(
+                recurringRepository, transactionRepository, TestClocks.saoPaulo(saoPauloNow));
+        RecurringTransaction rule = rule(30, LocalDate.of(2026, 1, 1), null);
+        when(recurringRepository.findByActiveTrue()).thenReturn(java.util.List.of(rule));
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+
+        daily.materializeDaily();
+
+        verify(transactionRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+        assertThat(captor.getAllValues().get(0).getDate()).isEqualTo(expected);
     }
 
     private static RecurringTransaction rule(int dayOfMonth, LocalDate startDate, LocalDate endDate) {
