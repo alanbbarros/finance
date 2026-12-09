@@ -63,7 +63,8 @@ TABLES_SQL="select count(*) from information_schema.tables
 # contagem exata por tabela, sem ler conteúdo.
 COUNTS_SQL="select coalesce(string_agg(format('select %L, count(*) from public.%I', table_name, table_name),
   ' union all ' order by table_name), 'select null, null where false')
-  from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'"
+  from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'
+  and table_name not like 'spring\_session%'"
 counts() { # src_psql | dst_psql
   local query
   query=$("$1" -c "$COUNTS_SQL")
@@ -112,9 +113,11 @@ dump="$workdir/finance.dump"
 
 log "==> pg_dump da origem (formato custom, sem dono nem grants)"
 # Sem dono e sem grants: no Neon tudo passa a pertencer ao role do app
-# (finance_app), que é quem roda o Flyway.
+# (finance_app), que é quem roda o Flyway. Sessões de login locais não vão:
+# só a estrutura das tabelas do Spring Session (as contagens as ignoram).
 docker exec "$SOURCE_CONTAINER" pg_dump -U "$SOURCE_USER" -d "$SOURCE_DB" \
-  --format=custom --no-owner --no-privileges >"$dump"
+  --format=custom --no-owner --no-privileges \
+  --exclude-table-data='spring_session*' >"$dump"
 log "    $(du -h "$dump" | cut -f1) no dump"
 
 log "==> pg_restore no Neon (transação única: ou entra tudo, ou nada)"
