@@ -166,6 +166,11 @@ Ao fim de cada fase: o que aprendi, armadilhas e como replicar no SaaS.
   de cada minuto desligada (`cleanup-cron: "-"`), para não acordar o Neon
   (ADR 0018). Sessão expirada já é recusada na leitura; apagar as linhas é só
   arrumação, e vai para uma rotina diária.
+- A rotina diária (`SessionCleanupJob`, 00:20 de Brasília e na subida) é um
+  `DELETE ... WHERE expiry_time < ?` próprio com o `Clock` injetado, e não o
+  `cleanUpExpiredSessions()` do Spring Session, que lê o relógio do sistema e
+  não deixa o teste fixar o instante. O schema é nosso (V10), então o SQL não
+  fica preso a detalhe interno; os atributos saem pelo `ON DELETE CASCADE`.
 - CSRF ligado em todas as cadeias do Spring Security, inclusive a dos arquivos
   estáticos: ela só aceita GET/HEAD, então o CSRF não age ali (token carregado
   sob demanda, nada gravado) e um POST para um `.js` cai na cadeia principal e

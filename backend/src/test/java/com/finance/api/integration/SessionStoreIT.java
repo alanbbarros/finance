@@ -2,11 +2,15 @@ package com.finance.api.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.finance.api.auth.SessionCleanupJob;
+import com.finance.api.config.TimeConfig;
 import com.finance.api.support.PostgresIntegrationTest;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Clock;
+import java.time.Instant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +22,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Sessões no Postgres (ADR 0008), sem a limpeza a cada minuto (ADR 0018). Sem a
+ * Sessões no Postgres (ADR 0008) e limpeza uma vez por dia (ADR 0018). Sem a
  * transação desfeita da classe base: a sessão é gravada pelo servidor em outra
  * transação, e o teste precisa enxergar o que foi de fato gravado.
  */
@@ -34,6 +38,9 @@ class SessionStoreIT extends PostgresIntegrationTest {
 
     @Autowired
     Environment env;
+
+    @Autowired
+    SessionCleanupJob cleanup;
 
     @AfterEach
     void deleteSessions() {
@@ -127,7 +134,53 @@ class SessionStoreIT extends PostgresIntegrationTest {
     }
 
     @Test
+    void dailyCleanupDeletesOnlySessionsExpiredAtTheClocksInstant() {
+        Instant now = Instant.parse("2026-12-10T03:20:00Z"); // 00:20 em São Paulo
+        long nowMillis = now.toEpochMilli();
+        insertSession("expired", nowMillis - 1);
+        jdbc.update(
+                "insert into spring_session_attributes (session_primary_id, attribute_name, attribute_bytes)"
+                        + " values (?, ?, ?)",
+                "expired",
+                "SPRING_SECURITY_CONTEXT",
+                new byte[] {0});
+        insertSession("expires-now", nowMillis);
+        insertSession("valid", nowMillis + 3_600_000);
+
+        new SessionCleanupJob(jdbc, Clock.fixed(now, TimeConfig.ZONE)).deleteExpiredSessions();
+
+        assertThat(jdbc.queryForList("select trim(primary_id) from spring_session order by 1", String.class))
+                .containsExactly("expires-now", "valid");
+        // Os atributos da sessão apagada saem junto (ON DELETE CASCADE).
+        assertThat(jdbc.queryForObject("select count(*) from spring_session_attributes", Integer.class))
+                .isZero();
+    }
+
+    @Test
+    void theCleanupBeanUsesTheAppClock() {
+        // O relógio do app é o de agora: a sessão de 1 s atrás expirou, a de
+        // daqui a 1 h não.
+        long now = System.currentTimeMillis();
+        insertSession("expired", now - 1_000);
+        insertSession("valid", now + 3_600_000);
+
+        cleanup.deleteExpiredSessions();
+
+        assertThat(jdbc.queryForList("select trim(primary_id) from spring_session", String.class))
+                .containsExactly("valid");
+    }
+
+    @Test
     void springSessionsOwnEveryMinuteCleanupIsOff() {
         assertThat(env.getProperty("spring.session.jdbc.cleanup-cron")).isEqualTo("-");
+    }
+
+    private void insertSession(String id, long expiryTime) {
+        jdbc.update(
+                "insert into spring_session (primary_id, session_id, creation_time, last_access_time,"
+                        + " max_inactive_interval, expiry_time) values (?, ?, 0, 0, 60, ?)",
+                id,
+                id,
+                expiryTime);
     }
 }
