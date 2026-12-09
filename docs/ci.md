@@ -107,9 +107,10 @@ commit nosso). Os resultados ficam em *Security > Code scanning*.
   para a Fase 6, depois que a Fase 2 consolidar o Dockerfile único e a imagem
   for publicada no GHCR.
 - **Por que o Trivy ainda não é obrigatório:** na `main` de hoje ele acha
-  CVEs HIGH no Angular (corrigidas a partir da 21.2.25, entram com o PR
-  agrupado do Dependabot) e `DS-0002` (container rodando como root) nos dois
-  Dockerfiles, que a Fase 2 está reescrevendo. Ele entra na lista de checks
+  CVEs HIGH no Angular (corrigidas a partir da 21.2.25) e no driver JDBC do
+  Postgres (42.7.10, vindo do Spring Boot 4.0.6; corrigido na 42.7.12), que
+  entram com os PRs agrupados do Dependabot, e `DS-0002` (container rodando
+  como root) nos dois Dockerfiles, que a Fase 2 está reescrevendo. Ele entra na lista de checks
   obrigatórios quando a `main` estiver limpa; obrigar antes travaria todo PR
   por um problema que o PR não causou.
 - **Falso positivo ou risco aceito:** registrar no `.trivyignore` (na raiz)
