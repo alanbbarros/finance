@@ -24,7 +24,11 @@ RUN java -Djarmode=tools -jar target/finance-api.jar extract --destination /extr
 
 # --- 3. Runtime ------------------------------------------------------------
 FROM eclipse-temurin:21-jre-alpine
-RUN apk add --no-cache tzdata \
+# apk upgrade: a imagem base é republicada de tempos em tempos, mas os pacotes
+# do Alpine (openssl, busybox...) recebem correção antes disso. Cada release
+# sai com as correções do dia, e o Trivy da imagem (deploy.yml) confere.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache tzdata \
     && addgroup -S app && adduser -S -G app app
 WORKDIR /app
 COPY --from=api --chown=app:app /extracted/ ./
