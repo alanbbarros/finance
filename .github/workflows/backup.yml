@@ -1,0 +1,95 @@
+# Backup diário do banco de produção (ADR 0024).
+#
+# pg_dump do Neon com o role só leitura `finance_backup`, criptografado com
+# `age` (só a chave pública mora aqui; a privada fica no gerenciador de senhas
+# do dono) e enviado a um bucket privado do Backblaze B2 pela API S3. No fim
+# avisa o Healthchecks.io: se o aviso não chegar, o dono recebe e-mail
+# (ADR 0023). Isso cobre também o GitHub desativando o cron de repositório
+# público depois de 60 dias sem commits.
+#
+# Configuração e teste de restauração: docs/backup.md.
+name: backup
+
+on:
+  # 06:15 UTC = 03:15 em Brasília, longe do horário de uso.
+  schedule:
+    - cron: "15 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: backup
+    # Desligado até a infraestrutura existir (variável do repositório
+    # BACKUP_ENABLED=true): sem isso o cron falharia todo dia.
+    if: vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Segredos e variáveis do backup só existem neste environment, que só
+    # aceita a main (docs/backup.md).
+    environment: backup
+    env:
+      HC_URL: ${{ secrets.HEALTHCHECKS_BACKUP_URL }}
+    steps:
+      - name: Avisar início ao Healthchecks.io
+        run: curl -fsS -m 10 --retry 3 -o /dev/null "$HC_URL/start"
+
+      # pg_dump precisa ser da mesma major do servidor ou mais nova (Neon e
+      # compose em Postgres 17). O runner traz outra versão: instala a 17 do
+      # repositório oficial (PGDG) e o age do Ubuntu.
+      - name: Instalar pg_dump 17 e age
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-17 age
+          /usr/lib/postgresql/17/bin/pg_dump --version
+          age --version
+
+      # O dump em claro existe só no disco efêmero do runner, que é destruído
+      # no fim do job; o que sai daqui é o arquivo .age.
+      - name: Dump, validação e criptografia
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          # Dados de sessão (Spring Session) não entram: são descartáveis e
+          # guardam tokens de login.
+          /usr/lib/postgresql/17/bin/pg_dump \
+            --dbname="$BACKUP_DATABASE_URL" \
+            --format=custom --no-owner --no-privileges \
+            --exclude-table-data='spring_session*' \
+            --file=finance.dump
+          # Arquivo que o pg_restore não consegue listar não é backup.
+          /usr/lib/postgresql/17/bin/pg_restore --list finance.dump > /dev/null
+          age --recipient "$AGE_RECIPIENT" --output finance.dump.age finance.dump
+          shred -u finance.dump
+          ls -l finance.dump.age
+
+      # B2 pela API S3 (AWS CLI já vem no runner). A região está no endpoint:
+      # https://s3.<região>.backblazeb2.com. A chave só escreve neste bucket;
+      # a retenção é a regra de ciclo de vida do próprio bucket.
+      - name: Enviar ao Backblaze B2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          B2_BUCKET: ${{ vars.B2_BUCKET }}
+          B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
+        run: |
+          AWS_DEFAULT_REGION="$(printf '%s' "$B2_S3_ENDPOINT" | sed -E 's#^https://s3\.([^.]+)\..*#\1#')"
+          export AWS_DEFAULT_REGION
+          key="finance/$(date -u +%Y/%m)/finance-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
+          aws s3 cp finance.dump.age "s3://$B2_BUCKET/$key" \
+            --endpoint-url "$B2_S3_ENDPOINT" --only-show-errors
+          echo "Enviado: $key"
+
+      - name: Avisar sucesso ao Healthchecks.io
+        run: curl -fsS -m 10 --retry 3 -o /dev/null "$HC_URL"
+
+      - name: Avisar falha ao Healthchecks.io
+        if: failure()
+        run: curl -fsS -m 10 --retry 3 -o /dev/null "$HC_URL/fail"
