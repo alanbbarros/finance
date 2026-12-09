@@ -90,7 +90,33 @@ Chega num PR próprio da Fase 4.
 
 ## Checks obrigatórios na `main`
 
-Chega num PR próprio da Fase 4.
+O ruleset `main` (criado por `infra/github/setup-repo.sh`) exige que estes
+checks passem antes do merge:
+
+`backend`, `frontend`, `gitleaks`, `commitlint`, `codeql (java-kotlin)`,
+`codeql (javascript-typescript)`, `codeql (actions)`.
+
+- **O check é o nome do job.** Renomeou um job? Atualize `DEFAULT_CHECKS` no
+  script e rode de novo; senão todo PR fica esperando um check que não vem.
+- **Só vale se vier do GitHub Actions** (`integration_id` 15368). Sem isso,
+  qualquer integração com acesso de escrita poderia marcar `backend` como
+  verde por conta própria.
+- **Branch atualizada** (`strict`): o PR precisa estar em dia com a `main`
+  (botão *Update branch*), para o CI ter testado exatamente o que vai entrar.
+- **Fora da lista:** `trivy` (até a `main` ficar sem achados) e `e2e smoke`
+  (opcional). Para incluir o Trivy depois, acrescente `trivy` ao
+  `DEFAULT_CHECKS` e rode o script.
+- **Ordem de ativação:** rodar o script só depois que os workflows de CI e
+  CodeQL estiverem na `main` **e** o release-please usar o GitHub App (seção
+  abaixo). PR aberto com o `GITHUB_TOKEN` não dispara workflows; o PR de
+  release ficaria preso sem os checks.
+
+```bash
+bash infra/github/setup-repo.sh alanbbarros/finance
+```
+
+O script é idempotente: atualiza o ruleset existente e o rótulo `e2e` em vez
+de duplicar.
 
 ## release-please com GitHub App
 

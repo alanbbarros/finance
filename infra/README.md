@@ -10,4 +10,4 @@ Scripts que criam e configuram a infraestrutura. Regras:
 
 | Script | O que faz |
 | --- | --- |
-| `github/setup-repo.sh <dono/repo>` | Merge só por squash, permissões do Actions, Dependabot, secret scanning e o ruleset que protege a `main` |
+| `github/setup-repo.sh <dono/repo>` | Merge só por squash, permissões do Actions, Dependabot, secret scanning, o ruleset que protege a `main` (com os checks obrigatórios do CI) e o rótulo `e2e` |

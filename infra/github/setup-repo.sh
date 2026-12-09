@@ -3,15 +3,23 @@
 # Idempotente: pode rodar de novo a qualquer momento (atualiza em vez de duplicar).
 #
 #   bash infra/github/setup-repo.sh alanbbarros/finance
-#   REQUIRED_CHECKS="build,test" bash infra/github/setup-repo.sh alanbbarros/finance
+#   REQUIRED_CHECKS="backend,frontend" bash infra/github/setup-repo.sh alanbbarros/finance
+#   REQUIRED_CHECKS="" bash infra/github/setup-repo.sh ...   # nenhum check obrigatório
 #
 # Requer: gh autenticado com permissão de admin no repositório.
 set -euo pipefail
 
 REPO="${1:?uso: setup-repo.sh <dono/repo>}"
-# Checks de CI que precisam passar para o merge (nomes dos jobs). Vazio até a
-# Fase 4 criar o workflow de PR.
-REQUIRED_CHECKS="${REQUIRED_CHECKS:-}"
+# Checks de CI que precisam passar para o merge: o "name:" de cada job em
+# .github/workflows (ver docs/ci.md). Um nome que nenhum workflow produz trava
+# todos os merges em "Expected"; renomeou o job, atualize aqui e rode de novo.
+# Trivy fica de fora até a main estar sem achados (docs/ci.md).
+DEFAULT_CHECKS="backend,frontend,gitleaks,commitlint"
+DEFAULT_CHECKS+=",codeql (java-kotlin),codeql (javascript-typescript),codeql (actions)"
+REQUIRED_CHECKS="${REQUIRED_CHECKS-$DEFAULT_CHECKS}"
+# Só aceita o check se vier do GitHub Actions (id do app 15368). Sem isso,
+# qualquer integração com acesso ao repo poderia reportar "backend: success".
+ACTIONS_APP_ID=15368
 
 echo "==> Merge: só squash, título do PR vira a mensagem; apaga a branch após o merge"
 gh api -X PATCH "repos/$REPO" --silent \
@@ -37,7 +45,9 @@ JSON
 echo "==> Ruleset 'main': só entra por PR, histórico linear, sem force push nem exclusão"
 checks_json="[]"
 if [ -n "$REQUIRED_CHECKS" ]; then
-  checks_json=$(printf '%s' "$REQUIRED_CHECKS" | tr ',' '\n' | sed 's/.*/{"context":"&"}/' | paste -sd, - | sed 's/^/[/;s/$/]/')
+  checks_json=$(printf '%s' "$REQUIRED_CHECKS" | tr ',' '\n' \
+    | sed "s/.*/{\"context\":\"&\",\"integration_id\":$ACTIONS_APP_ID}/" | paste -sd, - | sed 's/^/[/;s/$/]/')
+  echo "    checks obrigatórios: $REQUIRED_CHECKS"
 fi
 status_rule=""
 if [ "$checks_json" != "[]" ]; then
@@ -73,5 +83,9 @@ else
   printf '%s' "$ruleset" | gh api -X POST "repos/$REPO/rulesets" --silent --input -
   echo "    ruleset criado"
 fi
+
+echo "==> Rótulo 'e2e': no PR, dispara o smoke Playwright (.github/workflows/e2e.yml)"
+gh label create e2e --repo "$REPO" --force \
+  --color 1d76db --description "Roda o smoke E2E (Playwright) neste PR"
 
 echo "==> Pronto. Confira em https://github.com/$REPO/settings/rules"
