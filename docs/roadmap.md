@@ -43,6 +43,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 
 - [ ] Login Google (OIDC) no padrão BFF
 - [ ] Limpeza diária do Spring Session (ADR 0018)
+- [x] Ambiente local fechado: portas no loopback e hook de segredos que bloqueia (ADR 0027, #57)
 
 ## 4. CI 🔄
 

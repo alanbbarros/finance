@@ -21,10 +21,11 @@ const WEB = `http://localhost:${PORTS.APP_PORT}`;
 const API = `${WEB}/api`;
 
 // Variáveis exportadas no seu shell venceriam o --env-file na interpolação do
-// compose; removê-las garante que o sandbox use só os valores do .env.example.
+// compose; removê-las garante que o sandbox use só os valores do .env.example
+// (inclusive BIND_ADDRESS: o sandbox fica sempre no loopback, ADR 0027).
 const env = { ...process.env };
 for (const key of Object.keys(env)) {
-  if (/^(POSTGRES_(DB|USER|PASSWORD|PORT)|SPRING_DATASOURCE_\w+|APP_PORT|CONTAINER_PREFIX)$/.test(key)) delete env[key];
+  if (/^(POSTGRES_(DB|USER|PASSWORD|PORT)|SPRING_DATASOURCE_\w+|APP_PORT|BIND_ADDRESS|CONTAINER_PREFIX)$/.test(key)) delete env[key];
 }
 Object.assign(env, PORTS, { CONTAINER_PREFIX: PROJECT });
 const compose = (...args) => {
