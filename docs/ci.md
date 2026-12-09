@@ -103,15 +103,18 @@ dispara outros workflows, de propósito, para evitar loops. Com ele:
 - o PR de release não roda o CI, e com checks obrigatórios fica preso;
 - a release criada não dispara o workflow de deploy (Fase 6).
 
-**Por que App e não um token pessoal (PAT):** o PAT age como você, em todos
-os seus repositórios, e costuma durar meses. O token do App é gerado a cada
+**Por que App e não um token pessoal (PAT):** mesmo o PAT *fine-grained*,
+restrito a um repositório, age como você e vale meses (até expirar e quebrar
+o release, à espera de rotação manual). O token do App é gerado a cada
 execução, vale 1 hora, só neste repositório e só com as permissões pedidas;
 os commits e o PR aparecem como o bot do App, não como você.
 
 **Onde ficam as credenciais:** no environment `release` do GitHub, que só a
 `main` pode usar (ADR 0021). Um workflow numa branch qualquer não lê a chave.
 O client ID não é segredo (vai em *variável*); a chave privada é (vai em
-*secret*).
+*secret*). Efeito colateral aceito: cada push na `main` registra um
+"deployment" no environment `release` (a aba *Deployments* mostra essas
+execuções ao lado dos deploys reais da Fase 6).
 
 ### Passo a passo (feito pelo dono do repositório)
 
@@ -133,7 +136,8 @@ O client ID não é segredo (vai em *variável*); a chave privada é (vai em
    *Install*.
 4. **Cadastrar no environment:** no repositório, *Settings* >
    *Environments* > *New environment* > nome **`release`** > *Configure
-   environment*.
+   environment* (se ele já existir, por exemplo criado sozinho por uma
+   execução do workflow, abra-o e confira a regra de branch abaixo).
    - *Deployment branches and tags:* **Selected branches and tags** > *Add
      deployment branch or tag rule* > `main`.
    - *Environment variables* > *Add variable*: nome
