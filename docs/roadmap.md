@@ -73,8 +73,8 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 
 - [x] Workflow `deploy`: imagem no GHCR com scan do Trivy, aprovação no
   environment `production`, deploy hook do Render, espera da versão e smoke;
-  rollback por `workflow_dispatch` (`docs/runbook.md`, #PR6)
-- [x] Versão da release em `/api/actuator/info` (#PR6)
+  rollback por `workflow_dispatch` (`docs/runbook.md`, #69)
+- [x] Versão da release em `/api/actuator/info` (#69)
 - [ ] Environment `production`: rodar `infra/github/setup-repo.sh` e
   cadastrar `RENDER_DEPLOY_HOOK_URL` e `PRODUCTION_URL` (você, `docs/deploy.md`)
 - [ ] Trivy da imagem verde: atualizar o Spring Boot (as CVEs do 4.0.6
