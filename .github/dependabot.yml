@@ -68,6 +68,11 @@ updates:
       security:
         applies-to: security-updates
         patterns: ["*"]
+      # @commitlint/cli e @commitlint/config-conventional só funcionam na
+      # mesma major: separados, cada PR quebra o próprio commitlint.
+      commitlint:
+        patterns: ["@commitlint/*"]
+        update-types: [major]
       minor-patch:
         patterns: ["*"]
         update-types: [minor, patch]
