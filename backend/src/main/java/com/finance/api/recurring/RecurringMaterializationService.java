@@ -30,7 +30,10 @@ public class RecurringMaterializationService {
         this.clock = clock;
     }
 
+    // Chamado pelo proxy: sem o @Transactional aqui, a chamada interna a
+    // materializeDaily() não abriria transação.
     @EventListener(ApplicationReadyEvent.class)
+    @Transactional
     public void materializeOnStartup() {
         materializeDaily();
     }
