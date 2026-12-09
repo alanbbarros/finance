@@ -17,14 +17,14 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /frontend
-    schedule: &weekly
+    schedule:
       interval: weekly
       day: monday
       time: "06:00"
       timezone: America/Sao_Paulo
-    cooldown: &cooldown
+    cooldown:
       default-days: 5
-    commit-message: &build
+    commit-message:
       prefix: build
       include: scope # build(deps): ... e build(deps-dev): ...
     groups:
@@ -48,9 +48,16 @@ updates:
   # Ferramentas da raiz (commitlint, lefthook).
   - package-ecosystem: npm
     directory: /
-    schedule: *weekly
-    cooldown: *cooldown
-    commit-message: *build
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: build
+      include: scope
     groups:
       security:
         applies-to: security-updates
@@ -61,9 +68,16 @@ updates:
 
   - package-ecosystem: maven
     directory: /backend
-    schedule: *weekly
-    cooldown: *cooldown
-    commit-message: *build
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: build
+      include: scope
     groups:
       security:
         applies-to: security-updates
@@ -74,8 +88,13 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    schedule: *weekly
-    cooldown: *cooldown
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
     commit-message:
       prefix: ci
       include: scope # ci(deps): ...
@@ -91,9 +110,16 @@ updates:
   # troca os dois Dockerfiles por um único, e o glob continua valendo.
   - package-ecosystem: docker
     directories: ["/**"]
-    schedule: *weekly
-    cooldown: *cooldown
-    commit-message: *build
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: build
+      include: scope
     # Major de imagem base = troca de runtime (Java 21 -> 25, Node 24 -> 26,
     # Postgres 17 -> 18): decisão deliberada, não PR automático.
     ignore:
@@ -110,9 +136,16 @@ updates:
   # Imagem do Postgres no compose de dev/sandbox.
   - package-ecosystem: docker-compose
     directory: /
-    schedule: *weekly
-    cooldown: *cooldown
-    commit-message: *build
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: build
+      include: scope
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
