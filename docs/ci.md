@@ -85,7 +85,35 @@ obrigatório.
 
 ## Segurança (CodeQL e Trivy)
 
-Chega num PR próprio da Fase 4.
+Os dois rodam em PR, na `main` e toda segunda-feira (ameaça nova aparece sem
+commit nosso). Os resultados ficam em *Security > Code scanning*.
+
+| Workflow / job | O que faz | Por quê |
+| --- | --- | --- |
+| `CodeQL` / `codeql (java-kotlin)`, `codeql (javascript-typescript)`, `codeql (actions)` | Análise estática (SAST): fluxo de dados de entrada não confiável até SQL, HTML, shell etc. | Pega vulnerabilidade no **nosso** código; grátis em repo público (ADR 0014) |
+| `Trivy` / `trivy` | Modo `fs` com `vuln` + `misconfig`: CVEs nas dependências (`package-lock.json`, `pom.xml`) e configuração insegura em Dockerfiles/compose | Pega vulnerabilidade no código **dos outros** e em IaC |
+
+- **CodeQL com `build-mode: none`:** analisa o fonte sem compilar. No Java
+  evita um segundo `mvn` (o job `backend` já compila), com perda pequena de
+  precisão. A linguagem `actions` analisa os próprios workflows.
+- **Trivy falha só em HIGH/CRITICAL com correção disponível**
+  (`ignore-unfixed`). Sem correção, o PR não tem o que fazer; o achado fica
+  visível no Code scanning mesmo assim. O SARIF é publicado também quando o
+  job falha.
+- **`fs` + `config` numa passada:** o modo `config` é o `fs` restrito ao
+  scanner `misconfig`; rodar os dois scanners juntos lê o repositório uma vez.
+- **Scan da imagem** (pacotes do sistema operacional na imagem final) fica
+  para a Fase 6, depois que a Fase 2 consolidar o Dockerfile único e a imagem
+  for publicada no GHCR.
+- **Por que o Trivy ainda não é obrigatório:** na `main` de hoje ele acha
+  CVEs HIGH no Angular (corrigidas a partir da 21.2.25, entram com o PR
+  agrupado do Dependabot) e `DS-0002` (container rodando como root) nos dois
+  Dockerfiles, que a Fase 2 está reescrevendo. Ele entra na lista de checks
+  obrigatórios quando a `main` estiver limpa; obrigar antes travaria todo PR
+  por um problema que o PR não causou.
+- **Falso positivo ou risco aceito:** registrar no `.trivyignore` (na raiz)
+  com o ID, o motivo e uma data de revisão, nunca baixar a severidade
+  do workflow.
 
 ## Dependabot
 
