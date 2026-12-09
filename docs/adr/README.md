@@ -10,6 +10,15 @@ fizemos assim e o que descartamos?".
 
 Para criar um novo: copie `0000-template.md` para o próximo número livre.
 
+**Visão de conjunto:** [`docs/arquitetura.excalidraw`](../arquitetura.excalidraw)
+mostra num só desenho a arquitetura e a infraestrutura de ponta a ponta (dev
+local, GitHub e CI/CD, produção no Render e no Neon, operação e as camadas do
+app), com o porquê e o número do ADR em cada parte. Abra em
+[excalidraw.com](https://excalidraw.com) (menu > Abrir) ou com a extensão
+Excalidraw do VS Code. O arquivo é gerado por
+`node scripts/docs/arquitetura-excalidraw.mjs`: mudanças de conteúdo vão no
+script, e rodá-lo de novo sobrescreve edições feitas à mão no desenho.
+
 | Nº | Decisão | Status |
 |----|---------|--------|
 | [0001](0001-registrar-decisoes-em-adr.md) | Registrar decisões em ADRs | Aceito |
