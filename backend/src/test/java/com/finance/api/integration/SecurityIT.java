@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.finance.api.support.PostgresIntegrationTest;
+import java.net.URI;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,6 +38,14 @@ class SecurityIT extends PostgresIntegrationTest {
     void apiRequiresLoginAndAnswers401InsteadOfRedirecting() throws Exception {
         mvc.perform(get("/api/cards")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void percentEncodedApiPathStillRequiresLogin() throws Exception {
+        // "%61" = "a": o Spring MVC decodifica e chega ao controller de /api;
+        // a segurança tem de enxergar o mesmo caminho.
+        mvc.perform(get(URI.create("/%61pi/cards"))).andExpect(status().isUnauthorized());
+        mvc.perform(get(URI.create("/%61pi/budget-plans/2026.12"))).andExpect(status().isUnauthorized());
     }
 
     @Test

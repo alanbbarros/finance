@@ -80,8 +80,13 @@ public class SecurityConfig {
         // carregada; nesta cadeia sem sessão, o Spring Security trataria o
         // usuário logado como um login novo e trocaria o id da sessão, com a
         // resposta já enviada: o navegador ficaria com o id antigo e deslogado.
+        // Sem "%": o caminho aqui é o cru, mas o Spring MVC decodifica antes de
+        // escolher o controller. "/%61pi/x.y" não começa com "/api/" e mesmo
+        // assim chegaria a /api/x.y sem login. Nenhum arquivo do build tem "%";
+        // na dúvida, a cadeia principal decide (ela casa o caminho decodificado).
         return request.getDispatcherType() == DispatcherType.REQUEST
                 && ("GET".equals(method) || "HEAD".equals(method))
+                && path.indexOf('%') < 0
                 && !path.startsWith("/api/")
                 && path.substring(path.lastIndexOf('/') + 1).contains(".");
     }

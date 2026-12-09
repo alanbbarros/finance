@@ -29,6 +29,8 @@ class SecurityConfigTest {
                 .isFalse();
         assertThat(SecurityConfig.isStaticFileRead(request("GET", "/cartoes"))).isFalse();
         assertThat(SecurityConfig.isStaticFileRead(request("GET", "/api/me"))).isFalse();
+        assertThat(SecurityConfig.isStaticFileRead(request("GET", "/%61pi/budget-plans/2026.12")))
+                .isFalse();
         assertThat(SecurityConfig.isStaticFileRead(request("GET", "/api/actuator/health.json")))
                 .isFalse();
     }
