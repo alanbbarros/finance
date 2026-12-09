@@ -65,6 +65,18 @@ gh api -X PATCH "repos/$REPO" --silent --input - <<'JSON'
     "secret_scanning_push_protection": { "status": "enabled" } } }
 JSON
 
+echo "==> Environment 'release': chave do GitHub App do release-please, só para a main"
+# Cria o environment e a regra de branch; os valores (client ID e chave) o
+# dono cadastra no painel (docs/ci.md). PUT é idempotente.
+gh api -X PUT "repos/$REPO/environments/release" --silent --input - <<'JSON'
+{ "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }
+JSON
+if ! gh api "repos/$REPO/environments/release/deployment-branch-policies" \
+  --jq '.branch_policies[].name' | grep -qx main; then
+  gh api -X POST "repos/$REPO/environments/release/deployment-branch-policies" --silent \
+    -f name=main -f type=branch
+fi
+
 echo "==> Ruleset 'main': só entra por PR, histórico linear, sem force push nem exclusão"
 checks_json="[]"
 if [ -n "$REQUIRED_CHECKS" ]; then
