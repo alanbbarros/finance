@@ -15,7 +15,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 | 5. Infraestrutura | ⬜ |
 | 6. CD e releases | ⬜ |
 | 7. Go-live | ⬜ |
-| 8. Operação | ⬜ |
+| 8. Operação | 🔄 |
 | 9. Playbook para o SaaS | ⬜ |
 
 ## 0. Preparação ✅
@@ -69,12 +69,13 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [ ] Primeiro deploy em produção
 - [ ] Migração dos dados reais (só com OK)
 
-## 8. Operação ⬜
+## 8. Operação 🔄
 
 - [ ] Sentry
 - [ ] UptimeRobot
 - [ ] Healthchecks.io
-- [ ] Backup no Backblaze B2 com teste de restauração
+- [x] Workflow de backup diário criptografado e script de teste de restauração (#66)
+- [ ] Backup ligado no Backblaze B2 e primeiro teste de restauração ([backup.md](backup.md))
 
 ## 9. Playbook para o SaaS ⬜
 
