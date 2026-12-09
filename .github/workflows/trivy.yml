@@ -1,0 +1,63 @@
+# Trivy no repositório (modo fs): vulnerabilidades conhecidas nas dependências
+# (package-lock.json, pom.xml) e configuração insegura em IaC (Dockerfiles;
+# o Trivy não tem regras para docker-compose). O scan da imagem Docker fica para a Fase 6, quando a imagem única
+# da Fase 2 for publicada no GHCR.
+#
+# Política: falha só em HIGH/CRITICAL que já têm versão corrigida (sem
+# correção não há o que fazer no PR, só ruído). O SARIF vai para
+# Security > Code scanning mesmo quando o job falha.
+name: Trivy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Toda segunda às 06:30 UTC: CVEs novas aparecem sem nenhum commit nosso.
+  schedule:
+    - cron: "30 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  trivy:
+    name: trivy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # publicar o SARIF no Code scanning
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Fixar por SHA aqui não é detalhe: em 2026 as tags desta ação foram
+      # reapontadas para código malicioso. v0.36.0 traz o Trivy v0.70.0.
+      # scanners vuln + misconfig = os modos "fs" e "config" numa passada só
+      # (o modo config é o fs restrito a misconfig).
+      - name: Trivy (dependências e IaC)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+          format: sarif
+          output: trivy-results.sarif
+          exit-code: "1"
+
+      - name: Publicar SARIF
+        # Só se o Trivy chegou a escrever o relatório; senão o erro real (ex.:
+        # falha ao baixar o banco de CVEs) fica escondido atrás deste passo.
+        if: ${{ !cancelled() && hashFiles('trivy-results.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy
