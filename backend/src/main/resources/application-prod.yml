@@ -8,6 +8,10 @@ spring:
     url: ${SPRING_DATASOURCE_URL}
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:
+      # Um usuário só: 3 conexões bastam, e cada uma custa memória aqui e
+      # no Neon.
+      maximum-pool-size: 3
 
 logging:
   structured:
@@ -17,6 +21,12 @@ logging:
       console: ecs
 
 server:
+  tomcat:
+    threads:
+      # O padrão (200 threads) foi pensado para muitos usuários; com 0,1 CPU,
+      # mais threads só disputam o mesmo processador e gastam memória.
+      max: 20
+      min-spare: 2
   # O Render termina o HTTPS no proxy e repassa X-Forwarded-Proto/Host. Sem
   # isto, o app acha que está em http:// e gera URLs e redirects errados
   # (o login OIDC da Fase 3 depende disso).

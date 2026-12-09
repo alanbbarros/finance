@@ -20,12 +20,13 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
-  servlet:
-    context-path: ${SERVER_SERVLET_CONTEXT_PATH:/api}
+  # A raiz (/) é do Angular; a API ganha o prefixo /api em SpaConfig.
 
 management:
   endpoints:
     web:
+      # Mesma URL de antes (/api/actuator/...), agora sem context-path.
+      base-path: /api/actuator
       exposure:
         include: health,info
   endpoint:

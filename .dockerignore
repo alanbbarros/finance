@@ -1,0 +1,15 @@
+# Lista de permissão: só entra no contexto do build o que a imagem precisa.
+# Tudo o mais (.env, dados importados, banco local, worktrees, node_modules)
+# fica de fora, para nenhum dado pessoal ou segredo parar numa camada.
+*
+!backend/pom.xml
+!backend/src/main/
+!frontend/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/test-results/
+frontend/playwright-report/
+frontend/coverage/
+frontend/e2e/
+**/*.log
