@@ -1,23 +1,47 @@
 # Abre/atualiza o PR de release a partir dos Conventional Commits na main.
 # Ao mergear esse PR, cria a tag vX.Y.Z e a GitHub Release (gatilho do deploy
 # em produção, Fase 6).
+#
+# Usa o token de um GitHub App, não o GITHUB_TOKEN: o que o GITHUB_TOKEN cria
+# (PR, tag, release) não dispara outros workflows, de propósito (evita loop).
+# Com ele, o PR de release ficaria sem CI (e sem os checks obrigatórios, preso)
+# e a release não dispararia o deploy. Passo a passo do App: docs/ci.md.
 name: release-please
 
 on:
   push:
     branches: [main]
 
+# O GITHUB_TOKEN não escreve nada: quem escreve é o token do App.
 permissions:
-  contents: write
-  issues: write # rótulos "autorelease: pending/tagged" do PR de release
-  pull-requests: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false # nunca interromper no meio da criação da release
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Environment com a chave do App; só a main pode usá-lo (deployment
+    # branch policy), então um workflow numa branch qualquer não lê a chave.
+    environment: release
     steps:
+      # Token de instalação: vale 1 hora, só para este repositório e só com as
+      # permissões pedidas abaixo (subconjunto das do App). É revogado no fim.
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write # commits do changelog, tag, release
+          permission-pull-requests: write # PR de release
+          permission-issues: write # rótulos "autorelease: pending/tagged"
+
       # Ação fixada por SHA (imutável); o Dependabot propõe as atualizações.
       - uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
         with:
+          token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json

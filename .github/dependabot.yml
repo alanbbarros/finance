@@ -1,0 +1,160 @@
+# Atualizações automáticas de dependências, agrupadas para virar poucos PRs.
+# Detalhes e o porquê: docs/ci.md#dependabot.
+#
+# Por ecossistema, toda segunda de manhã:
+#   - "security": todas as correções de segurança num PR só (applies-to:
+#     security-updates). Saem fora da agenda, assim que o alerta aparece.
+#   - "minor-patch": todas as atualizações minor e patch num PR só.
+#   - major: um PR por dependência (mudança incompatível pede revisão
+#     individual), exceto onde há um grupo próprio (ex.: Angular).
+#
+# cooldown: só propõe uma versão depois de N dias publicada. Ataques de
+# cadeia de suprimentos (versão maliciosa publicada num pacote legítimo)
+# costumam ser descobertos e retirados nesse intervalo. Não vale para
+# correções de segurança, que chegam na hora.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    # Dependência de runtime vai para produção: "fix" gera release (patch) e
+    # deploy, inclusive das correções de segurança. Dev-dependency não muda o
+    # que roda em produção: "build", que não gera release.
+    commit-message:
+      prefix: fix
+      prefix-development: build
+      include: scope # fix(deps): ... e build(deps-dev): ...
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      # Pacotes do Angular só funcionam na mesma versão: o major vem junto
+      # (com o TypeScript, que cada major do Angular costuma exigir novo).
+      angular:
+        patterns:
+          [
+            "@angular/*",
+            "@angular-devkit/*",
+            "@schematics/angular",
+            "angular-eslint",
+            "typescript",
+          ]
+        update-types: [major]
+      minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # Ferramentas da raiz (commitlint, lefthook).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: fix # runtime: gera release (ver npm /frontend)
+      prefix-development: build # escopo test
+      include: scope
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: ci
+      include: scope # ci(deps): ...
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      # Major junto, de propósito: ação fixada por SHA, só roda no CI e o
+      # próprio PR mostra se quebrou.
+      actions:
+        patterns: ["*"]
+        update-types: [major, minor, patch]
+
+  # Imagens base dos Dockerfiles, onde quer que estejam ("/**"): a Fase 2
+  # troca os dois Dockerfiles por um único, e o glob continua valendo.
+  - package-ecosystem: docker
+    directories: ["/**"]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: fix # a imagem base vai para produção: gera release
+      include: scope
+    # Major de imagem base = troca de runtime (Java 21 -> 25, Node 24 -> 26,
+    # Postgres 17 -> 18): decisão deliberada, não PR automático.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    # Sem grupo "security": o banco de advisories do GitHub não cobre tags de
+    # imagem. CVE de sistema operacional na imagem é papel do scan de imagem
+    # do Trivy (Fase 6).
+    groups:
+      docker:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # Imagem do Postgres no compose de dev/sandbox.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

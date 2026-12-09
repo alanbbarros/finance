@@ -1,0 +1,50 @@
+# Análise estática de segurança (SAST) do GitHub. Grátis em repo público
+# (ADR 0014). Os achados aparecem em Security > Code scanning e como
+# anotações no PR.
+name: CodeQL
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Toda segunda às 06:00 UTC: as consultas do CodeQL evoluem e acham
+  # problemas novos em código que não mudou.
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    # Nome estável = check obrigatório da main (infra/github/setup-repo.sh).
+    name: codeql (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # publicar o resultado (SARIF) no Code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        # build-mode none: analisa o código-fonte sem compilar. Para Java
+        # dispensa o Maven (mais rápido e sem duplicar o job backend do CI).
+        # "actions" analisa os próprios workflows (injeção, permissões).
+        language: [java-kotlin, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}

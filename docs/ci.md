@@ -85,16 +85,166 @@ obrigatório.
 
 ## Segurança (CodeQL e Trivy)
 
-Chega num PR próprio da Fase 4.
+Os dois rodam em PR, na `main` e toda segunda-feira (ameaça nova aparece sem
+commit nosso). Os resultados ficam em *Security > Code scanning*.
+
+| Workflow / job | O que faz | Por quê |
+| --- | --- | --- |
+| `CodeQL` / `codeql (java-kotlin)`, `codeql (javascript-typescript)`, `codeql (actions)` | Análise estática (SAST): fluxo de dados de entrada não confiável até SQL, HTML, shell etc. | Pega vulnerabilidade no **nosso** código; grátis em repo público (ADR 0014) |
+| `Trivy` / `trivy` | Modo `fs` com `vuln` + `misconfig`: CVEs nas dependências (`package-lock.json`, `pom.xml`) e configuração insegura em Dockerfiles | Pega vulnerabilidade no código **dos outros** e em IaC |
+
+- **CodeQL com `build-mode: none`:** analisa o fonte sem compilar. No Java
+  evita um segundo `mvn` (o job `backend` já compila), com perda pequena de
+  precisão. A linguagem `actions` analisa os próprios workflows.
+- **Trivy falha só em HIGH/CRITICAL com correção disponível**
+  (`ignore-unfixed`). Sem correção, o PR não tem o que fazer. O SARIF tem
+  exatamente o que reprova o job e é publicado também quando ele falha. CVEs
+  de dependência sem correção ou de severidade menor aparecem nos alertas do
+  Dependabot (*Security > Dependabot*), não aqui.
+- **`fs` + `config` numa passada:** o modo `config` é o `fs` restrito ao
+  scanner `misconfig`; rodar os dois scanners juntos lê o repositório uma vez.
+- **Scan da imagem** (pacotes do sistema operacional na imagem final) fica
+  para a Fase 6, depois que a Fase 2 consolidar o Dockerfile único e a imagem
+  for publicada no GHCR.
+- **Por que o Trivy ainda não é obrigatório:** na `main` de hoje ele acha
+  CVEs HIGH no Angular (corrigidas a partir da 21.2.25) e no driver JDBC do
+  Postgres (42.7.10, vindo do Spring Boot 4.0.6; corrigido na 42.7.12), que
+  entram com os PRs agrupados do Dependabot, e `DS-0002` (container rodando
+  como root) nos dois Dockerfiles, que a Fase 2 está reescrevendo. Ele entra na lista de checks
+  obrigatórios quando a `main` estiver limpa; obrigar antes travaria todo PR
+  por um problema que o PR não causou.
+- **Falso positivo ou risco aceito:** registrar no `.trivyignore` (na raiz)
+  com o ID, o motivo e uma data de revisão, nunca baixar a severidade
+  do workflow.
 
 ## Dependabot
 
-Chega num PR próprio da Fase 4.
+Configuração em `.github/dependabot.yml`. Ecossistemas: npm (`/frontend` e
+`/`), Maven (`/backend`), GitHub Actions, imagens base dos Dockerfiles e o
+compose. Agenda: toda segunda, 06:00 (Brasília). O ecossistema Docker não
+tem grupo `security`: o banco de advisories não cobre tags de imagem (CVE da
+imagem é papel do scan de imagem do Trivy, Fase 6).
+
+| Grupo | O que junta | Quando |
+| --- | --- | --- |
+| `security` | Todas as correções de segurança do ecossistema | Assim que o alerta aparece |
+| `minor-patch` | Todas as atualizações minor e patch | Semanal |
+| `angular` | Major do Angular (pacotes que precisam andar juntos) | Semanal |
+| `actions` | Todas as Actions, major incluído (fixadas por SHA, só rodam no CI) | Semanal |
+| sem grupo | Cada major (fora Angular e Actions), num PR próprio | Semanal |
+
+- **Por que agrupar:** sem grupos, cada pacote vira um PR (a `main` chegou a
+  ter ~23 abertos), cada um rodando o CI inteiro e conflitando com os outros
+  no lockfile. Agrupado, é um PR por ecossistema por semana.
+- **Por que major separado:** quebra compatibilidade e pede leitura do
+  changelog; misturado com 30 patches, ninguém lê.
+- **Imagens base sem major** (`ignore` de `semver-major`): Java 21 → 25 ou
+  Postgres 17 → 18 é decisão deliberada (e às vezes ADR), não PR automático.
+- **`cooldown` de 5 dias:** versão nova só é proposta depois de 5 dias
+  publicada. Pacote legítimo sequestrado costuma ter a versão maliciosa
+  descoberta e retirada nesse prazo. Correções de segurança não esperam.
+- **Prefixo de commit = o que vai para produção.** Dependência de runtime
+  (npm do `/frontend`, Maven, imagem base) usa `fix(deps)`: o release-please
+  gera uma versão patch e o deploy leva a correção para produção. Sem isso,
+  uma correção de segurança mergeada como `build` ficaria parada na `main`
+  até o próximo `feat`/`fix`. Dev-dependency e ferramentas da raiz usam
+  `build(deps-dev)`/`build(deps)`, e as Actions `ci(deps)`: tipos ocultos no
+  changelog, sem release (`release-please-config.json`).
+- **Ações fixadas por SHA:** o Dependabot atualiza o SHA e o comentário
+  `# vX.Y.Z` juntos.
 
 ## Checks obrigatórios na `main`
 
-Chega num PR próprio da Fase 4.
+O ruleset `main` (criado por `infra/github/setup-repo.sh`) exige que estes
+checks passem antes do merge:
+
+`backend`, `frontend`, `gitleaks`, `commitlint`, `codeql (java-kotlin)`,
+`codeql (javascript-typescript)`, `codeql (actions)`.
+
+- **O check é o nome do job.** Renomeou um job? Atualize `DEFAULT_CHECKS` no
+  script e rode de novo; senão todo PR fica esperando um check que não vem.
+- **Só vale se vier do GitHub Actions** (`integration_id` 15368). Sem isso,
+  qualquer integração com acesso de escrita poderia marcar `backend` como
+  verde por conta própria.
+- **Branch atualizada** (`strict`): o PR precisa estar em dia com a `main`
+  (botão *Update branch*), para o CI ter testado exatamente o que vai entrar.
+- **Fora da lista:** `trivy` (até a `main` ficar sem achados) e `e2e smoke`
+  (opcional). Para incluir o Trivy depois, acrescente `trivy` ao
+  `DEFAULT_CHECKS` e rode o script.
+- **Ordem de ativação:** rodar o script só depois que os workflows de CI e
+  CodeQL estiverem na `main` **e** o release-please usar o GitHub App (seção
+  abaixo). PR aberto com o `GITHUB_TOKEN` não dispara workflows; o PR de
+  release ficaria preso sem os checks. O script confere as duas coisas e
+  aborta antes de mudar qualquer configuração (`FORCE=1` pula a conferência).
+
+```bash
+bash infra/github/setup-repo.sh alanbbarros/finance
+```
+
+O script é idempotente: atualiza o ruleset existente e o rótulo `e2e` em vez
+de duplicar.
 
 ## release-please com GitHub App
 
-Chega num PR próprio da Fase 4.
+O workflow `release-please` usa o token de um **GitHub App** em vez do
+`GITHUB_TOKEN`.
+
+**Por quê:** tudo o que o `GITHUB_TOKEN` cria (PR, push, tag, release) não
+dispara outros workflows, de propósito, para evitar loops. Com ele:
+
+- o PR de release não roda o CI, e com checks obrigatórios fica preso;
+- a release criada não dispara o workflow de deploy (Fase 6).
+
+**Por que App e não um token pessoal (PAT):** mesmo o PAT *fine-grained*,
+restrito a um repositório, age como você e vale meses (até expirar e quebrar
+o release, à espera de rotação manual). O token do App é gerado a cada
+execução, vale 1 hora, só neste repositório e só com as permissões pedidas;
+os commits e o PR aparecem como o bot do App, não como você.
+
+**Onde ficam as credenciais:** no environment `release` do GitHub, que só a
+`main` pode usar (ADR 0021). Um workflow numa branch qualquer não lê a chave.
+O client ID não é segredo (vai em *variável*); a chave privada é (vai em
+*secret*). Efeito colateral aceito: cada push na `main` registra um
+"deployment" no environment `release` (a aba *Deployments* mostra essas
+execuções ao lado dos deploys reais da Fase 6).
+
+### Passo a passo (feito pelo dono do repositório)
+
+1. **Criar o App:** GitHub > foto do perfil > *Settings* > *Developer
+   settings* > *GitHub Apps* > *New GitHub App*.
+   - *GitHub App name:* um nome único, ex. `finance-release-<seu-usuario>`.
+   - *Homepage URL:* a URL do repositório.
+   - *Webhook:* desmarcar **Active** (o App não recebe eventos).
+   - *Repository permissions:* **Contents: Read and write**, **Pull requests:
+     Read and write**, **Issues: Read and write**. *Metadata: Read-only* vem
+     marcado e é obrigatório. Nada mais.
+   - *Where can this GitHub App be installed?* **Only on this account**.
+   - *Create GitHub App*.
+2. **Gerar a chave:** na página do App (*General*), anotar o **Client ID**
+   e, em *Private keys*, clicar em *Generate a private key*. O navegador
+   baixa um arquivo `.pem`.
+3. **Instalar só neste repositório:** menu lateral *Install App* >
+   *Install* na sua conta > **Only select repositories** > `finance` >
+   *Install*.
+4. **Cadastrar no environment:** no repositório, *Settings* >
+   *Environments* > *New environment* > nome **`release`** > *Configure
+   environment* (se ele já existir, por exemplo criado sozinho por uma
+   execução do workflow, abra-o e confira a regra de branch abaixo).
+   - *Deployment branches and tags:* **Selected branches and tags** > *Add
+     deployment branch or tag rule* > `main`.
+   - *Environment variables* > *Add variable*: nome
+     **`RELEASE_APP_CLIENT_ID`**, valor = o Client ID do passo 2.
+   - *Environment secrets* > *Add secret*: nome
+     **`RELEASE_APP_PRIVATE_KEY`**, valor = o conteúdo inteiro do `.pem`
+     (de `-----BEGIN` até `-----END ... KEY-----`).
+5. **Apagar o `.pem` local** (e da lixeira). Se precisar de outra chave,
+   gere uma nova no App e revogue a antiga.
+6. Só então fazer o merge do PR que troca o token. O primeiro push na `main`
+   depois disso deve abrir/atualizar o PR de release **com** o CI rodando.
+
+O environment também é criado (e mantido) pelo `setup-repo.sh`; criar pelo
+painel antes não conflita.
+
+**Rotação ou vazamento da chave:** *Generate a private key* no App, trocar
+o secret, apagar a chave antiga no App. A chave só gera tokens deste App,
+que só tem acesso a este repositório.
