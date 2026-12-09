@@ -32,3 +32,6 @@ postgres-data/
 
 # Local exports (personal data)
 outputs/
+
+# Bank statement imports (personal data)
+imports/
