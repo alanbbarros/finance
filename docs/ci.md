@@ -109,7 +109,8 @@ checks passem antes do merge:
 - **Ordem de ativação:** rodar o script só depois que os workflows de CI e
   CodeQL estiverem na `main` **e** o release-please usar o GitHub App (seção
   abaixo). PR aberto com o `GITHUB_TOKEN` não dispara workflows; o PR de
-  release ficaria preso sem os checks.
+  release ficaria preso sem os checks. O script confere as duas coisas e
+  aborta antes de mudar qualquer configuração (`FORCE=1` pula a conferência).
 
 ```bash
 bash infra/github/setup-repo.sh alanbbarros/finance
