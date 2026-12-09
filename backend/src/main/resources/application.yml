@@ -43,3 +43,17 @@ management:
         # do CI e manualmente, nunca em polling.
         readiness:
           include: readinessState,db
+
+# Sentry (ADR 0023). DSN vazio = SDK desligado: dev, testes e CI não mandam
+# nada. Em produção SENTRY_DSN e SENTRY_ENVIRONMENT vêm do Render.
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${SENTRY_ENVIRONMENT:local}
+  # Versão do pom (o release-please atualiza): liga o erro à release.
+  release: "@project.version@"
+  send-default-pii: false
+  max-request-body-size: never
+  # Só erros: tracing gastaria a cota grátis e CPU do container de 0,1 CPU.
+  logging:
+    minimum-event-level: error
+    minimum-breadcrumb-level: info
