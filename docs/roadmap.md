@@ -48,10 +48,12 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 ## 4. CI 🔄
 
 - [x] Workflow de PR (#34)
-- [ ] CodeQL e Trivy (#35, PR aberto)
-- [ ] Dependabot agrupado (#47, PR aberto)
-- [ ] Checks obrigatórios na main (#48, PR aberto)
-- [ ] release-please com GitHub App (#49, PR aberto)
+- [x] CodeQL e Trivy (#35)
+- [x] Dependabot agrupado (#47)
+- [x] Checks obrigatórios na main (#48)
+- [x] release-please com GitHub App (#49): validado com a release v0.2.0,
+  criada pelo bot do App
+- [ ] Trivy verde: atualizar o Spring Boot (CVEs do 4.0.6)
 - [ ] Fechar os PRs soltos do Dependabot
 
 ## 5. Infraestrutura ⬜
