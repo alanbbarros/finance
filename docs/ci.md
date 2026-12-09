@@ -66,8 +66,9 @@ fictício) e roda o Playwright (`frontend/e2e`).
 **Não é obrigatório**, por três motivos:
 
 1. **Tempo:** builda as duas imagens Docker do zero (Maven + Angular dentro
-   do Docker, sem o cache do runner), sobe a stack e instala o Chromium. É o
-   dobro do resto do CI, que já valida as mesmas peças separadamente.
+   do Docker, sem o cache do runner), sobe a stack e instala o Chromium.
+   Medido no PR que criou o CI: ~4 min, contra ~1,5 min do job mais lento
+   do resto (o tempo do PR quase triplica).
 2. **Duplicação:** backend e frontend já são compilados e testados nos jobs
    `backend` e `frontend`; o smoke acrescenta só "as telas abrem com a API de
    verdade".
