@@ -12,7 +12,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 | 2. App pronto para produção | ✅ |
 | 3. Autenticação | ⬜ |
 | 4. CI (em paralelo à 2 e à 3) | 🔄 |
-| 5. Infraestrutura | ⬜ |
+| 5. Infraestrutura | 🔄 |
 | 6. CD e releases | ⬜ |
 | 7. Go-live | ⬜ |
 | 8. Operação | ⬜ |
@@ -56,9 +56,15 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [ ] Trivy verde: atualizar o Spring Boot (CVEs do 4.0.6)
 - [ ] Fechar os PRs soltos do Dependabot
 
-## 5. Infraestrutura ⬜
+## 5. Infraestrutura 🔄
 
-- [ ] Render, Neon e GHCR (contas criadas por você, com guia)
+- [x] Scripts do Neon e do Render e guia passo a passo (`docs/deploy.md`, #PR5)
+- [ ] Contas no Neon e no Render, sem cartão (você)
+- [ ] Projeto Neon: `infra/neon/setup.sh` (você)
+- [ ] Primeira imagem no GHCR e pacote público (você, depende da Fase 6)
+- [ ] Serviço no Render: `infra/render/setup.sh` (você, com a imagem de uma
+  release que já tenha o login)
+- [ ] OAuth client de produção no Google (você, depois da URL do Render)
 
 ## 6. CD e releases ⬜
 

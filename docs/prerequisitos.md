@@ -13,6 +13,7 @@ O que precisa existir antes de cada fase, e como conferir.
 | Maven | 3.9 | `mvn -version` | ok (3.9.15) |
 | Node.js | 22.13+ ou 24 LTS (Angular e ESLint exigem 22.13 na série 22) | `node --version` | **atualizar**: 20.19 saiu de suporte em abr/2026 |
 | age | 1.2+ | `age --version` | **instalar** (Fase 8, criptografia do backup) |
+| jq | 1.7+ | `jq --version` | **instalar** (Fase 5, scripts de `infra/`) |
 | gitleaks | 8.19+, ou o Docker rodando (o hook usa a imagem) | `gitleaks version` ou `docker info`; sem nenhum dos dois o hook bloqueia o commit (ADR 0027) | ok via Docker |
 
 Instalação no Windows (winget):
@@ -20,7 +21,11 @@ Instalação no Windows (winget):
 ```powershell
 winget install --id FiloSottile.age -e
 winget install --id OpenJS.NodeJS.LTS -e
+winget install --id jqlang.jq -e
 ```
+
+O CLI do Neon (`neonctl`) não precisa ser instalado: os scripts o rodam com
+`npx`, na versão fixada.
 
 Não é preciso instalar o Google Cloud CLI: o projeto GCP só guarda o OAuth
 client e é configurado pelo console (ADR 0016).
