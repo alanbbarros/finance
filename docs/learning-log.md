@@ -62,3 +62,63 @@ Ao fim de cada fase: o que aprendi, armadilhas e como replicar no SaaS.
   escopo mínimo e aprovação manual é a alternativa.
 - Para o SaaS: decidir o fornecedor só depois de criar a conta de teste e
   ver o que o cadastro exige.
+
+## Fase 2: perfil de produção e health checks (2026-12-09)
+- Perfil `prod` só com o que muda entre ambientes. A URL do banco não tem
+  valor padrão ali: sem a variável, o app não sobe. É melhor falhar na
+  subida do que conectar no lugar errado.
+- Liveness e readiness são perguntas diferentes. Liveness ("o processo está
+  vivo?") é chamada a cada 5 min e não pode tocar no banco. Readiness ("consigo
+  atender?") inclui o banco e é usada no smoke test. Um teste de integração
+  garante que o `db` nunca entra no liveness.
+- Logs em JSON (ECS, nativo do Spring Boot 4) só em produção: no dev, o texto
+  é mais fácil de ler; no painel do Render, o JSON dá para filtrar por campo.
+- Atrás de proxy HTTPS (Render), `forward-headers-strategy: framework` faz o
+  app enxergar `https://`. Sem isso, redirects e o login OIDC saem errados.
+- CORS só fora de produção: com o Spring servindo o Angular, tudo é mesma
+  origem, e liberar origens em prod só aumenta a superfície de ataque.
+
+## Fase 2: fuso horário e relógio injetado (2026-12-09)
+- O servidor do Render roda em UTC. Entre 21h e 0h de Brasília, o UTC já
+  está no dia seguinte: com `LocalDate.now()`, a parcela de amanhã daria
+  baixa hoje à noite. "Hoje" passa a vir de um `Clock` fixo em
+  `America/Sao_Paulo`, e os `@Scheduled` declaram `zone` explicitamente.
+- `Clock` injetado deixa testar 23h59 e 00h01 sem mexer no relógio da máquina
+  (e acabou com um teste que dependia do dia em que rodava).
+- `LocalDate` → coluna `date` não sofre conversão de fuso no driver do
+  Postgres: um teste grava com a JVM em +14h e -11h e confere a data.
+  Por isso não foi preciso `hibernate.jdbc.time_zone`.
+- Fixar o fuso da JVM e do container (`-Duser.timezone`, `TZ`) fica para o
+  PR da imagem; com o `Clock`, isso só afeta logs e datas de auditoria.
+
+## Fase 2: idempotência no banco (2026-12-09)
+- "Confere antes de inserir" no código não basta: duas execuções ao mesmo
+  tempo (subida + cron) passam juntas pela checagem. Quem vê as duas é o
+  banco, então a regra vira `UNIQUE (recurring_id, date)`.
+- Constraint nova em tabela com dados exige tratar o que já existe na mesma
+  migration. Regra: nunca apagar dinheiro registrado. Previsão repetida sai;
+  pagamento duplicado só é desvinculado da recorrência.
+- Migration testada de verdade: banco parado na versão anterior, duplicatas
+  de cada tipo inseridas, migra e confere. É o mesmo ensaio que o branch do
+  Neon fará com os dados reais antes da release (ADR 0018).
+
+## Fase 2: imagem única e JVM para 512 MB / 0,1 CPU (2026-12-09)
+- Um processo serve API (`/api`) e Angular (`/`): mesma origem, sem CORS,
+  sem nginx e um serviço só no Render (as 750 h são do workspace).
+- SPA atrás do Spring: rota do Angular devolve `index.html`; `/api/...` e
+  arquivo inexistente devolvem 404, senão um endpoint errado vira página
+  HTML e o erro some. `index.html` sem cache; bundles com hash, 1 ano.
+- `.dockerignore` por lista de permissão: tudo fica de fora, menos o que o
+  build precisa. Lista de exclusão esquece pasta nova (`imports/` com dados
+  reais, worktrees, `.env`).
+- Medir antes de ajustar, com o limite real (`--cpus=0.1 --memory=512m`):
+  subida 151 s → 55 s e memória 273 MB → 204 MB com Serial GC, heap em %
+  do container, pilha menor, só C1 e cache CDS. O CDS sozinho é o que mais
+  encurta a subida: a JVM deixa de carregar e verificar milhares de classes.
+- Treino do CDS no build sem banco: subir só até o refresh do contexto
+  (`spring.context.exit=onRefresh`) com Flyway desligado e o Hibernate sem
+  consultar metadados do JDBC.
+- Com 0,1 CPU, paralelismo atrapalha: o E2E com 7 navegadores estoura
+  timeout; com 1 passa em 18 s. Mesmo raciocínio para 20 threads no Tomcat.
+- Para o SaaS: o plano gratuito define a arquitetura (um serviço, sem
+  staging, JVM enxuta). Com orçamento, o primeiro dinheiro vai para CPU.
