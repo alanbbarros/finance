@@ -109,7 +109,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 
 - [x] Projeção da Visão no backend: "Livre até o próximo salário" e a
   projeção de 30/60/90 dias com orçamento saem de `GET /api/projection`, com
-  testes de referência gerados pelo cálculo antigo do Angular (#PR), pré-requisito
+  testes de referência gerados pelo cálculo antigo do Angular (#78), pré-requisito
   para o bot do WhatsApp responder consultas
 
 ## Como atualizar
