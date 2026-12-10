@@ -10,13 +10,14 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 | 0. Preparação | ✅ |
 | 1. Base do repositório | ✅ |
 | 2. App pronto para produção | ✅ |
-| 3. Autenticação | 🔄 |
+| 3. Autenticação | ✅ |
 | 4. CI (em paralelo à 2 e à 3) | 🔄 |
-| 5. Infraestrutura | 🔄 |
+| 5. Infraestrutura | ✅ |
 | 6. CD e releases | 🔄 |
-| 7. Go-live | 🔄 |
+| 7. Go-live | ✅ |
 | 8. Operação | 🔄 |
 | 9. Playbook para o SaaS | ⬜ |
+| 10. Captura automática (depois do go-live) | 🔄 |
 
 ## 0. Preparação ✅
 
@@ -39,7 +40,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] Learning log da fase (#43)
 - A limpeza diária do Spring Session foi para a Fase 3, junto com o login
 
-## 3. Autenticação 🔄
+## 3. Autenticação ✅
 
 - [x] Login Google (OIDC) no padrão BFF e sessão no Postgres, com CSRF (#60)
 - [x] Limpeza diária do Spring Session, às 00:20 e na subida (ADR 0018/0022, #70)
@@ -59,7 +60,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] Trivy verde: Spring Boot 4.2.0 (#51)
 - [ ] Fechar os PRs soltos do Dependabot
 
-## 5. Infraestrutura 🔄
+## 5. Infraestrutura ✅
 
 - [x] Scripts do Neon e do Render e guia passo a passo (`docs/deploy.md`, #67)
 - [x] Contas no Neon e no Render, sem cartão (você)
@@ -82,7 +83,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [ ] Smoke E2E contra a imagem da release antes do push (depois do #60)
 - [x] Primeira release publicada e implantada por este workflow (0.3.0)
 
-## 7. Go-live 🔄
+## 7. Go-live ✅
 
 - [x] Checklist do go-live e script de migração local → Neon, que exige
   confirmação digitada e banco vazio (`docs/runbook.md#go-live`, #71)
@@ -103,6 +104,30 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 ## 9. Playbook para o SaaS ⬜
 
 - [ ] Roteiro para repetir tudo isso num SaaS real
+
+## 10. Captura automática (depois do go-live) 🔄
+
+Plano em [plano-captura-automatica.md](plano-captura-automatica.md), decisões
+nos ADRs 0028–0032 (propostos).
+
+- [x] Plano e ADRs propostos (#DOCS)
+- [ ] Perguntas em aberto respondidas (§11 do plano) e ADRs aceitos (você)
+- [ ] 0. Validar a Meta sem cartão, com o app de dev e o número de teste
+  (você, opcional)
+- [ ] A. Base da captura: `TransactionService`, eventos brutos,
+  deduplicação, casamento com agendados, regras de comerciante, "A revisar"
+  no app
+  - [x] Data da compra parcelada: `POST /cards/{id}/purchases` aceita a data
+    e calcula a fatura da 1ª parcela por ela (#77)
+- [ ] B. Apple Pay: token pessoal, endpoint, tela de Integrações, atalho do
+  iPhone
+- [ ] C. WhatsApp v1: apps e número na Meta (você), webhook assinado,
+  vínculo por BSUID, bot por regras
+- [ ] D. Bot como interface: consultas e revisão pelo WhatsApp
+  - [x] Projeção da Visão no backend: "Livre até o próximo salário" e a
+    projeção de 30/60/90 dias em `GET /api/projection` (#78)
+- [ ] E. IA (com ADR de custo)
+- [ ] F. Conciliação com a fatura (opcional)
 
 ## Como atualizar
 
