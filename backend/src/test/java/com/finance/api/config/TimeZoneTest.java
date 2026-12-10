@@ -2,6 +2,7 @@ package com.finance.api.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.finance.api.auth.SessionCleanupJob;
 import com.finance.api.debt.PayrollDebtService;
 import com.finance.api.recurring.RecurringMaterializationService;
 import java.util.Arrays;
@@ -21,6 +22,7 @@ class TimeZoneTest {
     void dailyJobsRunOnSaoPauloTime() {
         assertThat(scheduledZones(PayrollDebtService.class)).containsOnly(TimeConfig.ZONE_ID);
         assertThat(scheduledZones(RecurringMaterializationService.class)).containsOnly(TimeConfig.ZONE_ID);
+        assertThat(scheduledZones(SessionCleanupJob.class)).containsOnly(TimeConfig.ZONE_ID);
     }
 
     private static String[] scheduledZones(Class<?> type) {

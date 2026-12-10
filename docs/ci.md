@@ -60,10 +60,24 @@ corrigir o título não precisa repetir build e testes. O título entra no
 script por variável de ambiente, nunca interpolado com `${{ }}` no `run:`
 (isso permitiria injetar comandos por um título malicioso).
 
+Exceção para o Dependabot: o título dos PRs agrupados ("bump the minor-patch
+group across 1 directory with 3 updates") passa dos 100 caracteres e não dá
+para encurtar pelo `dependabot.yml`. Quando o autor do PR é o
+`dependabot[bot]`, o `header-max-length` vira aviso; tipo e escopo continuam
+obrigatórios (vêm do `commit-message` do `dependabot.yml`).
+
 ## Smoke E2E (`.github/workflows/e2e.yml`): opcional
 
 Sobe o sandbox (`npm run sandbox`: Postgres + API + Web em Docker, com o seed
 fictício) e roda o Playwright (`frontend/e2e`).
+
+**Login no E2E:** o sandbox troca o Google por um provedor OIDC de mentira
+(`mock-oauth2-server`, em `docker-compose.sandbox.yml`) que aprova direto o
+dono fictício. O Playwright faz o login uma vez pelo botão (projeto `setup`,
+`e2e/auth.setup.ts`) e os outros testes reaproveitam o cookie de sessão. O
+fluxo testado é o real: redirect, code, troca por token e validação do
+`id_token` pelo Spring. Só o provedor é falso, e nada dele entra na imagem de
+produção.
 
 **Não é obrigatório**, por três motivos:
 
