@@ -1,9 +1,10 @@
-import { Component, ElementRef, afterRenderEffect, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, inject, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ConfirmService } from '../../services/confirm.service';
 
 @Component({
   selector: 'app-confirm-host',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <dialog
       #modal

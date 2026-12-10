@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, input, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 
 type TipPlacement = 'top' | 'bottom';
 
@@ -13,6 +13,7 @@ let helpTipSeq = 0;
 @Component({
   selector: 'app-help-tip',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <span class="gf-help-wrap">
       <button

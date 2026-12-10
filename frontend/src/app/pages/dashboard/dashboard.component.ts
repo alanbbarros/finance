@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CalendarService } from '../../services/calendar.service';
 import { CashBalanceApiService } from '../../services/api/cash-balance-api.service';
@@ -144,6 +144,7 @@ const MONTH_NAME = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
     CartoesChartComponent,
   ],
   templateUrl: './dashboard.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './dashboard.component.css',
     './dashboard-now.css',
