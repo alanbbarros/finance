@@ -17,7 +17,6 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 | 7. Go-live | 🔄 |
 | 8. Operação | 🔄 |
 | 9. Playbook para o SaaS | ⬜ |
-| 10. Captura automática (depois do go-live) | 🔄 |
 
 ## 0. Preparação ✅
 
@@ -104,13 +103,6 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 ## 9. Playbook para o SaaS ⬜
 
 - [ ] Roteiro para repetir tudo isso num SaaS real
-
-## 10. Captura automática (depois do go-live) 🔄
-
-- [x] Projeção da Visão no backend: "Livre até o próximo salário" e a
-  projeção de 30/60/90 dias com orçamento saem de `GET /api/projection`, com
-  testes de referência gerados pelo cálculo antigo do Angular (#78), pré-requisito
-  para o bot do WhatsApp responder consultas
 
 ## Como atualizar
 
