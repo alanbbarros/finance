@@ -32,9 +32,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * vive no Postgres (Spring Session JDBC).
  *
  * <ul>
- *   <li>Tudo em {@code /api} exige login, menos os health checks. Sem sessão, a
- *       API responde 401 (nunca redirect): quem decide mostrar a tela de login é
- *       o Angular.
+ *   <li>Tudo em {@code /api} exige login, menos os health checks e a
+ *       configuração pública do Angular ({@code /api/client-config}: o DSN do
+ *       Sentry do navegador, para erro na tela de login também chegar lá). Sem
+ *       sessão, a API responde 401 (nunca redirect): quem decide mostrar a tela
+ *       de login é o Angular.
  *   <li>O shell do Angular ({@code /}, rotas, bundles) é público: não tem dado
  *       nenhum, e é ele que mostra o botão "Entrar com Google".
  *   <li>Os endpoints do OAuth também ficam sob {@code /api}, para um único
@@ -96,7 +98,10 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, OwnerOidcUserService ownerOidcUserService)
             throws Exception {
         http.authorizeHttpRequests(auth -> auth.requestMatchers(
-                                "/api/actuator/health", "/api/actuator/health/**", "/api/actuator/info")
+                                "/api/actuator/health",
+                                "/api/actuator/health/**",
+                                "/api/actuator/info",
+                                "/api/client-config")
                         .permitAll()
                         .requestMatchers("/api/**")
                         .authenticated()

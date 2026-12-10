@@ -1,6 +1,7 @@
 package com.finance.api.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -20,9 +21,14 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Login Google no padrão BFF (ADR 0008): o que abre sem login, o que exige, e o CSRF. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.MOCK,
+        properties = "SENTRY_FRONTEND_DSN=" + SecurityIT.FRONTEND_DSN)
 @AutoConfigureMockMvc
 class SecurityIT extends PostgresIntegrationTest {
+
+    /** DSN de mentira: só confere que o valor chega ao Angular. */
+    static final String FRONTEND_DSN = "https://public@o0.ingest.sentry.io/0";
 
     @Autowired
     MockMvc mvc;
@@ -59,6 +65,17 @@ class SecurityIT extends PostgresIntegrationTest {
         mvc.perform(get("/api/actuator/info"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.instance.id").isString());
+    }
+
+    @Test
+    void clientConfigIsOpenSoErrorsOnTheLoginScreenAlsoReachSentry() throws Exception {
+        mvc.perform(get("/api/client-config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sentry.dsn").value(FRONTEND_DSN))
+                // Os mesmos do Sentry do backend: environment padrão fora do
+                // Render e a versão do pom (filtrada pelo Maven, não o marcador).
+                .andExpect(jsonPath("$.sentry.environment").value("local"))
+                .andExpect(jsonPath("$.sentry.release").value(matchesPattern("\\d+\\.\\d+\\.\\d+")));
     }
 
     @Test

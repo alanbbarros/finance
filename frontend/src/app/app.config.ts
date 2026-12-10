@@ -5,6 +5,7 @@ import { provideHttpClient, withFetch, withInterceptors, withXsrfConfiguration }
 import { routes } from './app.routes';
 import { AuthService } from './services/auth/auth.service';
 import { authInterceptor } from './services/auth/auth.interceptor';
+import { provideSentry } from './services/sentry/sentry.providers';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -21,5 +22,6 @@ export const appConfig: ApplicationConfig = {
     ),
     // Pergunta ao backend quem está logado antes de mostrar qualquer tela.
     provideAppInitializer(() => inject(AuthService).load()),
+    provideSentry(),
   ],
 };

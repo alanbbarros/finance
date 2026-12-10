@@ -262,7 +262,66 @@ gh variable list --env production --repo alanbbarros/finance   # PRODUCTION_URL
       *Usage*) compatível com o uso real (ADR 0018).
 
 Backup (role só leitura, Backblaze B2) e monitoramento (UptimeRobot,
-Healthchecks.io, Sentry) são da Fase 8: [backup.md](backup.md) e o roadmap.
+Healthchecks.io, Sentry) são da Fase 8: [backup.md](backup.md), a seção
+[Sentry](#sentry) abaixo e o roadmap.
+
+## Sentry
+
+Erros do backend e do navegador vão para o Sentry (plano Developer, gratuito,
+ADR 0023), em **dois projetos** da mesma organização, cada um com o seu DSN:
+
+| Variável | Projeto no Sentry | Quem usa |
+| --- | --- | --- |
+| `SENTRY_DSN` | Spring Boot (backend) | o SDK Java, na subida do app |
+| `SENTRY_FRONTEND_DSN` | Angular (navegador) | o backend, que entrega ao Angular em `/api/client-config` (público: erro na tela de login também chega) |
+| `SENTRY_ENVIRONMENT` | os dois | `production`; sem a variável, fica `local` |
+
+- **Release:** a versão do pom, a mesma da imagem e de `/api/actuator/info`,
+  igual nos dois projetos. Não há variável para ela.
+- **Vazio = desligado:** sem `SENTRY_DSN` o SDK Java não liga; sem
+  `SENTRY_FRONTEND_DSN` o Angular nem baixa o SDK. Dev, sandbox, CI e E2E
+  não mandam nada.
+- **Privacidade:** o filtro do app (`SentryScrubber` no backend,
+  `sentry-privacy.ts` no frontend) troca valores, e-mails, CPFs e o nome de
+  quem está logado por marcadores e descarta usuário, IP, cookies, corpos e
+  query strings. O frontend não usa tracing nem Session Replay.
+- **O DSN do frontend é público** por natureza (vai para o navegador e só
+  permite enviar eventos). Mesmo assim, os dois DSNs ficam só no Render,
+  nunca no repositório.
+
+Passo a passo (você):
+
+1. <https://sentry.io/signup/>, plano **Developer**, sem cartão. Ative 2FA.
+2. Crie dois projetos: plataforma **Spring Boot** (ex.: `finance-api`) e
+   **Angular** (ex.: `finance-web`). Em cada um, *Settings* > *Client Keys
+   (DSN)*: copie o DSN.
+3. Em cada projeto, *Settings* > *Security & Privacy*: ligue *Data
+   Scrubber*, *Use Default Scrubbers* e *Prevent Storing of IP Addresses*.
+   É a segunda camada; a primeira é o filtro do app.
+4. No Render, *Environment Groups* > `finance-prod`: adicione
+   `SENTRY_DSN`, `SENTRY_FRONTEND_DSN` e `SENTRY_ENVIRONMENT=production`. O
+   `infra/render/setup.sh` não gerencia essas três e não as apaga ao rodar
+   de novo (grava variável por variável).
+5. Faça um **deploy**, não *Restart* (ADR 0021): [Repetir um
+   deploy](runbook.md#repetir-um-deploy). O Sentry do navegador exige uma
+   imagem com o `/api/client-config`; numa release anterior, só o backend
+   reporta.
+
+Conferir:
+
+```bash
+curl -s https://<url>/api/client-config
+# {"sentry":{"dsn":"https://...","environment":"production","release":"X.Y.Z"}}
+```
+
+No navegador, com o app aberto, rode no console
+`setTimeout(() => { throw new Error('teste do Sentry') })`: o erro deve
+aparecer no projeto Angular, com a release e o environment acima.
+
+**Próximo passo possível:** enviar os source maps do build para o Sentry,
+para a pilha do erro apontar o TypeScript e não o bundle minificado. Exige
+um token de upload no CI e gerar os mapas no build de produção; fica fora
+por enquanto.
 
 ## Troca de segredos
 
