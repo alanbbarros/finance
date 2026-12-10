@@ -68,11 +68,11 @@ obrigatórios (vêm do `commit-message` do `dependabot.yml`).
 
 ## Smoke E2E (`.github/workflows/e2e.yml`): opcional
 
-Builda a imagem de produção (`Dockerfile` na raiz, mesmo build da release,
-com o cache do buildx) e chama a ação composta `.github/actions/e2e-smoke`:
-ela sobe o sandbox com essa imagem pronta (`SANDBOX_IMAGE=<imagem> npm run
-sandbox`: Postgres com o seed fictício + OIDC de mentira) e roda o
-Playwright (`frontend/e2e`).
+Builda a imagem de produção (`Dockerfile` na raiz e plataforma da release;
+aqui com o cache do buildx do PR) e chama a ação composta
+`.github/actions/e2e-smoke`: ela sobe o sandbox com essa imagem pronta
+(`SANDBOX_IMAGE=<imagem> npm run sandbox`: Postgres com o seed fictício +
+OIDC de mentira) e roda o Playwright (`frontend/e2e`).
 
 **Nas condições do Render Free:** com `SANDBOX_IMAGE`, o
 `docker-compose.smoke.yml` entra por cima do sandbox, usa só a imagem do
@@ -196,7 +196,7 @@ infraestrutura, em [deploy.md](deploy.md).
 | Job | O que faz | Permissões |
 | --- | --- | --- |
 | `prepare` | Valida a tag (`vX.Y.Z`, existente, commit contido na `main`) e decide o que roda | `contents: read` |
-| `image` | Build `linux/amd64` carregado no runner, **Trivy da imagem**, exporta a imagem como artefato (1 dia) e anota o id dela | `contents: read`, `security-events: write` (SARIF) |
+| `image` | Build `linux/amd64` sem cache, carregado no runner, **Trivy da imagem**, exporta a imagem como artefato (7 dias) e anota o id dela | `contents: read`, `security-events: write` (SARIF) |
 | `smoke` | Carrega o artefato, confere o id e roda o **smoke E2E** (`.github/actions/e2e-smoke`): sandbox com seed fictício, 0,1 CPU e 512 MB | `contents: read` |
 | `publish` | Carrega o artefato, confere o id e faz o push no GHCR com as tags `X.Y.Z` e `sha-<commit>` | `packages: write`, só neste job |
 | `deploy` | Environment `production` (sua aprovação), deploy hook do Render com a imagem **pelo digest**, espera `/api/actuator/info` mostrar a versão, smoke só de leitura | `contents: read`; o hook vem do environment |
@@ -235,9 +235,19 @@ infraestrutura, em [deploy.md](deploy.md).
   só o `publish` pode publicar, e nele não roda código de terceiros fora das
   ações fixadas. A imagem passa entre os jobs como artefato, e o `smoke` e o
   `publish` conferem que o id dela (hash do conteúdo) é o que saiu do build.
-- **Tag anterior ao smoke:** o `prepare` recusa *build* de uma tag sem a
-  ação `e2e-smoke` (anterior a este fluxo). Para essas, só o deploy da imagem
-  já publicada (*build* desmarcado).
+- **Build só no run da própria tag** (a release, ou *Run workflow* com *Use
+  workflow from* = a tag): o `prepare` recusa *build* a partir da `main`. O
+  smoke roda código de dependências, que consegue gravar no cache do Actions
+  do run; num run da `main`, esse cache seria lido por todos os workflows
+  (*cache poisoning*). No run da tag, só a própria tag o lê. Tags anteriores
+  a este fluxo (até a 0.3.1) rodam o workflow delas, sem o smoke.
+- **Build da release sem cache:** sem `cache-from`/`cache-to` no buildx e com
+  o cache do Trivy desligado. Num *re-run*, o cache da tag pode ter sido
+  escrito pelo smoke; e o `apk upgrade` do `Dockerfile` precisa rodar de novo
+  a cada release. Custa alguns minutos de build.
+- **Re-run:** o artefato da imagem fica 7 dias. Falha instável no `smoke` ou
+  `denied` no `publish`: *Re-run failed jobs* nesse prazo reusa a mesma
+  imagem; depois disso, *Re-run all jobs* builda de novo.
 
 ## Checks obrigatórios na `main`
 

@@ -106,7 +106,8 @@ recentes, conforme o plano
 
 - *tag*: a versão boa (ex.: `v0.3.1`);
 - *build*: **desmarcado** (reusa a imagem do GHCR; sem build, scan nem smoke
-  E2E, porque é emergência e essa imagem já passou por eles quando saiu);
+  E2E, porque é emergência e essa imagem já passou pelo scan quando saiu; o
+  smoke E2E vale para as releases depois do #81, não para a 0.3.0 e a 0.3.1);
 - *deploy*: marcado.
 
 Aprove o deploy como numa release. O smoke roda igual.
@@ -138,12 +139,12 @@ id, e a instância não responder antes do hook (o job avisa). Nelas, confira em
 | Onde | Sintoma | O que fazer |
 | --- | --- | --- |
 | `prepare` | tag inválida ou fora da `main` | Use a tag de uma release (`vX.Y.Z`); só sai para produção o que passou pela `main` |
-| `prepare` | tag anterior ao smoke E2E | *build* de tag sem a ação `e2e-smoke`: use *build* desmarcado (imagem já publicada) |
+| `prepare` | build só a partir da tag | *Run workflow* com *Use workflow from* = a tag, não a `main` ([ci.md](ci.md#cd-workflow-deploy-githubworkflowsdeployyml)) |
 | `image` / Trivy | CVE HIGH/CRITICAL com correção | *Security* > *Code scanning*, categoria `trivy-image`. Atualize a dependência num PR `fix(deps):` (gera release nova). Risco aceito: `.trivyignore` com ID, motivo e data de revisão (docs/ci.md) |
-| `smoke` | teste do Playwright falhou | Artefato `playwright-report` do run (trace de cada teste). Para reproduzir com a mesma imagem: artefato `image` do run (1 dia), `docker load -i image.tar` e o roteiro local do [ci.md](ci.md#smoke-e2e-githubworkflowse2eyml-opcional). A X.Y.Z fica sem imagem: corrija num PR com o rótulo `e2e`, e a correção sai na próxima release |
+| `smoke` | teste do Playwright falhou | Artefato `playwright-report` do run (trace de cada teste). Instável? *Re-run failed jobs* (até 7 dias, mesma imagem). Para reproduzir com a mesma imagem: `git switch --detach vX.Y.Z`, artefato `image` do run, `docker load -i image.tar`, `SANDBOX_IMAGE=ghcr.io/alanbbarros/finance:X.Y.Z npm run sandbox` e `cd frontend && npx playwright test --workers=1`. Bug de verdade: a X.Y.Z fica sem imagem; corrija num PR com o rótulo `e2e`, e a correção sai na próxima release |
 | `smoke` | API não respondeu ou `OOMKilled=true` nos logs | A imagem não sobe ou não cabe em 0,1 CPU / 512 MB: no Render também não subiria. Veja o passo *Logs dos containers* |
 | `smoke` / `publish` | id da imagem diferente | O artefato não é a imagem do job `image`. Não publique: rode o workflow de novo e, se repetir, investigue o run (artefato trocado) |
-| `publish` / push | `denied` no GHCR | Pacote > *Package settings* > *Manage Actions access*: repositório `finance` com **Write** |
+| `publish` / push | `denied` no GHCR | Pacote > *Package settings* > *Manage Actions access*: repositório `finance` com **Write**; depois, *Re-run failed jobs* (até 7 dias) |
 | `deploy` / digest | imagem não encontrada | Pacote privado (o Render também não conseguiria puxar): torne público (deploy.md, passo 3) |
 | `deploy` / hook | 400 | `imgURL` com host ou repositório diferente da imagem do serviço no Render |
 | `deploy` / hook | 404 | Hook regenerado no Render: atualize o secret `RENDER_DEPLOY_HOOK_URL` |

@@ -7,11 +7,12 @@
 #     GITHUB_TOKEN cria não dispararia este workflow);
 #   - Actions > deploy > Run workflow, para:
 #       * publicar a imagem de uma tag sem deploy (primeira vez, antes de
-#         existir o serviço no Render): build = sim, deploy = não;
+#         existir o serviço no Render): build = sim, deploy = não, rodando
+#         o workflow A PARTIR DA TAG ("Use workflow from"), não da main;
 #       * voltar para uma versão anterior já publicada (rollback) ou repetir
-#         um deploy: build = não, deploy = sim. Sem build, scan nem smoke:
-#         rollback é emergência, e a imagem anterior já passou por eles
-#         quando saiu.
+#         um deploy: build = não, deploy = sim, a partir da main. Sem build,
+#         scan nem smoke: rollback é emergência, e a imagem já passou pelo
+#         scan (e, depois do #81, pelo smoke) quando saiu.
 #
 # Passo a passo, aprovação e rollback: docs/runbook.md. Infra: docs/deploy.md.
 name: deploy
@@ -98,9 +99,13 @@ jobs:
           if [ "$build" != true ] && [ "$deploy" != true ]; then
             echo "::error::Nada a fazer: marque build, deploy ou os dois."; exit 1
           fi
-          # O smoke usa a ação e os testes do próprio commit da tag.
-          if [ "$build" = true ] && ! git cat-file -e "$sha:.github/actions/e2e-smoke/action.yml" 2>/dev/null; then
-            echo "::error::$tag é anterior ao smoke E2E da imagem: o build não tem como passar por ele. Para reusar a imagem já publicada, desmarque build."; exit 1
+          # Build só no run da própria tag (a release, ou Run workflow com
+          # "Use workflow from" = a tag): os jobs da imagem fazem o checkout
+          # padrão (github.sha), e o smoke, que roda npm e Playwright, só
+          # alcança o cache do Actions da tag, nunca o da main, que todos os
+          # workflows leem (cache poisoning).
+          if [ "$build" = true ] && { [ "$GITHUB_REF" != "refs/tags/$tag" ] || [ "$GITHUB_SHA" != "$sha" ]; }; then
+            echo "::error::Build só a partir da tag: Run workflow com \"Use workflow from\" = $tag (agora: $GITHUB_REF)."; exit 1
           fi
           {
             echo "tag=$tag"
@@ -126,9 +131,9 @@ jobs:
     outputs:
       id: ${{ steps.save.outputs.id }}
     steps:
+      # Commit da tag: o prepare garante que github.sha é ele.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -137,6 +142,9 @@ jobs:
       # para o GHCR depois do scan e do smoke. linux/amd64 é o que o Render
       # roda. Tags: a versão (o que o deploy usa) e o SHA do commit (imutável,
       # rastreável até o código). O label "source" liga o pacote ao repo.
+      # Sem cache do Actions: num re-run, o cache da tag pode ter sido escrito
+      # pelo smoke (código de dependências), e o apk upgrade do Dockerfile
+      # precisa rodar de novo a cada release.
       - name: Build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -153,8 +161,6 @@ jobs:
             org.opencontainers.image.revision=${{ needs.prepare.outputs.sha }}
             org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
             org.opencontainers.image.licenses=NOASSERTION
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       # Scan da imagem final (pacotes do Alpine, JRE e jars): mesma política
       # do trivy.yml, falha em HIGH/CRITICAL com correção disponível. Falhou,
@@ -172,6 +178,7 @@ jobs:
           format: sarif
           output: trivy-image.sarif
           exit-code: "1"
+          cache: "false" # binário e banco baixados agora, não do cache (ver Build)
 
       - name: Publicar SARIF
         if: ${{ !cancelled() && hashFiles('trivy-image.sarif') != '' }}
@@ -196,7 +203,7 @@ jobs:
           name: image
           path: ${{ runner.temp }}/image.tar
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7 # "Re-run failed jobs" do smoke ou do publish
 
   # Smoke E2E da imagem exata que vai ser publicada (ADR 0019, no lugar do
   # staging): sandbox com o seed fictício e o OIDC de mentira, com 0,1 CPU e
@@ -208,9 +215,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # Commit da tag (prepare): os testes e o sandbox dessa versão.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
