@@ -96,7 +96,8 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [ ] Sentry no frontend (depois do login, #60)
 - [ ] Projeto no Sentry e SENTRY_DSN no Render
 - [ ] UptimeRobot
-- [ ] Healthchecks.io
+- [x] Aviso ao Healthchecks.io nas rotinas diárias do app (#80)
+- [ ] Healthchecks.io: ping key no Render (você)
 - [x] Workflow de backup diário criptografado e script de teste de restauração (#66)
 - [ ] Backup ligado no Backblaze B2 e primeiro teste de restauração ([backup.md](backup.md))
 
