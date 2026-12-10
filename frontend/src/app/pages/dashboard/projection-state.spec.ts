@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import type { Projection } from '../../services/api/projection-api.service';
-import { ProjectionState, trackProjection } from './projection-state';
+import { INITIAL_PROJECTION_STATE, ProjectionState, horizonFor, trackProjection } from './projection-state';
 
 // Valores inventados: só o formato importa aqui.
 function projection(leftover: number): Projection {
@@ -46,7 +46,7 @@ describe('trackProjection', () => {
 
     days$.next(30);
 
-    expect(last()).toEqual({ data: ok, failed: false });
+    expect(last()).toEqual({ data: ok, days: 30, loading: false, failed: false });
   });
 
   it('mantém a última resposta boa e marca a falha quando um pedido dá erro', () => {
@@ -56,7 +56,7 @@ describe('trackProjection', () => {
     days$.next(30);
     days$.next(60);
 
-    expect(last()).toEqual({ data: ok, failed: true });
+    expect(last()).toEqual({ data: ok, days: 30, loading: false, failed: true });
   });
 
   it('tentar de novo limpa o aviso e, se der certo, traz a resposta nova', () => {
@@ -65,13 +65,40 @@ describe('trackProjection', () => {
     const { days$, states, last } = run(() => (fail ? throwError(() => new Error('503')) : of(ok)));
 
     days$.next(30);
-    expect(last()).toEqual({ data: null, failed: true });
+    expect(last()).toEqual({ data: null, days: null, loading: false, failed: true });
 
     fail = false;
     const before = states.length;
     days$.next(30);
 
-    expect(states[before]).toEqual({ data: null, failed: false });
-    expect(last()).toEqual({ data: ok, failed: false });
+    expect(states[before]).toEqual({ data: null, days: null, loading: true, failed: false });
+    expect(last()).toEqual({ data: ok, days: 30, loading: false, failed: false });
+  });
+
+  it('ao trocar a janela, não mostra os números da anterior enquanto a nova carrega', () => {
+    const responses = new Map<number, Subject<Projection>>();
+    const { days$, last } = run((days) => {
+      const response = new Subject<Projection>();
+      responses.set(days, response);
+      return response;
+    });
+    const p30 = projection(3600);
+    const p60 = projection(5200);
+
+    days$.next(30);
+    responses.get(30)?.next(p30);
+    expect(horizonFor(last(), 30)).toBe(p30.horizon);
+
+    days$.next(60);
+    expect(last()).toMatchObject({ data: p30, days: 30, loading: true });
+    expect(horizonFor(last(), 60)).toBeNull();
+
+    responses.get(60)?.next(p60);
+    expect(horizonFor(last(), 60)).toBe(p60.horizon);
+  });
+
+  it('começa carregando, sem resposta', () => {
+    expect(INITIAL_PROJECTION_STATE).toEqual({ data: null, days: null, loading: true, failed: false });
+    expect(horizonFor(INITIAL_PROJECTION_STATE, 30)).toBeNull();
   });
 });

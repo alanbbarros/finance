@@ -97,6 +97,13 @@
             >
           }
         </div>
+      } @else if (!free && projectionLoading()) {
+        <!-- Guarda o lugar do Livre até a primeira resposta (conteúdo invisível, mesma altura) -->
+        <div class="hz-free hz-skel" aria-hidden="true">
+          <span class="vs-eyebrow">Livre até 00/00</span>
+          <strong class="num">R$ 0.000,00</strong>
+          <span class="hz-free-next">entra R$ 0.000,00 em 00 dias</span>
+        </div>
       }
 
       <!-- Como vou estar em 30/60/90 dias? -->
@@ -161,6 +168,14 @@
                 <b class="num">{{ fmtBRL(proj.leftoverWithoutSpending) }}</b>
               </div>
             }
+          </div>
+        } @else if (projectionLoading()) {
+          <!-- A janela marcada ainda não chegou: lugar guardado, sem números da janela anterior -->
+          <div class="hz-eq hz-skel" aria-hidden="true">
+            <div class="hz-term"><span>Salários</span><b class="num">+R$ 0.000,00</b></div>
+            <div class="hz-term"><span>Contas e faturas</span><b class="num">−R$ 0.000,00</b></div>
+            <div class="hz-term"><span>Dia a dia</span><b class="num">−R$ 0.000,00</b></div>
+            <div class="hz-term hz-result"><span>Sobra em 00/00</span><b class="num">R$ 0.000,00</b></div>
           </div>
         }
       </div>

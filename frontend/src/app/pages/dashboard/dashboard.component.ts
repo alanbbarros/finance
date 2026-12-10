@@ -47,7 +47,7 @@ import { CartoesChartComponent } from './timeline/cartoes-chart.component';
 import { ddmm } from './timeline/timeline-frame';
 import { CategoryKey, buildCalendarCells, categoryDotKind, fmtBRL, fmtBRLshort } from '../../data/finance.data';
 import { projectedInvoiceTransactions } from '../../data/projections';
-import { INITIAL_PROJECTION_STATE, trackProjection } from './projection-state';
+import { INITIAL_PROJECTION_STATE, horizonFor, trackProjection } from './projection-state';
 
 type View = 'timeline' | 'calendar';
 type CalMode = 'heatmap' | 'saldo' | 'compromissos';
@@ -302,6 +302,9 @@ export class DashboardComponent {
   /** O último pedido falhou: a tela segue com a resposta anterior e avisa. */
   readonly projectionFailed = computed(() => this.projectionState().failed);
 
+  /** Pedido em curso: Livre e Projeção guardam o lugar em vez de pular quando a resposta chega. */
+  readonly projectionLoading = computed(() => this.projectionState().loading);
+
   /** "Posso gastar agora?": saldo de hoje menos o que vence até o próximo dinheiro entrar. */
   readonly freeView = computed(() => {
     const data = this.projectionData();
@@ -316,7 +319,7 @@ export class DashboardComponent {
   });
 
   /** "Como vou estar em 30/60/90 dias?": saldo + entradas − contas − gasto previsto pelo orçamento. */
-  readonly projection = computed(() => this.projectionData()?.horizon ?? null);
+  readonly projection = computed(() => horizonFor(this.projectionState(), this.committedDays()));
 
   /** Detalhe do gasto previsto, mês a mês, para o tooltip. */
   readonly spendingTip = computed(() =>
