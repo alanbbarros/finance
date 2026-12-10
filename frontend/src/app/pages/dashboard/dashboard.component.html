@@ -94,23 +94,23 @@
       }
 
       <!-- Como vou estar em 30/60/90 dias? -->
-      @if (proj) {
-        <div class="hz">
-          <div class="hz-head">
-            <span class="vs-eyebrow">Projeção até {{ ddmm(proj.end) }}</span>
-            <span class="vs-horizon" role="group" aria-label="Horizonte da projeção">
-              @for (days of COMMITTED_OPTIONS; track days) {
-                <button
-                  type="button"
-                  [attr.aria-pressed]="committedDays() === days"
-                  (click)="committedDays.set(days)"
-                  [gfTip]="'Projetar os próximos ' + days + ' dias'"
-                >
-                  {{ days }}d
-                </button>
-              }
-            </span>
-          </div>
+      <div class="hz">
+        <div class="hz-head">
+          <span class="vs-eyebrow">Projeção{{ proj ? ' até ' + ddmm(proj.end) : '' }}</span>
+          <span class="vs-horizon" role="group" aria-label="Horizonte da projeção">
+            @for (days of COMMITTED_OPTIONS; track days) {
+              <button
+                type="button"
+                [attr.aria-pressed]="committedDays() === days"
+                (click)="committedDays.set(days)"
+                [gfTip]="'Projetar os próximos ' + days + ' dias'"
+              >
+                {{ days }}d
+              </button>
+            }
+          </span>
+        </div>
+        @if (proj) {
           <div class="hz-eq">
             <div
               class="hz-term is-in"
@@ -156,8 +156,8 @@
               </div>
             }
           </div>
-        </div>
-      }
+        }
+      </div>
 
       <div class="vs-upcoming">
         <header class="vs-up-head">
