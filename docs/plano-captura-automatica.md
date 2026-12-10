@@ -278,6 +278,37 @@ compra do Apple Pay pode ecoar no WhatsApp com botões para confirmar ou
 trocar a categoria: grátis, dentro da franquia. Fora da janela, nada é
 enviado; no próximo contato o bot avisa "3 lançamentos a revisar".
 
+### Confirmar recebimentos e pagamentos (Fase D)
+
+Regra decidida em 2026-12-10. **Atrasado** é o lançamento com data passada e
+ainda não marcado como pago ou recebido. O saldo do app só soma o que está
+marcado.
+
+- **Conta atrasada:** continua entrando no desconto do "Livre até" e da
+  projeção. Como ela não saiu do saldo do app, a conta fecha mesmo que você
+  já tenha pago e só esquecido de marcar.
+- **Entrada atrasada** (ex.: o salário de 15/12 não marcado em 16/12): o
+  "Livre até" **não** conta com ela (só dinheiro que já está no saldo), mas a
+  **projeção** de 30/60/90 dias soma como "a receber". Sem isso, um salário
+  que caiu e não foi marcado sumia de tudo, e um salário que atrasou de
+  verdade sumia da projeção.
+- **"A confirmar" na Visão:** cada atrasado aparece com um botão ("Recebi",
+  "Paguei"), que marca o lançamento como feito. A lista vem do backend
+  (`pendingConfirmations` em `GET /api/projection`), para o bot usar a mesma.
+
+No WhatsApp, o bot só responde dentro da janela de 24 h (ADR 0031), então ele
+**não puxa conversa**: pendura a pergunta na resposta da sua próxima
+mensagem, com botões, sem custo.
+
+```text
+✓ Pix R$ 45,90 · Almoço · Alimentação · hoje
+Aliás: o salário de 15/12 (R$ 3.000,00) caiu?   [Recebi] [Ainda não]
+```
+
+Também por comando: `pendências` (lista os atrasados), `recebi salário`,
+`paguei aluguel`. Pergunta proativa, fora da janela, exige template pago da
+Meta: só com ADR de custo.
+
 ## 5. Modelo de dados (proposta)
 
 Migrations aditivas, com default, compatíveis com a versão anterior
@@ -401,15 +432,13 @@ Ordem pelo ganho: o Apple Pay resolve ~95% e vem primeiro.
 | **A. Base da captura** | `TransactionService`, data na compra parcelada, migrations, `CaptureService` (deduplicação e casamento com agendado), "A revisar" no app | teste de integração cria pelo serviço, o lançamento aparece "a revisar" e sai ao confirmar; Pix de conta agendada confirma o agendado em vez de duplicar |
 | **B. Apple Pay** | token + cadeia sem sessão, endpoint, tela de Integrações, regra do gitleaks, atalho documentado (`docs/atalho-apple-pay.md`), fila no iPhone opcional | uma semana de compras reais capturadas e conferidas com a fatura |
 | **C. WhatsApp v1** | apps e número na Meta (você), webhook, assinatura, vínculo por BSUID, parser v1, botões, desfazer/categoria, contador da franquia | Pix registrado por mensagem em produção; outro número ignorado; assinatura inválida dá 401; nenhuma linha de sessão criada |
-| **D. Bot como interface** | consultas (`saldo`, `fatura`, `livre`), revisar pelo WhatsApp, eco do Apple Pay dentro da janela | as respostas batem com a Visão do app |
+| **D. Bot como interface** | consultas (`saldo`, `fatura`, `livre`), revisar pelo WhatsApp, confirmar recebimentos e pagamentos atrasados, eco do Apple Pay dentro da janela | as respostas batem com a Visão do app; "Recebi" no WhatsApp some do "A confirmar" do site |
 | **E. IA** | texto livre quando o parser não entende, sugestão de categoria, leitura de comprovante de Pix, perguntas livres | ADR de custo aceito; teste com mensagens reais antes de ligar |
 | **F. Conciliação** (opcional) | importar o CSV da fatura e casar com o capturado (valor, data ±1, nome) | faltantes e sobras listados para você decidir |
 
-**Atenção na Fase D:** o cálculo de "Livre até", projeção e linha do tempo
-mora no Angular (`frontend/src/app/data/horizon.ts`, `projections.ts`,
-`timeline-lenses.ts`). Para o bot responder, ele precisa existir no backend.
-É a maior obra das próximas fases e merece um ADR próprio quando chegar a
-hora ("regra de projeção no backend").
+**Fase D:** o "Livre até" e a projeção já moram no backend
+(`GET /api/projection`, #78), então o bot responde com o mesmo número da
+Visão. A linha do tempo ainda é calculada no Angular.
 
 ## 10. Custos (ADR 0016)
 

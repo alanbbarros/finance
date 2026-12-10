@@ -123,9 +123,12 @@ nos ADRs 0028–0032 (propostos).
   iPhone
 - [ ] C. WhatsApp v1: apps e número na Meta (você), webhook assinado,
   vínculo por BSUID, bot por regras
-- [ ] D. Bot como interface: consultas e revisão pelo WhatsApp
+- [ ] D. Bot como interface: consultas, revisão e confirmação de
+  recebimentos e pagamentos pelo WhatsApp
   - [x] Projeção da Visão no backend: "Livre até o próximo salário" e a
     projeção de 30/60/90 dias em `GET /api/projection` (#78)
+  - [ ] Entrada atrasada não marcada conta como "a receber" na projeção,
+    com "A confirmar" (Recebi/Paguei) na Visão (PR empilhado no #78)
 - [ ] E. IA (com ADR de custo)
 - [ ] F. Conciliação com a fatura (opcional)
 
