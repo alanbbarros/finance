@@ -140,3 +140,110 @@ hora, porque a versão antiga já responde com esse número. Confira em
 
 Nenhuma falha do workflow derruba a versão que estava no ar: até o Render
 trocar o tráfego, a anterior continua atendendo.
+
+## Go-live
+
+Feito uma vez: levar os dados reais para o Neon e fazer o primeiro deploy.
+Os dois passos dependem do **seu OK**: você roda cada comando, e o script de
+migração pede para digitar o host de destino antes de copiar qualquer coisa.
+
+### Antes de começar
+
+- [ ] Uma release com o login (Fase 3, PR #60) e com o workflow `deploy`
+      (Fase 6). Nunca publique uma versão sem login: o serviço do Render é
+      público.
+- [ ] A imagem dessa release publicada e **pública** no GHCR
+      ([deploy.md](deploy.md), passo 3). O Trivy da imagem só deixa publicar
+      com o Spring Boot atualizado (roadmap, Fase 6).
+- [ ] Neon criado e **vazio** ([deploy.md](deploy.md), passo 2). O serviço
+      do Render ainda **não** existe.
+- [ ] OAuth client de produção: só depois do serviço (precisa da URL).
+
+### 1. Migração dos dados reais
+
+Por que antes do primeiro boot: as migrations inserem categorias com ids
+aleatórios. Com o app já rodando no Neon, os ids não batem com os do dump
+local, e o script recusa banco que não esteja vazio.
+
+1. **Pare o app local** (feche as janelas da API e do Angular abertas pelo
+   `start-dev.ps1`; se usou o compose inteiro, `docker compose stop app`). O
+   Postgres local continua no ar: `docker compose up -d postgres`. Daqui em
+   diante, nada mais grava no banco local.
+2. **Confira as versões do schema.** A última migration do banco local não
+   pode ser mais nova que a da release que vai para produção:
+
+   ```bash
+   docker exec finance-postgres psql -U finance -d finance -Atc \
+     "select version from flyway_schema_history where success and version is not null order by installed_rank desc limit 1"
+   git ls-tree --name-only vX.Y.Z backend/src/main/resources/db/migration/ | sort -V | tail -1
+   ```
+
+   Local igual ou mais antigo: ok (o Flyway aplica o que falta no deploy).
+   Local mais novo (rodou um branch com migration que ainda não saiu): espere
+   a release com essa migration.
+3. **Migre** (Git Bash, na raiz do repositório):
+
+   ```bash
+   eval "$(bash infra/neon/setup.sh --env)"
+   bash infra/neon/migrate-local-to-neon.sh
+   ```
+
+   O script mostra origem e destino, pede que você digite o host do Neon,
+   faz o `pg_dump` dentro do container local, restaura numa transação única
+   (entra tudo ou nada) e compara a contagem de linhas de cada tabela. O dump
+   fica numa pasta temporária só sua e é apagado no fim, com sucesso ou erro.
+4. A partir daqui, **produção é a fonte da verdade**. Não use mais o app local
+   com os dados reais (as duas cópias divergiriam). Não apague o volume local
+   até o backup da Fase 8 estar rodando ([backup.md](backup.md)): ele é o
+   plano de volta.
+
+### 2. Primeiro deploy
+
+1. Serviço no Render, OAuth client de produção e environment `production`:
+   [deploy.md](deploy.md), passos 5 a 7.
+2. Acompanhe no painel do Render (*Events* e *Logs*): o Flyway valida o
+   histórico restaurado e aplica só as migrations que faltarem; a subida leva
+   de 1 a 3 min em 0,1 CPU.
+3. Confira:
+   - [ ] `/api/actuator/info` mostra a versão; liveness e readiness `UP`;
+   - [ ] login com a sua conta Google entra; outra conta é recusada;
+   - [ ] os números batem com o que você via no local (saldo do mês, fatura
+         atual, dívidas);
+   - [ ] criar e apagar um lançamento de teste funciona.
+4. **Teste o CD de ponta a ponta:** *Actions* > *deploy* > *Run workflow* com
+   a tag atual, *build* desmarcado e *deploy* marcado. Aprove. O run deve
+   terminar verde (hook, espera da versão e smoke). Daqui em diante, toda
+   release segue a seção [Deploy de uma release](#deploy-de-uma-release).
+5. **Primeira semana:** consumo de CU-h no Neon e de horas no Render
+   (*Workspace* > *Billing* > *Usage*), ADRs 0017 e 0018. Até o keep-alive da
+   Fase 8 existir, o app hiberna após 15 min sem acesso e a primeira visita
+   espera ele subir.
+
+### Se der errado no go-live
+
+- **Deploy não sobe:** a versão anterior não existe, então o Render mostra o
+  erro e o serviço fica fora. *Logs* do Render; variável faltando no grupo é
+  o mais comum. Corrija com `infra/render/setup.sh` (ele já faz o deploy).
+- **Dados errados em produção:** volte a usar o local (o volume está
+  intacto), recrie o banco do Neon (abaixo) e repita a migração. O que foi
+  gravado em produção nesse meio-tempo se perde: decida rápido.
+
+### Banco do Neon não está vazio
+
+Acontece se o app subiu contra o Neon antes da migração. Para recomeçar,
+recrie o banco vazio. **Apaga tudo o que estiver no banco `finance` do
+Neon**: só faça se lá não houver nada que você queira guardar.
+
+1. Render > serviço `finance` > *Settings* > *Suspend Web Service* (o app
+   para de conectar).
+2. Recrie o banco, com o mesmo dono:
+
+   ```bash
+   NEONCTL="npx -y neonctl@9.15.3"
+   $NEONCTL databases delete finance --project-id "$NEON_PROJECT_ID"
+   $NEONCTL databases create --name finance --owner-name finance_app --project-id "$NEON_PROJECT_ID"
+   ```
+
+3. Rode a migração (seção 1, passo 3).
+4. *Resume Web Service* no Render e faça um deploy (`infra/render/setup.sh`
+   ou o workflow com *build* desmarcado).
