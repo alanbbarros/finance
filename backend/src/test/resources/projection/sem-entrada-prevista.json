@@ -1,0 +1,292 @@
+{
+  "description": "Nenhuma entrada prevista (livre conta todos os pagamentos em 120 dias), saldo negativo e orçamento só no passado",
+  "today": "2026-09-15",
+  "reference": {
+    "date": "2026-09-01",
+    "amount": 100
+  },
+  "transactions": [
+    {
+      "id": "00000000-0000-0000-0000-000000000401",
+      "date": "2026-09-02",
+      "amount": -180,
+      "category": "mercado",
+      "label": "Mercado",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000402",
+      "date": "2026-08-30",
+      "amount": -55,
+      "category": "internet",
+      "label": "Internet",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000403",
+      "date": "2026-10-20",
+      "amount": -210,
+      "category": "moradia",
+      "label": "Condomínio",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000404",
+      "date": "2027-01-05",
+      "amount": -400,
+      "category": "seguro",
+      "label": "Seguro",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000405",
+      "date": "2027-02-05",
+      "amount": -400,
+      "category": "seguro",
+      "label": "Seguro",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000406",
+      "date": "2026-09-10",
+      "amount": 900,
+      "category": "outros",
+      "label": "Venda atrasada",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000407",
+      "date": "2026-09-20",
+      "amount": 300,
+      "category": "outros",
+      "label": "Pagamento de terceiro",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": true,
+      "cardId": null,
+      "recurringId": null
+    }
+  ],
+  "cards": [],
+  "debts": [
+    {
+      "id": "d0000000-0000-0000-0000-000000000401",
+      "label": "Empréstimo",
+      "totalInstallments": 2,
+      "payrollDeducted": false,
+      "settlement": false,
+      "cardId": null,
+      "installments": [
+        {
+          "id": "e0000000-0000-0000-0000-000000000401",
+          "sequenceNo": 1,
+          "dueDate": "2026-09-15",
+          "plannedAmount": 333.33,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        },
+        {
+          "id": "e0000000-0000-0000-0000-000000000402",
+          "sequenceNo": 2,
+          "dueDate": "2026-10-15",
+          "plannedAmount": 333.34,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        }
+      ]
+    }
+  ],
+  "budgetPlans": [
+    {
+      "monthKey": "2026-07",
+      "categorias": [
+        {
+          "id": "mercado",
+          "amount": 300
+        },
+        {
+          "id": "lazer",
+          "amount": 0.33
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "30": {
+      "today": "2026-09-15",
+      "balance": -80,
+      "freeUntilIncome": {
+        "incomeDate": null,
+        "incomeLabel": null,
+        "incomeAmount": 0,
+        "dueBefore": 1331.67,
+        "dueCount": 5,
+        "free": -1411.67
+      },
+      "horizon": {
+        "start": "2026-09-15",
+        "end": "2026-10-15",
+        "balance": -80,
+        "incomes": 0,
+        "incomeCount": 0,
+        "payments": 721.67,
+        "paymentCount": 3,
+        "spending": 265.65,
+        "spendingMonths": [
+          {
+            "month": "2026-09",
+            "ceiling": 300.33,
+            "spent": 180,
+            "share": 1,
+            "forecast": 120.33,
+            "borrowed": true
+          },
+          {
+            "month": "2026-10",
+            "ceiling": 300.33,
+            "spent": 0,
+            "share": 0.4838709677419355,
+            "forecast": 145.32,
+            "borrowed": true
+          }
+        ],
+        "leftover": -1067.32,
+        "leftoverWithoutSpending": -801.67
+      }
+    },
+    "60": {
+      "today": "2026-09-15",
+      "balance": -80,
+      "freeUntilIncome": {
+        "incomeDate": null,
+        "incomeLabel": null,
+        "incomeAmount": 0,
+        "dueBefore": 1331.67,
+        "dueCount": 5,
+        "free": -1411.67
+      },
+      "horizon": {
+        "start": "2026-09-15",
+        "end": "2026-11-14",
+        "balance": -80,
+        "incomes": 0,
+        "incomeCount": 0,
+        "payments": 931.67,
+        "paymentCount": 4,
+        "spending": 560.81,
+        "spendingMonths": [
+          {
+            "month": "2026-09",
+            "ceiling": 300.33,
+            "spent": 180,
+            "share": 1,
+            "forecast": 120.33,
+            "borrowed": true
+          },
+          {
+            "month": "2026-10",
+            "ceiling": 300.33,
+            "spent": 0,
+            "share": 1,
+            "forecast": 300.33,
+            "borrowed": true
+          },
+          {
+            "month": "2026-11",
+            "ceiling": 300.33,
+            "spent": 0,
+            "share": 0.4666666666666667,
+            "forecast": 140.15,
+            "borrowed": true
+          }
+        ],
+        "leftover": -1572.48,
+        "leftoverWithoutSpending": -1011.67
+      }
+    },
+    "90": {
+      "today": "2026-09-15",
+      "balance": -80,
+      "freeUntilIncome": {
+        "incomeDate": null,
+        "incomeLabel": null,
+        "incomeAmount": 0,
+        "dueBefore": 1331.67,
+        "dueCount": 5,
+        "free": -1411.67
+      },
+      "horizon": {
+        "start": "2026-09-15",
+        "end": "2026-12-14",
+        "balance": -80,
+        "incomes": 0,
+        "incomeCount": 0,
+        "payments": 931.67,
+        "paymentCount": 4,
+        "spending": 856.62,
+        "spendingMonths": [
+          {
+            "month": "2026-09",
+            "ceiling": 300.33,
+            "spent": 180,
+            "share": 1,
+            "forecast": 120.33,
+            "borrowed": true
+          },
+          {
+            "month": "2026-10",
+            "ceiling": 300.33,
+            "spent": 0,
+            "share": 1,
+            "forecast": 300.33,
+            "borrowed": true
+          },
+          {
+            "month": "2026-11",
+            "ceiling": 300.33,
+            "spent": 0,
+            "share": 1,
+            "forecast": 300.33,
+            "borrowed": true
+          },
+          {
+            "month": "2026-12",
+            "ceiling": 300.33,
+            "spent": 0,
+            "share": 0.45161290322580644,
+            "forecast": 135.63,
+            "borrowed": true
+          }
+        ],
+        "leftover": -1868.29,
+        "leftoverWithoutSpending": -1011.67
+      }
+    }
+  }
+}

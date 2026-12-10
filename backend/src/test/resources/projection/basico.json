@@ -1,0 +1,683 @@
+{
+  "description": "Mês corrente com saldo-base no dia 1, salário futuro, atrasados, faturas (em aberto, em acumulação e ciclos seguintes), dívidas de todos os tipos e orçamento com meses copiados",
+  "today": "2026-03-10",
+  "reference": {
+    "date": "2026-03-01",
+    "amount": 2500
+  },
+  "transactions": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "date": "2026-02-27",
+      "amount": 3000,
+      "category": "salario",
+      "label": "Salário fev",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": "00000000-0000-0000-0000-0000000000f1"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "date": "2026-03-02",
+      "amount": -120.5,
+      "category": "mercado",
+      "label": "Mercado",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "date": "2026-03-05",
+      "amount": -89.9,
+      "category": "transporte",
+      "label": "Corrida",
+      "status": "done",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000004",
+      "date": "2026-03-10",
+      "amount": -15,
+      "category": "lanche",
+      "label": "Lanche",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000005",
+      "date": "2026-03-12",
+      "amount": -350,
+      "category": "moradia",
+      "label": "Aluguel",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": "00000000-0000-0000-0000-0000000000f2"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000006",
+      "date": "2026-03-08",
+      "amount": -60,
+      "category": "internet",
+      "label": "Internet",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000007",
+      "date": "2026-03-20",
+      "amount": 3100,
+      "category": "salario",
+      "label": "Salário",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": "00000000-0000-0000-0000-0000000000f1"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000008",
+      "date": "2026-04-20",
+      "amount": 3100,
+      "category": "salario",
+      "label": "Salário",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": "00000000-0000-0000-0000-0000000000f1"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000009",
+      "date": "2026-05-20",
+      "amount": 3100,
+      "category": "salario",
+      "label": "Salário",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": "00000000-0000-0000-0000-0000000000f1"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000010",
+      "date": "2026-03-15",
+      "amount": 500,
+      "category": "outros",
+      "label": "Reembolso de terceiro",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": true,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000011",
+      "date": "2026-03-25",
+      "amount": -200,
+      "category": "lazer",
+      "label": "Show",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000012",
+      "date": "2026-03-04",
+      "amount": -250,
+      "category": "mercado",
+      "label": "Mercado no cartão",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": "c0000000-0000-0000-0000-000000000001",
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000013",
+      "date": "2026-03-03",
+      "amount": -500,
+      "category": "cartao",
+      "label": "Pagamento fatura",
+      "status": "done",
+      "type": "invoice_payment",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000014",
+      "date": "2026-03-06",
+      "amount": 40,
+      "category": "ajuste",
+      "label": "Ajuste",
+      "status": "done",
+      "type": "balance_adjustment",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000015",
+      "date": "2026-03-28",
+      "amount": -300,
+      "category": "acerto",
+      "label": "Acerto",
+      "status": "scheduled",
+      "type": "settlement",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000016",
+      "date": "2026-02-15",
+      "amount": -400,
+      "category": "emprestimo",
+      "label": "Empréstimo 1/3",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000017",
+      "date": "2026-03-09",
+      "amount": -45.35,
+      "category": "farmacia",
+      "label": "Farmácia",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000018",
+      "date": "2026-03-22",
+      "amount": 250.75,
+      "category": "outros",
+      "label": "Freela",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000019",
+      "date": "2026-04-08",
+      "amount": -150,
+      "category": "educacao",
+      "label": "Curso 2/3",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": "c0000000-0000-0000-0000-000000000001",
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000020",
+      "date": "2026-05-08",
+      "amount": -150,
+      "category": "educacao",
+      "label": "Curso 3/3",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": "c0000000-0000-0000-0000-000000000001",
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000021",
+      "date": "2026-04-02",
+      "amount": -80,
+      "category": "",
+      "label": "Saldo anterior",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": "c0000000-0000-0000-0000-000000000001",
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000022",
+      "date": "2026-03-07",
+      "amount": -30,
+      "category": "mercado",
+      "label": "Compra de terceiro",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": true,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000023",
+      "date": "2026-03-01",
+      "amount": -70,
+      "category": "energia",
+      "label": "Luz",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": "00000000-0000-0000-0000-0000000000f3"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000024",
+      "date": "2026-04-10",
+      "amount": -99.9,
+      "category": "streaming",
+      "label": "Assinatura",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": "c0000000-0000-0000-0000-000000000002",
+      "recurringId": "00000000-0000-0000-0000-0000000000f4"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000025",
+      "date": "2026-03-10",
+      "amount": -42.1,
+      "category": "lazer",
+      "label": "Cinema",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    }
+  ],
+  "cards": [
+    {
+      "id": "c0000000-0000-0000-0000-000000000001",
+      "name": "Cartão Azul",
+      "color": "#3366ff",
+      "closeDay": 3,
+      "invoiceDue": 10,
+      "bill": 800,
+      "paid": false,
+      "nextBill": 330,
+      "unpaidInvoices": [
+        {
+          "closeDate": "2026-03-03",
+          "dueDate": "2026-03-10",
+          "total": 300
+        }
+      ],
+      "paidCloseDates": [
+        "2026-02-03"
+      ],
+      "openInvoice": {
+        "closeDate": "2026-04-03",
+        "dueDate": "2026-04-10",
+        "total": 330
+      }
+    },
+    {
+      "id": "c0000000-0000-0000-0000-000000000002",
+      "name": "Cartão Verde",
+      "color": "#22aa55",
+      "closeDay": 25,
+      "invoiceDue": 2,
+      "bill": 0,
+      "paid": true,
+      "nextBill": 0,
+      "unpaidInvoices": [],
+      "paidCloseDates": [],
+      "openInvoice": {
+        "closeDate": "2026-03-25",
+        "dueDate": "2026-04-02",
+        "total": 0
+      }
+    }
+  ],
+  "debts": [
+    {
+      "id": "d0000000-0000-0000-0000-000000000001",
+      "label": "Empréstimo",
+      "totalInstallments": 3,
+      "payrollDeducted": false,
+      "settlement": false,
+      "cardId": null,
+      "installments": [
+        {
+          "id": "e0000000-0000-0000-0000-000000000001",
+          "sequenceNo": 1,
+          "dueDate": "2026-02-15",
+          "plannedAmount": 400,
+          "paidAmount": 400,
+          "status": "paid",
+          "transactionId": "00000000-0000-0000-0000-000000000016"
+        },
+        {
+          "id": "e0000000-0000-0000-0000-000000000002",
+          "sequenceNo": 2,
+          "dueDate": "2026-03-15",
+          "plannedAmount": 400,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        },
+        {
+          "id": "e0000000-0000-0000-0000-000000000003",
+          "sequenceNo": 3,
+          "dueDate": "2026-04-15",
+          "plannedAmount": 400,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        }
+      ]
+    },
+    {
+      "id": "d0000000-0000-0000-0000-000000000002",
+      "label": "Consignado",
+      "totalInstallments": 10,
+      "payrollDeducted": true,
+      "settlement": false,
+      "cardId": null,
+      "installments": [
+        {
+          "id": "e0000000-0000-0000-0000-000000000004",
+          "sequenceNo": 4,
+          "dueDate": "2026-03-25",
+          "plannedAmount": 300,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        }
+      ]
+    },
+    {
+      "id": "d0000000-0000-0000-0000-000000000003",
+      "label": "Empréstimo do acerto",
+      "totalInstallments": 5,
+      "payrollDeducted": false,
+      "settlement": true,
+      "cardId": null,
+      "installments": [
+        {
+          "id": "e0000000-0000-0000-0000-000000000005",
+          "sequenceNo": 2,
+          "dueDate": "2026-03-28",
+          "plannedAmount": 200,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        }
+      ]
+    },
+    {
+      "id": "d0000000-0000-0000-0000-000000000004",
+      "label": "Celular",
+      "totalInstallments": 12,
+      "payrollDeducted": false,
+      "settlement": false,
+      "cardId": "c0000000-0000-0000-0000-000000000001",
+      "installments": [
+        {
+          "id": "e0000000-0000-0000-0000-000000000006",
+          "sequenceNo": 3,
+          "dueDate": "2026-03-20",
+          "plannedAmount": 150,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        }
+      ]
+    },
+    {
+      "id": "d0000000-0000-0000-0000-000000000005",
+      "label": "Parcelamento atrasado",
+      "totalInstallments": 6,
+      "payrollDeducted": false,
+      "settlement": false,
+      "cardId": null,
+      "installments": [
+        {
+          "id": "e0000000-0000-0000-0000-000000000007",
+          "sequenceNo": 2,
+          "dueDate": "2026-03-05",
+          "plannedAmount": 125.55,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        },
+        {
+          "id": "e0000000-0000-0000-0000-000000000008",
+          "sequenceNo": 3,
+          "dueDate": "2026-04-05",
+          "plannedAmount": 125.55,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        },
+        {
+          "id": "e0000000-0000-0000-0000-000000000009",
+          "sequenceNo": 4,
+          "dueDate": "2026-05-05",
+          "plannedAmount": 125.55,
+          "paidAmount": 100,
+          "status": "advanced",
+          "transactionId": null
+        }
+      ]
+    }
+  ],
+  "budgetPlans": [
+    {
+      "monthKey": "2026-02",
+      "categorias": [
+        {
+          "id": "mercado",
+          "amount": 900
+        },
+        {
+          "id": "lazer",
+          "amount": 300
+        }
+      ]
+    },
+    {
+      "monthKey": "2026-03",
+      "categorias": [
+        {
+          "id": "mercado",
+          "amount": 1000.1
+        },
+        {
+          "id": "lazer",
+          "amount": 400
+        },
+        {
+          "id": "transporte",
+          "amount": 199.95
+        }
+      ]
+    },
+    {
+      "monthKey": "2026-05",
+      "categorias": [
+        {
+          "id": "mercado",
+          "amount": 1100
+        },
+        {
+          "id": "lazer",
+          "amount": 0
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "30": {
+      "today": "2026-03-10",
+      "balance": 1669.25,
+      "freeUntilIncome": {
+        "incomeDate": "2026-03-20",
+        "incomeLabel": "Salário",
+        "incomeAmount": 3100,
+        "dueBefore": 1277.65,
+        "dueCount": 6,
+        "free": 391.6
+      },
+      "horizon": {
+        "start": "2026-03-10",
+        "end": "2026-04-09",
+        "balance": 1669.25,
+        "incomes": 3350.75,
+        "incomeCount": 2,
+        "payments": 1903.2,
+        "paymentCount": 9,
+        "spending": 1457.22,
+        "spendingMonths": [
+          {
+            "month": "2026-03",
+            "ceiling": 1600.05,
+            "spent": 622.85,
+            "share": 1,
+            "forecast": 977.2,
+            "borrowed": false
+          },
+          {
+            "month": "2026-04",
+            "ceiling": 1600.05,
+            "spent": 0,
+            "share": 0.3,
+            "forecast": 480.02,
+            "borrowed": true
+          }
+        ],
+        "leftover": 1659.58,
+        "leftoverWithoutSpending": 3116.8
+      }
+    },
+    "60": {
+      "today": "2026-03-10",
+      "balance": 1669.25,
+      "freeUntilIncome": {
+        "incomeDate": "2026-03-20",
+        "incomeLabel": "Salário",
+        "incomeAmount": 3100,
+        "dueBefore": 1277.65,
+        "dueCount": 6,
+        "free": 391.6
+      },
+      "horizon": {
+        "start": "2026-03-10",
+        "end": "2026-05-09",
+        "balance": 1669.25,
+        "incomes": 6450.75,
+        "incomeCount": 3,
+        "payments": 2733.1,
+        "paymentCount": 12,
+        "spending": 2896.6,
+        "spendingMonths": [
+          {
+            "month": "2026-03",
+            "ceiling": 1600.05,
+            "spent": 622.85,
+            "share": 1,
+            "forecast": 977.2,
+            "borrowed": false
+          },
+          {
+            "month": "2026-04",
+            "ceiling": 1600.05,
+            "spent": 0,
+            "share": 1,
+            "forecast": 1600.05,
+            "borrowed": true
+          },
+          {
+            "month": "2026-05",
+            "ceiling": 1100,
+            "spent": 0,
+            "share": 0.2903225806451613,
+            "forecast": 319.35,
+            "borrowed": false
+          }
+        ],
+        "leftover": 2490.3,
+        "leftoverWithoutSpending": 5386.9
+      }
+    },
+    "90": {
+      "today": "2026-03-10",
+      "balance": 1669.25,
+      "freeUntilIncome": {
+        "incomeDate": "2026-03-20",
+        "incomeLabel": "Salário",
+        "incomeAmount": 3100,
+        "dueBefore": 1277.65,
+        "dueCount": 6,
+        "free": 391.6
+      },
+      "horizon": {
+        "start": "2026-03-10",
+        "end": "2026-06-08",
+        "balance": 1669.25,
+        "incomes": 9550.75,
+        "incomeCount": 4,
+        "payments": 2883.1,
+        "paymentCount": 13,
+        "spending": 3970.58,
+        "spendingMonths": [
+          {
+            "month": "2026-03",
+            "ceiling": 1600.05,
+            "spent": 622.85,
+            "share": 1,
+            "forecast": 977.2,
+            "borrowed": false
+          },
+          {
+            "month": "2026-04",
+            "ceiling": 1600.05,
+            "spent": 0,
+            "share": 1,
+            "forecast": 1600.05,
+            "borrowed": true
+          },
+          {
+            "month": "2026-05",
+            "ceiling": 1100,
+            "spent": 0,
+            "share": 1,
+            "forecast": 1100,
+            "borrowed": false
+          },
+          {
+            "month": "2026-06",
+            "ceiling": 1100,
+            "spent": 0,
+            "share": 0.26666666666666666,
+            "forecast": 293.33,
+            "borrowed": true
+          }
+        ],
+        "leftover": 4366.32,
+        "leftoverWithoutSpending": 8336.9
+      }
+    }
+  }
+}

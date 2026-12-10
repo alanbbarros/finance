@@ -1,9 +1,7 @@
 package com.finance.api.balance;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
+import com.finance.api.balance.CashBalanceRepository.BalanceReference;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,21 +10,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/cash-balance")
 public class CashBalanceController {
 
-    private final JdbcClient jdbc;
+    private final CashBalanceRepository repository;
 
-    public CashBalanceController(JdbcClient jdbc) {
-        this.jdbc = jdbc;
+    public CashBalanceController(CashBalanceRepository repository) {
+        this.repository = repository;
     }
 
     @GetMapping
     public ResponseEntity<BalanceReference> get() {
-        return jdbc.sql("SELECT reference_date, amount FROM cash_balance_reference WHERE id = 1")
-                .query((rs, row) -> new BalanceReference(
-                        rs.getObject("reference_date", LocalDate.class), rs.getBigDecimal("amount")))
-                .optional()
+        return repository
+                .find()
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
-
-    public record BalanceReference(LocalDate date, BigDecimal amount) {}
 }
