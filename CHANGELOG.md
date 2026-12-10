@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.3.0](https://github.com/alanbbarros/finance/compare/v0.2.0...v0.3.0) (2026-12-10)
+
+
+### Novidades
+
+* **auth:** delete expired login sessions once a day ([#70](https://github.com/alanbbarros/finance/issues/70)) ([12966d6](https://github.com/alanbbarros/finance/commit/12966d6c16e313fb189f7f254a9498f68c61618e))
+* **auth:** sign in with Google using the BFF pattern ([#60](https://github.com/alanbbarros/finance/issues/60)) ([cf405f9](https://github.com/alanbbarros/finance/commit/cf405f978eb6c9e6546a66a4bb9e7d720129709b))
+* **backend:** report errors to Sentry without financial or personal data ([#68](https://github.com/alanbbarros/finance/issues/68)) ([15ccea7](https://github.com/alanbbarros/finance/commit/15ccea7081bba8ace9bd0918c32f1306eb84a334))
+
+
+### Correções
+
+* **deps:** bump org.springframework.boot:spring-boot-starter-parent ([8b87da6](https://github.com/alanbbarros/finance/commit/8b87da649b349889ffff34dea70b53c33787a16c))
+* **deps:** bump org.springframework.boot:spring-boot-starter-parent from 4.0.6 to 4.2.0 in /backend in the minor-patch group across 1 directory ([#51](https://github.com/alanbbarros/finance/issues/51)) ([8b87da6](https://github.com/alanbbarros/finance/commit/8b87da649b349889ffff34dea70b53c33787a16c))
+* **deps:** bump PostgreSQL JDBC driver to 42.7.12 ([#59](https://github.com/alanbbarros/finance/issues/59)) ([91b7fe4](https://github.com/alanbbarros/finance/commit/91b7fe4dc252ce134f80fca0459ab7aaa84584ca))
+* **deps:** bump zone.js ([be2a674](https://github.com/alanbbarros/finance/commit/be2a67498480c5a022e6419cd1455b4c7644491e))
+* **deps:** bump zone.js from 0.15.1 to 0.16.3 in /frontend in the minor-patch group across 1 directory ([#63](https://github.com/alanbbarros/finance/issues/63)) ([be2a674](https://github.com/alanbbarros/finance/commit/be2a67498480c5a022e6419cd1455b4c7644491e))
+* **deps:** patch vulnerable npm dependencies ([#58](https://github.com/alanbbarros/finance/issues/58)) ([4b9f3a6](https://github.com/alanbbarros/finance/commit/4b9f3a6ba2d69fd24924532f8b98bff33de173a4))
+
 ## [0.2.0](https://github.com/alanbbarros/finance/compare/v0.1.0...v0.2.0) (2026-12-09)
 
 
