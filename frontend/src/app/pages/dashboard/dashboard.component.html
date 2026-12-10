@@ -39,7 +39,7 @@
           [gfCountUp]="current.balance"
           [gfCountUpDuration]="900"
         ></strong>
-        @if (free.free !== null) {
+        @if (free && free.free !== null) {
           <div class="vs-split">
             <div
               class="vs-split-bar"
@@ -72,7 +72,7 @@
       </div>
 
       <!-- Posso gastar agora? -->
-      @if (free.free !== null) {
+      @if (free && free.free !== null) {
         <div
           class="hz-free"
           [class.is-short]="free.free < 0"
@@ -94,68 +94,70 @@
       }
 
       <!-- Como vou estar em 30/60/90 dias? -->
-      <div class="hz">
-        <div class="hz-head">
-          <span class="vs-eyebrow">Projeção até {{ ddmm(proj.end) }}</span>
-          <span class="vs-horizon" role="group" aria-label="Horizonte da projeção">
-            @for (days of COMMITTED_OPTIONS; track days) {
-              <button
-                type="button"
-                [attr.aria-pressed]="committedDays() === days"
-                (click)="committedDays.set(days)"
-                [gfTip]="'Projetar os próximos ' + days + ' dias'"
+      @if (proj) {
+        <div class="hz">
+          <div class="hz-head">
+            <span class="vs-eyebrow">Projeção até {{ ddmm(proj.end) }}</span>
+            <span class="vs-horizon" role="group" aria-label="Horizonte da projeção">
+              @for (days of COMMITTED_OPTIONS; track days) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="committedDays() === days"
+                  (click)="committedDays.set(days)"
+                  [gfTip]="'Projetar os próximos ' + days + ' dias'"
+                >
+                  {{ days }}d
+                </button>
+              }
+            </span>
+          </div>
+          <div class="hz-eq">
+            <div
+              class="hz-term is-in"
+              [gfTip]="'Salários e outras entradas agendadas até ' + ddmm(proj.end) + ', somados ao saldo de hoje'"
+            >
+              <span
+                >Salários <small>{{ proj.incomeCount }}</small></span
               >
-                {{ days }}d
-              </button>
+              <b class="num">+{{ fmtBRL(proj.incomes) }}</b>
+            </div>
+            <div class="hz-term is-out" [gfTip]="'Faturas, contas e parcelas que vencem até ' + ddmm(proj.end)">
+              <span
+                >Contas e faturas <small>{{ proj.paymentCount }}</small></span
+              >
+              <b class="num">−{{ fmtBRL(proj.payments) }}</b>
+            </div>
+            @if (proj.spending !== null) {
+              <div class="hz-term is-out" [gfTip]="spendingTip()">
+                <span>Dia a dia <small>orçamento</small></span>
+                <b class="num">−{{ fmtBRL(proj.spending) }}</b>
+              </div>
+            } @else {
+              <div
+                class="hz-term is-missing"
+                [gfTip]="'Defina um teto de gastos no Orçamento para a projeção descontar o que você ainda vai gastar no dia a dia.'"
+              >
+                <span>Dia a dia</span>
+                <a routerLink="/orcamento" class="hz-link">definir teto →</a>
+              </div>
             }
-          </span>
-        </div>
-        <div class="hz-eq">
-          <div
-            class="hz-term is-in"
-            [gfTip]="'Salários e outras entradas agendadas até ' + ddmm(proj.end) + ', somados ao saldo de hoje'"
-          >
-            <span
-              >Salários <small>{{ proj.incomeCount }}</small></span
-            >
-            <b class="num">+{{ fmtBRL(proj.incomes) }}</b>
+            @if (proj.leftover !== null) {
+              <div class="hz-term hz-result" [class.is-neg]="proj.leftover < 0">
+                <span>Sobra em {{ ddmm(proj.end) }}</span>
+                <b class="num">{{ fmtBRL(proj.leftover) }}</b>
+              </div>
+            } @else if (proj.leftoverWithoutSpending !== null) {
+              <div
+                class="hz-term hz-result is-partial"
+                [gfTip]="'Sem um teto no Orçamento, esta conta não desconta o que você ainda vai gastar no dia a dia — a sobra real será menor.'"
+              >
+                <span>Sobra sem o dia a dia</span>
+                <b class="num">{{ fmtBRL(proj.leftoverWithoutSpending) }}</b>
+              </div>
+            }
           </div>
-          <div class="hz-term is-out" [gfTip]="'Faturas, contas e parcelas que vencem até ' + ddmm(proj.end)">
-            <span
-              >Contas e faturas <small>{{ proj.paymentCount }}</small></span
-            >
-            <b class="num">−{{ fmtBRL(proj.payments) }}</b>
-          </div>
-          @if (proj.spending !== null) {
-            <div class="hz-term is-out" [gfTip]="spendingTip()">
-              <span>Dia a dia <small>orçamento</small></span>
-              <b class="num">−{{ fmtBRL(proj.spending) }}</b>
-            </div>
-          } @else {
-            <div
-              class="hz-term is-missing"
-              [gfTip]="'Defina um teto de gastos no Orçamento para a projeção descontar o que você ainda vai gastar no dia a dia.'"
-            >
-              <span>Dia a dia</span>
-              <a routerLink="/orcamento" class="hz-link">definir teto →</a>
-            </div>
-          }
-          @if (proj.leftover !== null) {
-            <div class="hz-term hz-result" [class.is-neg]="proj.leftover < 0">
-              <span>Sobra em {{ ddmm(proj.end) }}</span>
-              <b class="num">{{ fmtBRL(proj.leftover) }}</b>
-            </div>
-          } @else if (proj.leftoverWithoutSpending !== null) {
-            <div
-              class="hz-term hz-result is-partial"
-              [gfTip]="'Sem um teto no Orçamento, esta conta não desconta o que você ainda vai gastar no dia a dia — a sobra real será menor.'"
-            >
-              <span>Sobra sem o dia a dia</span>
-              <b class="num">{{ fmtBRL(proj.leftoverWithoutSpending) }}</b>
-            </div>
-          }
         </div>
-      </div>
+      }
 
       <div class="vs-upcoming">
         <header class="vs-up-head">
