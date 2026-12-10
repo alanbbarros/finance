@@ -12,6 +12,18 @@ spring:
       # Um usuário só: 3 conexões bastam, e cada uma custa memória aqui e
       # no Neon.
       maximum-pool-size: 3
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            # Sem valor padrão: sem o client de produção o app não sobe.
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+
+app:
+  auth:
+    owner-email: ${APP_OWNER_EMAIL}
 
 logging:
   structured:
@@ -31,3 +43,8 @@ server:
   # isto, o app acha que está em http:// e gera URLs e redirects errados
   # (o login OIDC da Fase 3 depende disso).
   forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        # Só HTTPS. Em dev (http://localhost) o cookie precisa ir sem Secure.
+        secure: true

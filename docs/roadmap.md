@@ -10,12 +10,12 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 | 0. Preparação | ✅ |
 | 1. Base do repositório | ✅ |
 | 2. App pronto para produção | ✅ |
-| 3. Autenticação | ⬜ |
+| 3. Autenticação | 🔄 |
 | 4. CI (em paralelo à 2 e à 3) | 🔄 |
-| 5. Infraestrutura | ⬜ |
-| 6. CD e releases | ⬜ |
-| 7. Go-live | ⬜ |
-| 8. Operação | ⬜ |
+| 5. Infraestrutura | 🔄 |
+| 6. CD e releases | 🔄 |
+| 7. Go-live | 🔄 |
+| 8. Operação | 🔄 |
 | 9. Playbook para o SaaS | ⬜ |
 
 ## 0. Preparação ✅
@@ -39,11 +39,13 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] Learning log da fase (#43)
 - A limpeza diária do Spring Session foi para a Fase 3, junto com o login
 
-## 3. Autenticação ⬜
+## 3. Autenticação 🔄
 
-- [ ] Login Google (OIDC) no padrão BFF
-- [ ] Limpeza diária do Spring Session (ADR 0018)
+- [x] Login Google (OIDC) no padrão BFF e sessão no Postgres, com CSRF (#60)
+- [x] Limpeza diária do Spring Session, às 00:20 e na subida (ADR 0018/0022, #70)
 - [x] Ambiente local fechado: portas no loopback e hook de segredos que bloqueia (ADR 0027, #57)
+- [ ] OAuth client de dev no Google Cloud e `.env` preenchido (você)
+- [ ] Teste do login real com o Google, no ambiente de dev (você)
 
 ## 4. CI 🔄
 
@@ -57,25 +59,46 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [ ] Trivy verde: atualizar o Spring Boot (CVEs do 4.0.6)
 - [ ] Fechar os PRs soltos do Dependabot
 
-## 5. Infraestrutura ⬜
+## 5. Infraestrutura 🔄
 
-- [ ] Render, Neon e GHCR (contas criadas por você, com guia)
+- [x] Scripts do Neon e do Render e guia passo a passo (`docs/deploy.md`, #67)
+- [ ] Contas no Neon e no Render, sem cartão (você)
+- [ ] Projeto Neon: `infra/neon/setup.sh` (você)
+- [ ] Primeira imagem no GHCR e pacote público (você, depende da Fase 6)
+- [ ] Serviço no Render: `infra/render/setup.sh` (você, com a imagem de uma
+  release que já tenha o login)
+- [ ] OAuth client de produção no Google (você, depois da URL do Render)
 
-## 6. CD e releases ⬜
+## 6. CD e releases 🔄
 
-- [ ] Deploy automático a partir das releases
+- [x] Workflow `deploy`: imagem no GHCR com scan do Trivy, aprovação no
+  environment `production`, deploy hook do Render, espera da versão e smoke;
+  rollback por `workflow_dispatch` (`docs/runbook.md`, #69)
+- [x] Versão da release em `/api/actuator/info` (#69)
+- [ ] Environment `production`: rodar `infra/github/setup-repo.sh` e
+  cadastrar `RENDER_DEPLOY_HOOK_URL` e `PRODUCTION_URL` (você, `docs/deploy.md`)
+- [ ] Trivy da imagem verde: atualizar o Spring Boot (as CVEs do 4.0.6
+  bloqueiam a publicação)
+- [ ] Smoke E2E contra a imagem da release antes do push (depois do #60)
+- [ ] Primeira release publicada e implantada por este workflow
 
-## 7. Go-live ⬜
+## 7. Go-live 🔄
 
-- [ ] Primeiro deploy em produção
-- [ ] Migração dos dados reais (só com OK)
+- [x] Checklist do go-live e script de migração local → Neon, que exige
+  confirmação digitada e banco vazio (`docs/runbook.md#go-live`, #71)
+- [ ] Migração dos dados reais (você, só com OK, antes do primeiro deploy)
+- [ ] Primeiro deploy em produção (você, com aprovação no environment)
+- [ ] CD testado de ponta a ponta com o `workflow_dispatch` (você)
 
-## 8. Operação ⬜
+## 8. Operação 🔄
 
-- [ ] Sentry
+- [x] Sentry no backend, com filtro de valores e dados pessoais (#68)
+- [ ] Sentry no frontend (depois do login, #60)
+- [ ] Projeto no Sentry e SENTRY_DSN no Render
 - [ ] UptimeRobot
 - [ ] Healthchecks.io
-- [ ] Backup no Backblaze B2 com teste de restauração
+- [x] Workflow de backup diário criptografado e script de teste de restauração (#66)
+- [ ] Backup ligado no Backblaze B2 e primeiro teste de restauração ([backup.md](backup.md))
 
 ## 9. Playbook para o SaaS ⬜
 

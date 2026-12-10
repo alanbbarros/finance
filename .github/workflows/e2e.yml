@@ -67,7 +67,7 @@ jobs:
 
       - name: Logs dos containers
         if: failure()
-        run: docker compose -p finance-sandbox --env-file .env.example logs --no-color --tail 200
+        run: docker compose -p finance-sandbox --env-file .env.example -f docker-compose.yml -f docker-compose.sandbox.yml logs --no-color --tail 200
 
       - name: Derrubar o sandbox
         if: always()
