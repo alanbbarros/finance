@@ -1,14 +1,24 @@
 package com.finance.api.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import com.finance.api.config.TimeConfig;
+import com.finance.api.monitoring.HealthchecksPinger;
+import com.finance.api.support.TestClocks;
+import com.finance.api.support.TestHealthchecks;
 import java.lang.reflect.Method;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
 
@@ -47,5 +57,17 @@ class SessionCleanupJobTest {
         // do ar às 00:20, a limpeza acontece na subida.
         Method onStartup = method("deleteExpiredSessionsOnStartup");
         assertThat(onStartup.getAnnotation(EventListener.class).value()).containsExactly(ApplicationReadyEvent.class);
+    }
+
+    @Test
+    void reportsToItsHealthcheck() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        HealthchecksPinger healthchecks = TestHealthchecks.mockPinger();
+        Clock clock = TestClocks.saoPaulo("2026-12-10T00:20");
+
+        new SessionCleanupJob(jdbc, clock, healthchecks).deleteExpiredSessions();
+
+        verify(healthchecks).run(eq("finance-sessoes"), any());
+        verify(jdbc).update(anyString(), eq(clock.millis()));
     }
 }

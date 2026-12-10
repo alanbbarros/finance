@@ -1,6 +1,7 @@
 package com.finance.api.recurring;
 
 import com.finance.api.config.TimeConfig;
+import com.finance.api.monitoring.HealthchecksPinger;
 import com.finance.api.transaction.Transaction;
 import com.finance.api.transaction.TransactionRepository;
 import java.time.Clock;
@@ -17,17 +18,22 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class RecurringMaterializationService {
 
+    static final String HEALTHCHECK = "finance-recorrencias";
+
     private final RecurringTransactionRepository recurringRepository;
     private final TransactionRepository transactionRepository;
     private final Clock clock;
+    private final HealthchecksPinger healthchecks;
 
     public RecurringMaterializationService(
             RecurringTransactionRepository recurringRepository,
             TransactionRepository transactionRepository,
-            Clock clock) {
+            Clock clock,
+            HealthchecksPinger healthchecks) {
         this.recurringRepository = recurringRepository;
         this.transactionRepository = transactionRepository;
         this.clock = clock;
+        this.healthchecks = healthchecks;
     }
 
     // Chamado pelo proxy: sem o @Transactional aqui, a chamada interna a
@@ -38,12 +44,15 @@ public class RecurringMaterializationService {
         materializeDaily();
     }
 
+    // Avisa o Healthchecks.io depois do commit (ADR 0023).
     @Scheduled(cron = "0 5 0 * * *", zone = TimeConfig.ZONE_ID)
     @Transactional
     public void materializeDaily() {
-        LocalDate from = LocalDate.now(clock);
-        LocalDate to = from.plusDays(90);
-        recurringRepository.findByActiveTrue().forEach(rule -> materializeRange(rule, from, to));
+        healthchecks.run(HEALTHCHECK, () -> {
+            LocalDate from = LocalDate.now(clock);
+            LocalDate to = from.plusDays(90);
+            recurringRepository.findByActiveTrue().forEach(rule -> materializeRange(rule, from, to));
+        });
     }
 
     @Transactional

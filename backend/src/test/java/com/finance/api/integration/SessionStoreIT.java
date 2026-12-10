@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.finance.api.auth.SessionCleanupJob;
 import com.finance.api.config.TimeConfig;
 import com.finance.api.support.PostgresIntegrationTest;
+import com.finance.api.support.TestHealthchecks;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -147,7 +148,8 @@ class SessionStoreIT extends PostgresIntegrationTest {
         insertSession("expires-now", nowMillis);
         insertSession("valid", nowMillis + 3_600_000);
 
-        new SessionCleanupJob(jdbc, Clock.fixed(now, TimeConfig.ZONE)).deleteExpiredSessions();
+        new SessionCleanupJob(jdbc, Clock.fixed(now, TimeConfig.ZONE), TestHealthchecks.mockPinger())
+                .deleteExpiredSessions();
 
         assertThat(jdbc.queryForList("select trim(primary_id) from spring_session order by 1", String.class))
                 .containsExactly("expires-now", "valid");
