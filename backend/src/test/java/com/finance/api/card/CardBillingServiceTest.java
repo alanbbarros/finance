@@ -50,6 +50,18 @@ class CardBillingServiceTest {
     }
 
     @Test
+    void installmentCyclesFollowTheCloseDayThroughShortMonths() {
+        Card card = card(31, 10);
+        BillingCycle first = service.currentCycle(card, LocalDate.of(2026, 1, 20));
+
+        List<BillingCycle> cycles = service.installmentCycles(card, first, 3);
+
+        assertThat(cycles)
+                .extracting(BillingCycle::closeDate)
+                .containsExactly(LocalDate.of(2026, 1, 31), LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 31));
+    }
+
+    @Test
     void computeBillSumsOnlyCardChargesAndOpenInstallments() {
         Card card = card(20, 5);
         card.getInstallments().add(installment("100.00", 2));

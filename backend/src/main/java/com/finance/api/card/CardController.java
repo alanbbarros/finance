@@ -132,11 +132,7 @@ public class CardController {
     @Transactional
     public CardDto addPurchase(@PathVariable UUID id, @Valid @RequestBody AddPurchaseRequest body) {
         Card card = findForUpdate(id);
-        LocalDate today = today();
-        BillingCycle first = billingService.currentCycle(card, today);
-        if (billingService.isPaid(card, first)) {
-            first = billingService.nextCycle(card, today);
-        }
+        BillingCycle first = firstInstallmentCycle(card, body);
         BigDecimal monthly = body.total().divide(BigDecimal.valueOf(body.installments()), 2, RoundingMode.HALF_UP);
         CardInstallment installment = new CardInstallment();
         installment.setCard(card);
@@ -148,6 +144,27 @@ public class CardController {
         installment.setSort(card.getInstallments().size());
         card.getInstallments().add(installment);
         return CardDto.from(repository.save(card), billingService, today());
+    }
+
+    /**
+     * Com a data da compra, a primeira parcela cai na fatura daquela data (até o
+     * fechamento, a do mês; depois, a seguinte) e nenhuma parcela pode cair numa
+     * fatura já paga ou histórica. Sem data, vale hoje e, se a fatura atual já foi
+     * paga, a compra começa na próxima.
+     */
+    private BillingCycle firstInstallmentCycle(Card card, AddPurchaseRequest body) {
+        if (body.date() == null) {
+            LocalDate today = today();
+            BillingCycle current = billingService.currentCycle(card, today);
+            return billingService.isPaid(card, current) ? billingService.nextCycle(card, today) : current;
+        }
+        BillingCycle first = billingService.currentCycle(card, body.date());
+        boolean hitsProtectedInvoice = billingService.installmentCycles(card, first, body.installments()).stream()
+                .anyMatch(cycle -> billingService.isProtected(card, cycle));
+        if (hitsProtectedInvoice) {
+            throw new IllegalArgumentException("A compra cairia numa fatura já fechada e registrada.");
+        }
+        return first;
     }
 
     private Card find(UUID id) {

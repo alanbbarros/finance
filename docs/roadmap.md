@@ -104,6 +104,14 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 
 - [ ] Roteiro para repetir tudo isso num SaaS real
 
+## Depois do go-live: captura automática ⬜
+
+Pré-requisitos da Fase A do plano de captura automática (Apple Pay e bot).
+
+- [x] `POST /cards/{id}/purchases` aceita a data da compra e calcula a
+  fatura da 1ª parcela por ela; recusa parcela em fatura já paga (#PR)
+- [ ] Regra de criação de lançamento num `TransactionService`
+
 ## Como atualizar
 
 - No PR de cada etapa, marque `[x]` na linha dela e cite o número do PR:
