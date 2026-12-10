@@ -214,6 +214,18 @@ jobs:
           echo "ref=$IMAGE@$digest" >>"$GITHUB_OUTPUT"
           echo "Imagem: \`$IMAGE@$digest\` ($VERSION)" >>"$GITHUB_STEP_SUMMARY"
 
+      # Id da instância no ar antes do deploy (InstanceInfoContributor). Vazio
+      # se ela é anterior ao id ou não respondeu: aí a espera abaixo olha só a
+      # versão.
+      - name: Anotar a instância no ar
+        id: before
+        env:
+          URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          [ -n "$URL" ] || { echo "::error::Variável PRODUCTION_URL ausente no environment production."; exit 1; }
+          id=$(curl -fsS --max-time 30 "$URL/api/actuator/info" | jq -r '.instance.id // empty' 2>/dev/null || true)
+          echo "instance=$id" >>"$GITHUB_OUTPUT"
+
       - name: Chamar o deploy hook do Render
         env:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
@@ -228,16 +240,25 @@ jobs:
 
       # O Render só troca o tráfego quando a versão nova passa no health check
       # (até 15 min, senão cancela e mantém a anterior). Por isso esperar o
-      # liveness não basta: a versão antiga também responde UP. Espera a
-      # versão nova aparecer no /api/actuator/info.
+      # liveness não basta: a versão antiga também responde UP. Espera o
+      # /api/actuator/info mostrar a versão pedida E um id de instância
+      # diferente do anotado antes do hook. Só a versão não basta num redeploy
+      # da mesma versão (variável nova no Environment Group): a instância
+      # antiga já responde com esse número.
       - name: Esperar a versão nova no ar
         env:
           URL: ${{ vars.PRODUCTION_URL }}
           VERSION: ${{ needs.prepare.outputs.version }}
+          BEFORE: ${{ steps.before.outputs.instance }}
         run: |
-          [ -n "$URL" ] || { echo "::error::Variável PRODUCTION_URL ausente no environment production."; exit 1; }
           deadline=$((SECONDS + 18 * 60))
-          until [ "$(curl -fsS --max-time 10 "$URL/api/actuator/info" | jq -r '.app.version // empty' 2>/dev/null)" = "$VERSION" ]; do
+          live() { # 0 quando a instância nova, com a versão pedida, está no ar
+            local info
+            info=$(curl -fsS --max-time 10 "$URL/api/actuator/info" 2>/dev/null) || return 1
+            [ "$(jq -r '.app.version // empty' <<<"$info" 2>/dev/null)" = "$VERSION" ] || return 1
+            [ -z "$BEFORE" ] || [ "$(jq -r '.instance.id // empty' <<<"$info" 2>/dev/null)" != "$BEFORE" ]
+          }
+          until live; do
             if [ "$SECONDS" -ge "$deadline" ]; then
               echo "::error::A versão $VERSION não entrou no ar em 18 min. O Render cancela o deploy que não passa no health check em 15 min e mantém a versão anterior. Veja Events e Logs no painel."
               exit 1

@@ -196,7 +196,10 @@ infraestrutura, em [deploy.md](deploy.md).
 - **Por que esperar a versão, e não só o liveness:** o Render só troca o
   tráfego quando a versão nova passa no health check; até lá a anterior
   responde `UP`. A imagem leva a versão em `INFO_APP_VERSION` (build-arg
-  `APP_VERSION` do `Dockerfile`), exposta em `/api/actuator/info`.
+  `APP_VERSION` do `Dockerfile`), exposta em `/api/actuator/info`. Num
+  redeploy da mesma versão o número não muda; por isso o info também traz um
+  id sorteado a cada subida (`instance.id`), anotado antes do hook, e a espera
+  exige um id diferente.
 - **Não é check de PR:** roda só com release ou à mão, então não entra no
   ruleset.
 - **Ainda falta** rodar o smoke E2E (Playwright) contra a imagem da release
