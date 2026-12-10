@@ -68,8 +68,21 @@ obrigatórios (vêm do `commit-message` do `dependabot.yml`).
 
 ## Smoke E2E (`.github/workflows/e2e.yml`): opcional
 
-Sobe o sandbox (`npm run sandbox`: Postgres + API + Web em Docker, com o seed
-fictício) e roda o Playwright (`frontend/e2e`).
+Builda a imagem de produção (`Dockerfile` na raiz, mesmo build da release,
+com o cache do buildx) e chama a ação composta `.github/actions/e2e-smoke`:
+ela sobe o sandbox com essa imagem pronta (`SANDBOX_IMAGE=<imagem> npm run
+sandbox`: Postgres com o seed fictício + OIDC de mentira) e roda o
+Playwright (`frontend/e2e`).
+
+**Nas condições do Render Free:** com `SANDBOX_IMAGE`, o
+`docker-compose.smoke.yml` entra por cima do sandbox, usa só a imagem do
+Docker local (sem build e sem pull) e limita o app a 0,1 CPU e 512 MB, sem
+swap (ADR 0019). Imagem que não cabe nos 512 MB morre aqui (`OOMKilled` nos
+logs do job), não em produção. Por isso o Playwright roda com 1 worker no CI.
+
+**O mesmo smoke roda na release**, contra a imagem que vai para o GHCR,
+antes do push (seção CD abaixo). O rótulo `e2e` num PR exercita exatamente
+esse caminho (ação, script e compose) antes de ele chegar a uma release.
 
 **Login no E2E:** o sandbox troca o Google por um provedor OIDC de mentira
 (`mock-oauth2-server`, em `docker-compose.sandbox.yml`) que aprova direto o
@@ -79,23 +92,30 @@ fluxo testado é o real: redirect, code, troca por token e validação do
 `id_token` pelo Spring. Só o provedor é falso, e nada dele entra na imagem de
 produção.
 
-**Não é obrigatório**, por três motivos:
+**Não é obrigatório no PR**, por dois motivos:
 
-1. **Tempo:** builda as duas imagens Docker do zero (Maven + Angular dentro
-   do Docker, sem o cache do runner), sobe a stack e instala o Chromium.
-   Medido no PR que criou o CI: ~4 min, contra ~1,5 min do job mais lento
-   do resto (o tempo do PR quase triplica).
+1. **Tempo:** builda a imagem (Maven + Angular dentro do Docker), sobe a
+   stack com 0,1 CPU (a API leva ~1,5 min para responder) e instala o
+   Chromium. Bem mais que o job mais lento do resto (~1,5 min).
 2. **Duplicação:** backend e frontend já são compilados e testados nos jobs
    `backend` e `frontend`; o smoke acrescenta só "as telas abrem com a API de
-   verdade".
-3. **Instabilidade:** a Fase 2 está trocando os Dockerfiles e o compose por
-   uma imagem única. Tornar obrigatório agora prenderia todos os PRs a uma
-   peça em mudança.
+   verdade, na imagem de produção".
+
+A garantia fica na release: imagem que não passa no smoke não é publicada.
+Para não descobrir lá, use o rótulo em PR que mexa no `Dockerfile`, no
+sandbox, na ação `e2e-smoke`, no login ou nas telas.
 
 Como rodar: rótulo **`e2e`** no PR (repete a cada push enquanto o rótulo
-estiver lá) ou *Actions > e2e > Run workflow*. Na Fase 6 o smoke passa a
-rodar contra a imagem publicada no GHCR (sem build repetido), e aí pode virar
-obrigatório.
+estiver lá) ou *Actions > e2e > Run workflow*. Localmente, o mesmo smoke da
+release (com o sandbox `finance-sandbox` livre; 1 worker, como no CI, porque
+com 0,1 CPU navegadores em paralelo estouram o timeout):
+
+```bash
+docker build -t finance:e2e .
+SANDBOX_IMAGE=finance:e2e npm run sandbox
+(cd frontend && npx playwright test --workers=1)
+npm run sandbox:down
+```
 
 ## Segurança (CodeQL e Trivy)
 
@@ -134,8 +154,8 @@ commit nosso). Os resultados ficam em *Security > Code scanning*.
 ## Dependabot
 
 Configuração em `.github/dependabot.yml`. Ecossistemas: npm (`/frontend` e
-`/`), Maven (`/backend`), GitHub Actions, imagens base dos Dockerfiles e o
-compose. Agenda: toda segunda, 06:00 (Brasília). O ecossistema Docker não
+`/`), Maven (`/backend`), GitHub Actions (workflows e as ações compostas de
+`.github/actions/`), imagens base dos Dockerfiles e o compose. Agenda: toda segunda, 06:00 (Brasília). O ecossistema Docker não
 tem grupo `security`: o banco de advisories não cobre tags de imagem (CVE da
 imagem é papel do scan de imagem do Trivy, no workflow `deploy`).
 
@@ -176,7 +196,9 @@ infraestrutura, em [deploy.md](deploy.md).
 | Job | O que faz | Permissões |
 | --- | --- | --- |
 | `prepare` | Valida a tag (`vX.Y.Z`, existente, commit contido na `main`) e decide o que roda | `contents: read` |
-| `image` | Build `linux/amd64` carregado no runner, **Trivy da imagem**, e só então push no GHCR com as tags `X.Y.Z` e `sha-<commit>` | `packages: write` e `security-events: write`, só neste job |
+| `image` | Build `linux/amd64` carregado no runner, **Trivy da imagem**, exporta a imagem como artefato (1 dia) e anota o id dela | `contents: read`, `security-events: write` (SARIF) |
+| `smoke` | Carrega o artefato, confere o id e roda o **smoke E2E** (`.github/actions/e2e-smoke`): sandbox com seed fictício, 0,1 CPU e 512 MB | `contents: read` |
+| `publish` | Carrega o artefato, confere o id e faz o push no GHCR com as tags `X.Y.Z` e `sha-<commit>` | `packages: write`, só neste job |
 | `deploy` | Environment `production` (sua aprovação), deploy hook do Render com a imagem **pelo digest**, espera `/api/actuator/info` mostrar a versão, smoke só de leitura | `contents: read`; o hook vem do environment |
 
 - **Gatilho:** `release: published`. A release é criada pelo token do
@@ -202,9 +224,20 @@ infraestrutura, em [deploy.md](deploy.md).
   exige um id diferente.
 - **Não é check de PR:** roda só com release ou à mão, então não entra no
   ruleset.
-- **Ainda falta** rodar o smoke E2E (Playwright) contra a imagem da release
-  antes do push (ADR 0019). Depende do sandbox com o login do PR #60; está no
-  roadmap da Fase 6.
+- **Smoke E2E antes do push** (ADR 0019, no lugar do staging): a imagem que
+  passou no scan sobe no sandbox (Postgres com o seed fictício, OIDC de
+  mentira) com os limites do Render e passa pelo Playwright. Falhou, nada vai
+  para o GHCR e o deploy não acontece. É a mesma ação do rótulo `e2e` dos
+  PRs, com os testes e o sandbox do commit da tag.
+- **Por que três jobs para a imagem:** o smoke roda `npm ci` e o Playwright
+  (código de dependências) no runner. Num job com `packages: write`, um
+  pacote comprometido poderia ler o token e publicar outra imagem. Por isso
+  só o `publish` pode publicar, e nele não roda código de terceiros fora das
+  ações fixadas. A imagem passa entre os jobs como artefato, e o `smoke` e o
+  `publish` conferem que o id dela (hash do conteúdo) é o que saiu do build.
+- **Tag anterior ao smoke:** o `prepare` recusa *build* de uma tag sem a
+  ação `e2e-smoke` (anterior a este fluxo). Para essas, só o deploy da imagem
+  já publicada (*build* desmarcado).
 
 ## Checks obrigatórios na `main`
 

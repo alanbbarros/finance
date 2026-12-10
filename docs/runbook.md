@@ -15,8 +15,10 @@ merge do PR do release-please
   -> tag vX.Y.Z + GitHub Release (token do GitHub App)
   -> workflow deploy (.github/workflows/deploy.yml)
        prepare  confere a tag (vX.Y.Z, commit na main)
-       image    build linux/amd64 -> Trivy da imagem -> push no GHCR
-                (tags X.Y.Z e sha-<commit>)
+       image    build linux/amd64 -> Trivy da imagem -> artefato
+       smoke    a mesma imagem no sandbox (seed fictício, 0,1 CPU, 512 MB)
+                -> Playwright
+       publish  push no GHCR (tags X.Y.Z e sha-<commit>)
        deploy   espera SUA aprovação (environment production)
                 -> deploy hook do Render com a imagem pelo digest
                 -> espera /api/actuator/info mostrar X.Y.Z
@@ -34,6 +36,12 @@ merge do PR do release-please
    dias; aprovar depois não tem problema.
 4. O job termina verde quando a versão nova está no ar e passou no smoke. O
    resumo do run mostra a imagem (digest) e cada verificação.
+
+Antes da sua aprovação, a imagem já passou pelo Trivy e pelo **smoke E2E**
+(job `smoke`): o Playwright entra pelo login, abre cada tela e grava e apaga
+um cartão, num Postgres com dados fictícios e com os limites do Render (0,1
+CPU e 512 MB). Se um dos dois falha, a imagem não chega ao GHCR e não há o
+que aprovar.
 
 O smoke (ADR 0026) confere, contra a URL de produção:
 
@@ -97,8 +105,8 @@ recentes, conforme o plano
 *Run workflow* na `main`:
 
 - *tag*: a versão boa (ex.: `v0.3.1`);
-- *build*: **desmarcado** (reusa a imagem do GHCR; sem build nem scan, porque
-  é emergência e essa imagem já passou pelo scan quando saiu);
+- *build*: **desmarcado** (reusa a imagem do GHCR; sem build, scan nem smoke
+  E2E, porque é emergência e essa imagem já passou por eles quando saiu);
 - *deploy*: marcado.
 
 Aprove o deploy como numa release. O smoke roda igual.
@@ -130,8 +138,12 @@ id, e a instância não responder antes do hook (o job avisa). Nelas, confira em
 | Onde | Sintoma | O que fazer |
 | --- | --- | --- |
 | `prepare` | tag inválida ou fora da `main` | Use a tag de uma release (`vX.Y.Z`); só sai para produção o que passou pela `main` |
+| `prepare` | tag anterior ao smoke E2E | *build* de tag sem a ação `e2e-smoke`: use *build* desmarcado (imagem já publicada) |
 | `image` / Trivy | CVE HIGH/CRITICAL com correção | *Security* > *Code scanning*, categoria `trivy-image`. Atualize a dependência num PR `fix(deps):` (gera release nova). Risco aceito: `.trivyignore` com ID, motivo e data de revisão (docs/ci.md) |
-| `image` / push | `denied` no GHCR | Pacote > *Package settings* > *Manage Actions access*: repositório `finance` com **Write** |
+| `smoke` | teste do Playwright falhou | Artefato `playwright-report` do run (trace de cada teste). Para reproduzir com a mesma imagem: artefato `image` do run (1 dia), `docker load -i image.tar` e o roteiro local do [ci.md](ci.md#smoke-e2e-githubworkflowse2eyml-opcional). A X.Y.Z fica sem imagem: corrija num PR com o rótulo `e2e`, e a correção sai na próxima release |
+| `smoke` | API não respondeu ou `OOMKilled=true` nos logs | A imagem não sobe ou não cabe em 0,1 CPU / 512 MB: no Render também não subiria. Veja o passo *Logs dos containers* |
+| `smoke` / `publish` | id da imagem diferente | O artefato não é a imagem do job `image`. Não publique: rode o workflow de novo e, se repetir, investigue o run (artefato trocado) |
+| `publish` / push | `denied` no GHCR | Pacote > *Package settings* > *Manage Actions access*: repositório `finance` com **Write** |
 | `deploy` / digest | imagem não encontrada | Pacote privado (o Render também não conseguiria puxar): torne público (deploy.md, passo 3) |
 | `deploy` / hook | 400 | `imgURL` com host ou repositório diferente da imagem do serviço no Render |
 | `deploy` / hook | 404 | Hook regenerado no Render: atualize o secret `RENDER_DEPLOY_HOOK_URL` |
