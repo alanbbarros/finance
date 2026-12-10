@@ -37,7 +37,7 @@ if [ -n "$REQUIRED_CHECKS" ] && [ "${FORCE:-0}" != "1" ]; then
       exit 1
     fi
   done
-  if ! workflow_file release-please.yml | grep -q create-github-app-token; then
+  if ! grep -q create-github-app-token <<<"$(workflow_file release-please.yml)"; then
     echo "ERRO: o release-please ainda usa o GITHUB_TOKEN; o PR de release ficaria sem checks." >&2
     echo "      Crie o GitHub App e faça o merge do PR que troca o token antes (ou FORCE=1)." >&2
     exit 1
@@ -71,11 +71,34 @@ echo "==> Environment 'release': chave do GitHub App do release-please, só para
 gh api -X PUT "repos/$REPO/environments/release" --silent --input - <<'JSON'
 { "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }
 JSON
-if ! gh api "repos/$REPO/environments/release/deployment-branch-policies" \
-  --jq '.branch_policies[].name' | grep -qx main; then
-  gh api -X POST "repos/$REPO/environments/release/deployment-branch-policies" --silent \
-    -f name=main -f type=branch
-fi
+ensure_deploy_policy() { # environment, nome, branch|tag
+  local existing
+  existing=$(gh api "repos/$REPO/environments/$1/deployment-branch-policies" \
+    --jq '.branch_policies[] | "\(.type // "branch"):\(.name)"')
+  if ! grep -qx "$3:$2" <<<"$existing"; then
+    gh api -X POST "repos/$REPO/environments/$1/deployment-branch-policies" --silent \
+      -f name="$2" -f type="$3"
+  fi
+}
+ensure_deploy_policy release main branch
+
+echo "==> Environment 'production': deploy hook do Render, com sua aprovação a cada deploy"
+# Revisor obrigatório = o dono do repositório (ADRs 0013 e 0019). Sem
+# prevent_self_review: num projeto de uma pessoa só, quem aprova é quem fez a
+# release. Só a main (workflow_dispatch) e as tags vX.Y.Z (release) podem usar
+# o environment; uma branch qualquer não lê o hook. Os valores (secret
+# RENDER_DEPLOY_HOOK_URL e variável PRODUCTION_URL) o dono cadastra
+# (docs/deploy.md).
+owner_login="${REPO%%/*}"
+owner_id=$(gh api "users/$owner_login" --jq .id)
+gh api -X PUT "repos/$REPO/environments/production" --silent --input - <<JSON
+{ "wait_timer": 0,
+  "prevent_self_review": false,
+  "reviewers": [ { "type": "User", "id": $owner_id } ],
+  "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }
+JSON
+ensure_deploy_policy production main branch
+ensure_deploy_policy production 'v*' tag
 
 echo "==> Ruleset 'main': só entra por PR, histórico linear, sem force push nem exclusão"
 checks_json="[]"

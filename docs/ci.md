@@ -117,9 +117,9 @@ commit nosso). Os resultados ficam em *Security > Code scanning*.
   Dependabot (*Security > Dependabot*), não aqui.
 - **`fs` + `config` numa passada:** o modo `config` é o `fs` restrito ao
   scanner `misconfig`; rodar os dois scanners juntos lê o repositório uma vez.
-- **Scan da imagem** (pacotes do sistema operacional na imagem final) fica
-  para a Fase 6, depois que a Fase 2 consolidar o Dockerfile único e a imagem
-  for publicada no GHCR.
+- **Scan da imagem** (pacotes do sistema operacional e jars da imagem final)
+  roda no workflow `deploy`, antes de publicar no GHCR, com a mesma política
+  (seção CD abaixo).
 - **Por que o Trivy ainda não é obrigatório:** na `main` de hoje ele acha
   CVEs HIGH no Angular (corrigidas a partir da 21.2.25) e no driver JDBC do
   Postgres (42.7.10, vindo do Spring Boot 4.0.6; corrigido na 42.7.12), que
@@ -137,7 +137,7 @@ Configuração em `.github/dependabot.yml`. Ecossistemas: npm (`/frontend` e
 `/`), Maven (`/backend`), GitHub Actions, imagens base dos Dockerfiles e o
 compose. Agenda: toda segunda, 06:00 (Brasília). O ecossistema Docker não
 tem grupo `security`: o banco de advisories não cobre tags de imagem (CVE da
-imagem é papel do scan de imagem do Trivy, Fase 6).
+imagem é papel do scan de imagem do Trivy, no workflow `deploy`).
 
 | Grupo | O que junta | Quando |
 | --- | --- | --- |
@@ -166,6 +166,42 @@ imagem é papel do scan de imagem do Trivy, Fase 6).
   changelog, sem release (`release-please-config.json`).
 - **Ações fixadas por SHA:** o Dependabot atualiza o SHA e o comentário
   `# vX.Y.Z` juntos.
+
+## CD: workflow `deploy` (`.github/workflows/deploy.yml`)
+
+Leva a release para produção (ADRs 0013, 0019, 0020 e 0026). O passo a passo
+de operação (aprovar, rollback, falhas) está em [runbook.md](runbook.md); a
+infraestrutura, em [deploy.md](deploy.md).
+
+| Job | O que faz | Permissões |
+| --- | --- | --- |
+| `prepare` | Valida a tag (`vX.Y.Z`, existente, commit contido na `main`) e decide o que roda | `contents: read` |
+| `image` | Build `linux/amd64` carregado no runner, **Trivy da imagem**, e só então push no GHCR com as tags `X.Y.Z` e `sha-<commit>` | `packages: write` e `security-events: write`, só neste job |
+| `deploy` | Environment `production` (sua aprovação), deploy hook do Render com a imagem **pelo digest**, espera `/api/actuator/info` mostrar a versão, smoke só de leitura | `contents: read`; o hook vem do environment |
+
+- **Gatilho:** `release: published`. A release é criada pelo token do
+  GitHub App do release-please; se fosse pelo `GITHUB_TOKEN`, este workflow
+  nunca dispararia. `workflow_dispatch` serve para publicar sem deploy (a
+  primeira imagem, antes de existir o serviço) e para rollback (deploy de uma
+  tag já publicada, sem build).
+- **Scan antes do push:** imagem reprovada não chega ao GHCR, então nem o
+  Render nem um rollback conseguem usá-la. Mesma política do `trivy.yml`
+  (HIGH/CRITICAL com correção); só o scanner `vuln`, porque o de segredos
+  acusa chaves de teste dentro de jars de terceiros e travaria deploy por
+  falso positivo (o gitleaks e a `.dockerignore` por lista de permissão
+  cobrem segredos nossos).
+- **Digest, não tag:** o Render guarda a referência usada em cada deploy. Com
+  o digest, o rollback pelo painel volta exatamente para a mesma imagem, mesmo
+  que alguém republique a tag.
+- **Por que esperar a versão, e não só o liveness:** o Render só troca o
+  tráfego quando a versão nova passa no health check; até lá a anterior
+  responde `UP`. A imagem leva a versão em `INFO_APP_VERSION` (build-arg
+  `APP_VERSION` do `Dockerfile`), exposta em `/api/actuator/info`.
+- **Não é check de PR:** roda só com release ou à mão, então não entra no
+  ruleset.
+- **Ainda falta** rodar o smoke E2E (Playwright) contra a imagem da release
+  antes do push (ADR 0019). Depende do sandbox com o login do PR #60; está no
+  roadmap da Fase 6.
 
 ## Checks obrigatórios na `main`
 

@@ -13,7 +13,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 | 3. Autenticação | 🔄 |
 | 4. CI (em paralelo à 2 e à 3) | 🔄 |
 | 5. Infraestrutura | 🔄 |
-| 6. CD e releases | ⬜ |
+| 6. CD e releases | 🔄 |
 | 7. Go-live | ⬜ |
 | 8. Operação | 🔄 |
 | 9. Playbook para o SaaS | ⬜ |
@@ -69,9 +69,18 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
   release que já tenha o login)
 - [ ] OAuth client de produção no Google (você, depois da URL do Render)
 
-## 6. CD e releases ⬜
+## 6. CD e releases 🔄
 
-- [ ] Deploy automático a partir das releases
+- [x] Workflow `deploy`: imagem no GHCR com scan do Trivy, aprovação no
+  environment `production`, deploy hook do Render, espera da versão e smoke;
+  rollback por `workflow_dispatch` (`docs/runbook.md`, #69)
+- [x] Versão da release em `/api/actuator/info` (#69)
+- [ ] Environment `production`: rodar `infra/github/setup-repo.sh` e
+  cadastrar `RENDER_DEPLOY_HOOK_URL` e `PRODUCTION_URL` (você, `docs/deploy.md`)
+- [ ] Trivy da imagem verde: atualizar o Spring Boot (as CVEs do 4.0.6
+  bloqueiam a publicação)
+- [ ] Smoke E2E contra a imagem da release antes do push (depois do #60)
+- [ ] Primeira release publicada e implantada por este workflow
 
 ## 7. Go-live ⬜
 

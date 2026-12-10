@@ -116,8 +116,8 @@ direto para o script do Render (passo 5).
 
 A imagem é publicada pelo workflow de deploy (Fase 6, [runbook.md](runbook.md))
 quando uma release é criada. Para a primeira vez, antes de existir serviço no
-Render: *Actions* > *deploy* > *Run workflow*, com a tag da release (ex.:
-`v0.3.0`) e **deploy desmarcado** (só publica).
+Render: *Actions* > *deploy* > *Run workflow* na `main`, com a tag da release
+(ex.: `v0.3.0`), **build marcado** e **deploy desmarcado** (só publica).
 
 Pacote novo no GHCR nasce **privado**. Depois da primeira publicação:
 

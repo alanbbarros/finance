@@ -1,7 +1,7 @@
 # Trivy no repositório (modo fs): vulnerabilidades conhecidas nas dependências
 # (package-lock.json, pom.xml) e configuração insegura em IaC (Dockerfiles;
-# o Trivy não tem regras para docker-compose). O scan da imagem Docker fica para a Fase 6, quando a imagem única
-# da Fase 2 for publicada no GHCR.
+# o Trivy não tem regras para docker-compose). O scan da imagem Docker (pacotes
+# do sistema e jars da imagem final) roda no deploy.yml, antes de publicar.
 #
 # Política: falha só em HIGH/CRITICAL que já têm versão corrigida (sem
 # correção não há o que fazer no PR, só ruído). O SARIF vai para

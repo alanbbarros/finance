@@ -1,0 +1,271 @@
+# CD: release publicada -> imagem no GHCR -> scan -> aprovação -> deploy no
+# Render -> espera a versão nova responder (ADRs 0013, 0019, 0020 e 0026).
+#
+# Gatilhos:
+#   - release publicada pelo release-please (token do GitHub App: o que o
+#     GITHUB_TOKEN cria não dispararia este workflow);
+#   - Actions > deploy > Run workflow, para:
+#       * publicar a imagem de uma tag sem deploy (primeira vez, antes de
+#         existir o serviço no Render): build = sim, deploy = não;
+#       * voltar para uma versão anterior já publicada (rollback) ou repetir
+#         um deploy: build = não, deploy = sim. Sem build nem scan: rollback
+#         é emergência, e a imagem anterior já passou pelo scan quando saiu.
+#
+# Passo a passo, aprovação e rollback: docs/runbook.md. Infra: docs/deploy.md.
+name: deploy
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da release (ex.: v0.3.0)"
+        required: true
+        type: string
+      build:
+        description: "Construir e publicar a imagem (desmarque para reusar a já publicada)"
+        type: boolean
+        default: false
+      deploy:
+        description: "Fazer o deploy no Render (pede aprovação no environment production)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Um deploy por vez, sem cancelar o que está no meio (cancelar entre o hook e
+# a verificação deixaria a produção num estado que ninguém conferiu).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  # Nome do pacote no GHCR: sempre minúsculo (o registro exige).
+  IMAGE: ghcr.io/alanbbarros/finance
+  # Primeira versão com login (ADR 0008). Nada anterior vai para produção,
+  # nem por rollback: seria a API aberta para a internet.
+  MIN_DEPLOY_VERSION: 0.3.0
+
+jobs:
+  # Resolve e valida a tag uma vez só; o resto do workflow usa as saídas.
+  prepare:
+    name: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      sha: ${{ steps.tag.outputs.sha }}
+      build: ${{ steps.tag.outputs.build }}
+      deploy: ${{ steps.tag.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # tags e main, para conferir de onde vem o commit
+          persist-credentials: false
+
+      # Entradas por env, nunca interpoladas no script (injeção de comando).
+      - id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_BUILD: ${{ inputs.build }}
+          INPUT_DEPLOY: ${{ inputs.deploy }}
+        run: |
+          if [ "$EVENT" = release ]; then
+            tag="$RELEASE_TAG"; build=true; deploy=true
+          else
+            tag="$INPUT_TAG"; build="$INPUT_BUILD"; deploy="$INPUT_DEPLOY"
+          fi
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag inválida: '$tag' (esperado vX.Y.Z)."; exit 1
+          fi
+          git rev-parse -q --verify "refs/tags/$tag" >/dev/null \
+            || { echo "::error::A tag $tag não existe."; exit 1; }
+          sha=$(git rev-list -n 1 "refs/tags/$tag")
+          # ADR 0020: só vai para produção o que passou pela main protegida.
+          git merge-base --is-ancestor "$sha" origin/main \
+            || { echo "::error::O commit de $tag não está na main."; exit 1; }
+          lowest=$(printf '%s\n' "$MIN_DEPLOY_VERSION" "${tag#v}" | sort -V | head -1)
+          if [ "$deploy" = true ] && [ "$lowest" != "$MIN_DEPLOY_VERSION" ]; then
+            echo "::error::$tag é anterior a $MIN_DEPLOY_VERSION (primeira versão com login): não vai para produção."; exit 1
+          fi
+          if [ "$build" != true ] && [ "$deploy" != true ]; then
+            echo "::error::Nada a fazer: marque build, deploy ou os dois."; exit 1
+          fi
+          {
+            echo "tag=$tag"
+            echo "version=${tag#v}"
+            echo "sha=$sha"
+            echo "build=$build"
+            echo "deploy=$deploy"
+          } >>"$GITHUB_OUTPUT"
+          echo "Release $tag ($sha): build=$build deploy=$deploy" >>"$GITHUB_STEP_SUMMARY"
+
+  image:
+    name: image
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # publicar no GHCR (só este job)
+      security-events: write # SARIF do scan da imagem
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Build carregado no Docker do runner, sem publicar: a imagem só sobe
+      # para o GHCR depois do scan. linux/amd64 é o que o Render roda.
+      # Tags: a versão (o que o deploy usa) e o SHA do commit (imutável,
+      # rastreável até o código). O label "source" liga o pacote ao repo.
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          build-args: APP_VERSION=${{ needs.prepare.outputs.version }}
+          tags: |
+            ${{ env.IMAGE }}:${{ needs.prepare.outputs.version }}
+            ${{ env.IMAGE }}:sha-${{ needs.prepare.outputs.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ needs.prepare.outputs.sha }}
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+            org.opencontainers.image.licenses=NOASSERTION
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Scan da imagem final (pacotes do Alpine, JRE e jars): mesma política
+      # do trivy.yml, falha em HIGH/CRITICAL com correção disponível. Falhou,
+      # a imagem não é publicada e o deploy não acontece. Risco aceito vai no
+      # .trivyignore com motivo e data de revisão (docs/ci.md).
+      - name: Trivy (imagem)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}:${{ needs.prepare.outputs.version }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+          format: sarif
+          output: trivy-image.sarif
+          exit-code: "1"
+
+      - name: Publicar SARIF
+        if: ${{ !cancelled() && hashFiles('trivy-image.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+
+      - name: Publicar no GHCR
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:sha-$SHA"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$VERSION")
+          echo "Publicada: \`$digest\` (tags \`$VERSION\` e \`sha-$SHA\`)" >>"$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: deploy
+    needs: [prepare, image]
+    # Roda sem o job image quando build = não (rollback); nunca se ele falhou.
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' &&
+      needs.prepare.outputs.deploy == 'true' &&
+      (needs.image.result == 'success' || needs.image.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Aprovação manual (você é o revisor obrigatório) e os valores do deploy:
+    # secret RENDER_DEPLOY_HOOK_URL e variável PRODUCTION_URL (docs/deploy.md).
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    steps:
+      # Deploy pelo digest, não pela tag: o Render guarda a referência usada, e
+      # o rollback pelo painel volta exatamente para esta imagem.
+      - name: Resolver o digest
+        id: digest
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          digest=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          [[ "$digest" == sha256:* ]] || { echo "::error::Imagem $IMAGE:$VERSION não encontrada no GHCR (pública?)."; exit 1; }
+          echo "ref=$IMAGE@$digest" >>"$GITHUB_OUTPUT"
+          echo "Imagem: \`$IMAGE@$digest\` ($VERSION)" >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Chamar o deploy hook do Render
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          REF: ${{ steps.digest.outputs.ref }}
+        run: |
+          [ -n "$HOOK" ] || { echo "::error::Secret RENDER_DEPLOY_HOOK_URL ausente no environment production."; exit 1; }
+          img=$(jq -rn --arg v "$REF" '$v|@uri')
+          # -f: erro HTTP falha o passo; a URL (com a chave) nunca é impressa.
+          body=$(curl -fsS -X POST "$HOOK&imgURL=$img") \
+            || { echo "::error::O Render recusou o deploy hook (400: imgURL; 404: hook regenerado; 409: serviço suspenso)."; exit 1; }
+          echo "Render: $(jq -c '.deploy.id // "deploy enfileirado"' <<<"$body")" >>"$GITHUB_STEP_SUMMARY"
+
+      # O Render só troca o tráfego quando a versão nova passa no health check
+      # (até 15 min, senão cancela e mantém a anterior). Por isso esperar o
+      # liveness não basta: a versão antiga também responde UP. Espera a
+      # versão nova aparecer no /api/actuator/info.
+      - name: Esperar a versão nova no ar
+        env:
+          URL: ${{ vars.PRODUCTION_URL }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          [ -n "$URL" ] || { echo "::error::Variável PRODUCTION_URL ausente no environment production."; exit 1; }
+          deadline=$((SECONDS + 18 * 60))
+          until [ "$(curl -fsS --max-time 10 "$URL/api/actuator/info" | jq -r '.app.version // empty' 2>/dev/null)" = "$VERSION" ]; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::A versão $VERSION não entrou no ar em 18 min. O Render cancela o deploy que não passa no health check em 15 min e mantém a versão anterior. Veja Events e Logs no painel."
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "Versão $VERSION no ar." >>"$GITHUB_STEP_SUMMARY"
+
+      # Smoke só de leitura contra a produção (ADR 0026). Readiness consulta o
+      # banco uma vez (aqui pode; em monitor periódico, não: ADR 0018).
+      - name: Smoke test
+        env:
+          URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          check() { # nome, caminho, texto esperado na resposta
+            local body
+            body=$(curl -fsS --max-time 30 "$URL$2") || { echo "::error::$1: $URL$2 falhou."; return 1; }
+            grep -q "$3" <<<"$body" || { echo "::error::$1: resposta sem '$3'."; return 1; }
+            echo "- $1: ok" >>"$GITHUB_STEP_SUMMARY"
+          }
+          check liveness /api/actuator/health/liveness '"UP"'
+          check readiness /api/actuator/health/readiness '"UP"'
+          check "página inicial" / '<app-root'
+          # A API não pode responder sem login (ADR 0008). Pega um rollback
+          # para uma versão anterior ao login, que exporia os dados.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$URL/api/cards")
+          if [ "$code" != 401 ]; then
+            echo "::error::/api/cards respondeu $code sem login (esperado 401). Dados expostos? Ver docs/runbook.md."
+            exit 1
+          fi
+          echo "- API fechada sem login: ok" >>"$GITHUB_STEP_SUMMARY"
