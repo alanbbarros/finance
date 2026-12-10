@@ -271,14 +271,14 @@ export class DashboardComponent {
   /**
    * Pede a projeção de novo quando a janela muda ou quando os dados do store
    * mudam (lançamento salvo, fatura paga...). Objeto novo a cada vez, para
-   * recarregar mesmo com a mesma janela.
+   * recarregar mesmo com a mesma janela. O saldo-base do front fica de fora:
+   * o backend lê o dele, e esta tela não grava saldo-base (só lê).
    */
   private readonly projectionRequest = computed(() => {
     if (this.store.loading()) return null;
     this.store.transactions();
     this.store.cards();
     this.store.debts();
-    this.reference();
     return { days: this.committedDays() };
   });
 
