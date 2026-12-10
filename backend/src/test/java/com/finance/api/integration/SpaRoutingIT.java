@@ -25,20 +25,13 @@ class SpaRoutingIT extends PostgresIntegrationTest {
     int port;
 
     @Test
-    void apiAnswersUnderApiPrefix() throws Exception {
-        HttpResponse<String> response = get("/api/cards");
+    void apiWithoutLoginIsA401NotTheApp() throws Exception {
+        for (String path : new String[] {"/api/cards", "/api/does-not-exist"}) {
+            HttpResponse<String> response = get(path);
 
-        assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.headers().firstValue("Content-Type"))
-                .hasValueSatisfying(type -> assertThat(type).startsWith("application/json"));
-    }
-
-    @Test
-    void unknownApiPathIsA404NotTheApp() throws Exception {
-        HttpResponse<String> response = get("/api/does-not-exist");
-
-        assertThat(response.statusCode()).isEqualTo(404);
-        assertThat(response.body()).doesNotContain("<title>Finance");
+            assertThat(response.statusCode()).as(path).isEqualTo(401);
+            assertThat(response.body()).as(path).doesNotContain("<title>Finance");
+        }
     }
 
     @Test
@@ -65,6 +58,8 @@ class SpaRoutingIT extends PostgresIntegrationTest {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.headers().firstValue("Cache-Control"))
                 .hasValueSatisfying(value -> assertThat(value).contains("max-age=31536000", "immutable"));
+        // Cache público: a resposta não pode carregar o cookie de CSRF de ninguém.
+        assertThat(response.headers().allValues("Set-Cookie")).isEmpty();
     }
 
     @Test
