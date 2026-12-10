@@ -249,3 +249,67 @@ Neon**: só faça se lá não houver nada que você queira guardar.
 3. Rode a migração (seção 1, passo 3).
 4. *Resume Web Service* no Render e faça um deploy (`infra/render/setup.sh`
    ou o workflow com *build* desmarcado).
+
+## Rotinas diárias e Healthchecks.io
+
+O app roda três rotinas por dia (ADR [0022](adr/0022-rotinas-diarias-no-proprio-app.md)),
+no horário de São Paulo e também na subida (recuperação, se o container
+estava fora do ar no horário). Cada uma, ao terminar, avisa o seu check no
+Healthchecks.io (ADR [0023](adr/0023-observabilidade-e-keep-alive.md)); se o
+aviso não chega no prazo, você recebe um e-mail.
+
+| Check | Rotina | Horário | O que faz |
+| --- | --- | --- | --- |
+| `finance-recorrencias` | `RecurringMaterializationService` | 00:05 | Gera os lançamentos previstos das recorrências (hoje até +90 dias) |
+| `finance-consignado` | `PayrollDebtService` | 00:10 | Dá baixa nas parcelas vencidas do consignado |
+| `finance-sessoes` | `SessionCleanupJob` | 00:20 | Apaga as sessões de login expiradas |
+
+Como funciona:
+
+- Sucesso: `POST https://hc-ping.com/<ping key>/<check>?create=1`, só depois
+  do commit da rotina. O `create=1` cria o check no primeiro aviso, com
+  *Period* 1 dia e *Grace* 1 hora (o padrão serve).
+- Falha: o mesmo endereço com `/fail`, e o corpo traz só o tipo da exceção.
+  A rotina falha como antes; o aviso nunca a derruba nem a trava (timeout de
+  5 s, erro do aviso vira só log `Healthchecks.io: aviso ...`).
+- `HEALTHCHECKS_PING_KEY` vazia desliga os avisos (dev, sandbox, testes). Na
+  subida o log diz `Healthchecks.io desligado`.
+- Reinício e deploy também mandam aviso (a recuperação roda na subida): aviso
+  fora da meia-noite é normal.
+
+### Ligar (uma vez)
+
+1. Conta no <https://healthchecks.io> (plano Hobbyist, sem cartão: ADR 0016).
+   O projeto padrão serve; o e-mail da conta já vem como integração.
+2. *Settings* do projeto > seção **Ping key**: gere a chave e copie. Ela é
+   segredo (vai na URL de todo aviso). Não confunda com as *API keys*, que
+   o app não usa.
+3. Render > *Environment Groups* > `finance-prod`: variável
+   `HEALTHCHECKS_PING_KEY` com a chave ([deploy.md](deploy.md), passo 5).
+4. Faça um **deploy** (o *Restart* reaproveita a configuração antiga, ADR
+   0021). Na subida, os três checks aparecem verdes no painel.
+
+Antes do keep-alive (UptimeRobot) o Render Free hiberna o app após 15 min sem
+acesso: a rotina da meia-noite não roda e só roda quando alguém abre o app.
+Até lá, espere alertas nos dias sem acesso.
+
+### Chegou o e-mail de alerta
+
+O e-mail diz qual check está **down**. No painel do Healthchecks.io, o
+histórico do check mostra se chegou um `/fail` ou se o aviso simplesmente
+não veio.
+
+| Sintoma | Causa provável | O que fazer |
+| --- | --- | --- |
+| Chegou `/fail` | A rotina deu exceção (o corpo do aviso traz o tipo) | Sentry e *Logs* do Render na hora do aviso. Corrigida a causa, um deploy ou *Restart* roda a rotina de novo na subida; ou espere a próxima madrugada |
+| Aviso não veio, app fora do ar | Serviço suspenso (cota do mês) ou hibernando | *Events* do Render. Hibernando: abrir o app roda a recuperação; confira o UptimeRobot |
+| Aviso não veio, app no ar | O aviso não saiu ou a rotina não rodou | *Logs* do Render: `Healthchecks.io: aviso ... não saiu` = rede; `recusado (HTTP ...)` = chave errada (404) ou excesso de avisos (429); `Healthchecks.io desligado` = variável faltando no deploy. Sem log nenhum da rotina: faça um *Restart* (roda a recuperação) e abra um issue |
+
+Atrasar alguns dias não perde dado: a baixa do consignado pega todas as
+parcelas vencidas, e as recorrências geram até 90 dias à frente (ADR 0022). A limpeza de sessões só evita que a tabela
+cresça. Quando a rotina volta a avisar, o check fica verde e chega um e-mail
+**up**.
+
+Trocar a ping key (vazou): *Settings* do projeto no Healthchecks.io > revogue
+e gere outra, atualize `HEALTHCHECKS_PING_KEY` no Render e faça deploy. Os
+checks continuam os mesmos (o slug não muda).
