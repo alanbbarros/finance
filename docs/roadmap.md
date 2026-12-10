@@ -42,7 +42,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 ## 3. Autenticação 🔄
 
 - [x] Login Google (OIDC) no padrão BFF e sessão no Postgres, com CSRF (#60)
-- [ ] Limpeza diária do Spring Session (ADR 0018)
+- [x] Limpeza diária do Spring Session, às 00:20 e na subida (ADR 0018/0022, #70)
 - [x] Ambiente local fechado: portas no loopback e hook de segredos que bloqueia (ADR 0027, #57)
 - [ ] OAuth client de dev no Google Cloud e `.env` preenchido (você)
 - [ ] Teste do login real com o Google, no ambiente de dev (você)

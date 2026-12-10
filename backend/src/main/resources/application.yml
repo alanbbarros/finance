@@ -22,8 +22,7 @@ spring:
     jdbc:
       initialize-schema: never
       # "-" desliga a limpeza a cada minuto do Spring Session, que acordaria o
-      # Neon o tempo todo (ADR 0018). Sessão expirada já não vale; apagar as
-      # linhas fica para uma rotina diária do próprio app (ADR 0022).
+      # Neon o tempo todo (ADR 0018). SessionCleanupJob limpa uma vez por dia.
       cleanup-cron: "-"
   security:
     oauth2:
