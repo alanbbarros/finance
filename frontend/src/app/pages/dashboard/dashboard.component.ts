@@ -305,6 +305,17 @@ export class DashboardComponent {
   /** Pedido em curso: Livre e Projeção guardam o lugar em vez de pular quando a resposta chega. */
   readonly projectionLoading = computed(() => this.projectionState().loading);
 
+  /**
+   * Saldo de hoje mostrado junto do Livre e da Projeção: o da mesma resposta
+   * do backend, para os três baterem mesmo se o saldo-base do front não
+   * carregou ou se o dia virou com o app aberto (o "hoje" do front fica
+   * congelado na abertura). O do front só aparece até a primeira resposta.
+   */
+  readonly balanceToday = computed(() => {
+    const data = this.projectionData();
+    return data ? data.balance : this.now().balance;
+  });
+
   /** "Posso gastar agora?": saldo de hoje menos o que vence até o próximo dinheiro entrar. */
   readonly freeView = computed(() => {
     const data = this.projectionData();

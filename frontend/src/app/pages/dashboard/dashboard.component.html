@@ -33,6 +33,7 @@
 
     <!-- ─── Agora: saldo, livre até o salário, projeção e próximos pagamentos ─── -->
     @let current = now();
+    @let balance = balanceToday();
     @let free = freeView();
     @let proj = projection();
     <section class="vs-now" aria-label="Situação de hoje">
@@ -41,8 +42,8 @@
         <span class="vs-eyebrow">Saldo em conta hoje</span>
         <strong
           class="vs-balance-value num"
-          [class.cm-val-neg]="current.balance !== null && current.balance < 0"
-          [gfCountUp]="current.balance"
+          [class.cm-val-neg]="balance !== null && balance < 0"
+          [gfCountUp]="balance"
           [gfCountUpDuration]="900"
         ></strong>
         @if (free && free.free !== null) {
@@ -50,7 +51,7 @@
             <div
               class="vs-split-bar"
               role="img"
-              [attr.aria-label]="'Compromissos ' + fmtBRL(free.dueBefore) + ' de ' + fmtBRL(current.balance ?? 0)"
+              [attr.aria-label]="'Compromissos ' + fmtBRL(free.dueBefore) + ' de ' + fmtBRL(balance ?? 0)"
             >
               <span class="vs-split-used" [style.width.%]="free.share * 100"></span>
             </div>
