@@ -1,6 +1,6 @@
 {
   "name": "finance-platform",
-  "version": "0.2.0",
+  "version": "0.3.1",
   "private": true,
   "scripts": {
     "dev:db": "docker compose up postgres",
@@ -16,8 +16,8 @@
     "e2e": "npm --prefix frontend run e2e"
   },
   "devDependencies": {
-    "@commitlint/cli": "20.5.3",
-    "@commitlint/config-conventional": "20.5.3",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "lefthook": "2.3.2"
   }
 }

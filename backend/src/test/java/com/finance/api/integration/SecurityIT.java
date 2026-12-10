@@ -55,6 +55,13 @@ class SecurityIT extends PostgresIntegrationTest {
     }
 
     @Test
+    void infoIsOpenAndIdentifiesTheInstanceForTheDeployWorkflow() throws Exception {
+        mvc.perform(get("/api/actuator/info"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.instance.id").isString());
+    }
+
+    @Test
     void angularShellIsPublicAndSpringGeneratesNoLoginPage() throws Exception {
         // "/" vira um forward para o index.html, que o MockMvc não segue.
         mvc.perform(get("/")).andExpect(status().isOk());
