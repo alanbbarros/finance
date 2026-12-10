@@ -44,8 +44,8 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] Login Google (OIDC) no padrão BFF e sessão no Postgres, com CSRF (#60)
 - [x] Limpeza diária do Spring Session, às 00:20 e na subida (ADR 0018/0022, #70)
 - [x] Ambiente local fechado: portas no loopback e hook de segredos que bloqueia (ADR 0027, #57)
-- [ ] OAuth client de dev no Google Cloud e `.env` preenchido (você)
-- [ ] Teste do login real com o Google, no ambiente de dev (você)
+- [x] OAuth client de dev no Google Cloud e `.env` preenchido (você)
+- [x] Teste do login real com o Google, no ambiente de dev (você)
 
 ## 4. CI 🔄
 
@@ -56,18 +56,17 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] release-please com GitHub App (#49): validado com a release v0.2.0,
   criada pelo bot do App
 - [x] commitlint aceita título longo do Dependabot (#65)
-- [ ] Trivy verde: atualizar o Spring Boot (CVEs do 4.0.6)
+- [x] Trivy verde: Spring Boot 4.2.0 (#51)
 - [ ] Fechar os PRs soltos do Dependabot
 
 ## 5. Infraestrutura 🔄
 
 - [x] Scripts do Neon e do Render e guia passo a passo (`docs/deploy.md`, #67)
-- [ ] Contas no Neon e no Render, sem cartão (você)
-- [ ] Projeto Neon: `infra/neon/setup.sh` (você)
-- [ ] Primeira imagem no GHCR e pacote público (você, depende da Fase 6)
-- [ ] Serviço no Render: `infra/render/setup.sh` (você, com a imagem de uma
-  release que já tenha o login)
-- [ ] OAuth client de produção no Google (você, depois da URL do Render)
+- [x] Contas no Neon e no Render, sem cartão (você)
+- [x] Projeto Neon: `infra/neon/setup.sh` (você)
+- [x] Primeira imagem no GHCR e pacote público (você, 0.3.0)
+- [x] Serviço no Render: `infra/render/setup.sh` (você, com a 0.3.0)
+- [x] OAuth client de produção no Google (você)
 
 ## 6. CD e releases 🔄
 
@@ -75,20 +74,21 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
   environment `production`, deploy hook do Render, espera da versão e smoke;
   rollback por `workflow_dispatch` (`docs/runbook.md`, #69)
 - [x] Versão da release em `/api/actuator/info` (#69)
-- [ ] Environment `production`: rodar `infra/github/setup-repo.sh` e
+- [x] Espera certa também num redeploy da mesma versão: id da instância no
+  `/api/actuator/info` (#75)
+- [x] Environment `production`: rodar `infra/github/setup-repo.sh` e
   cadastrar `RENDER_DEPLOY_HOOK_URL` e `PRODUCTION_URL` (você, `docs/deploy.md`)
-- [ ] Trivy da imagem verde: atualizar o Spring Boot (as CVEs do 4.0.6
-  bloqueiam a publicação)
+- [x] Trivy da imagem verde: Spring Boot 4.2.0 (#51)
 - [ ] Smoke E2E contra a imagem da release antes do push (depois do #60)
-- [ ] Primeira release publicada e implantada por este workflow
+- [x] Primeira release publicada e implantada por este workflow (0.3.0)
 
 ## 7. Go-live 🔄
 
 - [x] Checklist do go-live e script de migração local → Neon, que exige
   confirmação digitada e banco vazio (`docs/runbook.md#go-live`, #71)
-- [ ] Migração dos dados reais (você, só com OK, antes do primeiro deploy)
-- [ ] Primeiro deploy em produção (você, com aprovação no environment)
-- [ ] CD testado de ponta a ponta com o `workflow_dispatch` (você)
+- [x] Migração dos dados reais (você, só com OK, antes do primeiro deploy)
+- [x] Primeiro deploy em produção (você, 0.3.0)
+- [x] CD testado de ponta a ponta com o `workflow_dispatch` (você)
 
 ## 8. Operação 🔄
 

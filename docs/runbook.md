@@ -119,9 +119,11 @@ Para aplicar variável nova do Environment Group sem mudar de versão (o
 workflow* com a tag atual, *build* desmarcado, *deploy* marcado. Ou rode
 `infra/render/setup.sh`, que já dispara um deploy.
 
-Atenção: com a mesma versão, o passo "Esperar a versão nova no ar" passa na
-hora, porque a versão antiga já responde com esse número. Confira em
-*Render → Events* que o deploy terminou como *Live* antes de dar por feito.
+Com a mesma versão, o passo "Esperar a versão nova no ar" espera o id da
+instância em `/api/actuator/info` mudar. Há duas exceções, em que o passo
+olha só a versão e passa na hora: repetir o deploy da 0.3.0, anterior a esse
+id, e a instância não responder antes do hook (o job avisa). Nelas, confira em
+*Render → Events* que o deploy terminou como *Live*.
 
 ## Quando o workflow falha
 
