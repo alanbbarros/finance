@@ -110,7 +110,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 Plano em [plano-captura-automatica.md](plano-captura-automatica.md), decisões
 nos ADRs 0028–0032 (propostos).
 
-- [x] Plano e ADRs propostos (#DOCS)
+- [x] Plano e ADRs propostos (#79)
 - [ ] Perguntas em aberto respondidas (§11 do plano) e ADRs aceitos (você)
 - [ ] 0. Validar a Meta sem cartão, com o app de dev e o número de teste
   (você, opcional)
