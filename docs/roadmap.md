@@ -75,7 +75,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
   rollback por `workflow_dispatch` (`docs/runbook.md`, #69)
 - [x] Versão da release em `/api/actuator/info` (#69)
 - [x] Espera certa também num redeploy da mesma versão: id da instância no
-  `/api/actuator/info`
+  `/api/actuator/info` (#75)
 - [x] Environment `production`: rodar `infra/github/setup-repo.sh` e
   cadastrar `RENDER_DEPLOY_HOOK_URL` e `PRODUCTION_URL` (você, `docs/deploy.md`)
 - [x] Trivy da imagem verde: Spring Boot 4.2.0 (#51)

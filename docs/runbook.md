@@ -120,8 +120,9 @@ workflow* com a tag atual, *build* desmarcado, *deploy* marcado. Ou rode
 `infra/render/setup.sh`, que já dispara um deploy.
 
 Com a mesma versão, o passo "Esperar a versão nova no ar" espera o id da
-instância em `/api/actuator/info` mudar. A exceção é repetir o deploy da
-0.3.0, anterior a esse id: lá o passo passa na hora, e é preciso conferir em
+instância em `/api/actuator/info` mudar. Há duas exceções, em que o passo
+olha só a versão e passa na hora: repetir o deploy da 0.3.0, anterior a esse
+id, e a instância não responder antes do hook (o job avisa). Nelas, confira em
 *Render → Events* que o deploy terminou como *Live*.
 
 ## Quando o workflow falha
