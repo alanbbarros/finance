@@ -17,9 +17,43 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  session:
+    # Sessão de login no Postgres (ADR 0008). Tabelas criadas pelo Flyway (V10).
+    jdbc:
+      initialize-schema: never
+      # "-" desliga a limpeza a cada minuto do Spring Session, que acordaria o
+      # Neon o tempo todo (ADR 0018). Sessão expirada já não vale; apagar as
+      # linhas fica para uma rotina diária do próprio app (ADR 0022).
+      cleanup-cron: "-"
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            # OAuth client de dev no .env (ver .env.example); em produção, no
+            # Render (ADR 0021). O padrão "unset" só deixa o app subir sem
+            # Google (testes, sandbox): o login falha no Google, nada abre.
+            client-id: ${GOOGLE_CLIENT_ID:unset}
+            client-secret: ${GOOGLE_CLIENT_SECRET:unset}
+            scope: openid,email,profile
+            # Sob /api, como o resto do backend (SecurityConfig).
+            redirect-uri: "{baseUrl}/api/login/oauth2/code/{registrationId}"
+
+app:
+  auth:
+    # Única conta com acesso. Vazio = ninguém entra.
+    owner-email: ${APP_OWNER_EMAIL:}
 
 server:
   port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      # Sessão expira após 7 dias sem uso. O login é um clique (o Google
+      # lembra a conta); a sessão longa evita relogar todo dia.
+      timeout: 7d
+      cookie:
+        http-only: true
+        same-site: lax
   # A raiz (/) é do Angular; a API ganha o prefixo /api em SpaConfig.
 
 management:

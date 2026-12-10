@@ -10,7 +10,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 | 0. Preparação | ✅ |
 | 1. Base do repositório | ✅ |
 | 2. App pronto para produção | ✅ |
-| 3. Autenticação | ⬜ |
+| 3. Autenticação | 🔄 |
 | 4. CI (em paralelo à 2 e à 3) | 🔄 |
 | 5. Infraestrutura | ⬜ |
 | 6. CD e releases | ⬜ |
@@ -39,11 +39,13 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] Learning log da fase (#43)
 - A limpeza diária do Spring Session foi para a Fase 3, junto com o login
 
-## 3. Autenticação ⬜
+## 3. Autenticação 🔄
 
-- [ ] Login Google (OIDC) no padrão BFF
+- [x] Login Google (OIDC) no padrão BFF e sessão no Postgres, com CSRF (#60)
 - [ ] Limpeza diária do Spring Session (ADR 0018)
 - [x] Ambiente local fechado: portas no loopback e hook de segredos que bloqueia (ADR 0027, #57)
+- [ ] OAuth client de dev no Google Cloud e `.env` preenchido (você)
+- [ ] Teste do login real com o Google, no ambiente de dev (você)
 
 ## 4. CI 🔄
 
