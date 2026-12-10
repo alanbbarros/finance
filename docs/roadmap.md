@@ -79,7 +79,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] Environment `production`: rodar `infra/github/setup-repo.sh` e
   cadastrar `RENDER_DEPLOY_HOOK_URL` e `PRODUCTION_URL` (você, `docs/deploy.md`)
 - [x] Trivy da imagem verde: Spring Boot 4.2.0 (#51)
-- [ ] Smoke E2E contra a imagem da release antes do push (depois do #60)
+- [x] Smoke E2E contra a imagem da release antes do push (#81)
 - [x] Primeira release publicada e implantada por este workflow (0.3.0)
 
 ## 7. Go-live 🔄

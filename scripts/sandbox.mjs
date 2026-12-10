@@ -5,6 +5,10 @@
  *   npm run sandbox          sobe (build), espera a API e roda o seed
  *   npm run sandbox:down     derruba e APAGA o banco do sandbox
  *
+ * Com SANDBOX_IMAGE=<imagem no Docker local>, sobe essa imagem pronta, sem
+ * build, com 0,1 CPU e 512 MB como no Render (docker-compose.smoke.yml). É o
+ * smoke E2E da imagem de release no CI (.github/actions/e2e-smoke).
+ *
  * Isolamento: projeto Docker próprio ("finance-sandbox"), volume próprio,
  * portas próprias e variáveis do .env.example (nunca do seu .env). O seu
  * ambiente de dev (projeto "finance", banco com dados reais) não é tocado.
@@ -28,6 +32,7 @@ for (const key of Object.keys(env)) {
   if (/^(POSTGRES_(DB|USER|PASSWORD|PORT)|SPRING_DATASOURCE_\w+|APP_PORT|OIDC_PORT|BIND_ADDRESS|CONTAINER_PREFIX|GOOGLE_CLIENT_\w+|APP_OWNER_EMAIL)$/.test(key)) delete env[key];
 }
 Object.assign(env, PORTS, { CONTAINER_PREFIX: PROJECT });
+const IMAGE = process.env.SANDBOX_IMAGE;
 const compose = (...args) => {
   const result = spawnSync(
     'docker',
@@ -35,6 +40,7 @@ const compose = (...args) => {
       'compose', '-p', PROJECT, '--env-file', join(root, '.env.example'),
       // Por cima do compose normal: o login vai para o OIDC de mentira.
       '-f', join(root, 'docker-compose.yml'), '-f', join(root, 'docker-compose.sandbox.yml'),
+      ...(IMAGE ? ['-f', join(root, 'docker-compose.smoke.yml')] : []),
       ...args,
     ],
     { stdio: 'inherit', env, cwd: root },
@@ -66,7 +72,8 @@ const command = process.argv[2] ?? 'up';
 if (command === 'down') {
   compose('down', '--volumes', '--remove-orphans');
 } else if (command === 'up') {
-  compose('up', '--build', '--detach', '--wait', 'postgres', 'oidc', 'app');
+  if (IMAGE) console.log(`Imagem: ${IMAGE} (sem build; 0,1 CPU e 512 MB, como no Render)`);
+  compose('up', IMAGE ? '--no-build' : '--build', '--detach', '--wait', 'postgres', 'oidc', 'app');
   await waitForApi();
   const seed = spawnSync(process.execPath, [join(root, 'scripts', 'seed-dev.mjs')], {
     stdio: 'inherit',

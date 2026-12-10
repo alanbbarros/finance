@@ -98,8 +98,9 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
+  # Workflows ("/") e ações compostas do repositório (.github/actions).
   - package-ecosystem: github-actions
-    directory: /
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
       day: monday
