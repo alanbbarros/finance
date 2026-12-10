@@ -117,11 +117,11 @@
   background: var(--tc);
 }
 
-/* Colunas estreitas (≈1280px): a contagem de dias sai do cabeçalho */
+/* Colunas estreitas (até ≈1366px): a contagem de dias sai do cabeçalho */
 .pd-col {
   container-type: inline-size;
 }
-@container (max-width: 150px) {
+@container (max-width: 144px) {
   .pd-r--date small {
     display: none;
   }
