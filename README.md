@@ -328,6 +328,7 @@ Todas as rotas usam o prefixo `/api`.
 | Acerto | `GET /settlements`, `GET /settlements/{monthKey}` (preview ou confirmado), `POST /settlements/{monthKey}/confirm`, `DELETE /settlements/{monthKey}` (desfazer) |
 | Categorias | CRUD em `/categories` (delete arquiva) |
 | Orcamento | `GET /budget-plans`, `GET/PUT/DELETE /budget-plans/{monthKey}` (PUT e upsert) |
+| Projecao | `GET /projection?days=` (1 a 366, padrao 30): saldo de hoje, livre ate o proximo salario, projecao da janela (`horizon.overdueIncomes`/`overdueIncomeCount`: entradas atrasadas nao marcadas, dos ultimos 120 dias e nao anteriores ao saldo-base, que a projecao soma como a receber) e `pendingConfirmations` (atrasados nao marcados como feitos: `id`, `kind` = `income`/`payment`, `date`, `label`, `amount` com sinal; marque com `POST /transactions/{id}/mark-done`) |
 
 ## O que ainda nao existe
 

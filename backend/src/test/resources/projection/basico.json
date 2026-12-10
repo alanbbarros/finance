@@ -546,6 +546,8 @@
         "balance": 1669.25,
         "incomes": 3350.75,
         "incomeCount": 2,
+        "overdueIncomes": 0,
+        "overdueIncomeCount": 0,
         "payments": 1903.2,
         "paymentCount": 9,
         "spending": 1457.22,
@@ -569,7 +571,16 @@
         ],
         "leftover": 1659.58,
         "leftoverWithoutSpending": 3116.8
-      }
+      },
+      "pendingConfirmations": [
+        {
+          "id": "00000000-0000-0000-0000-000000000006",
+          "kind": "payment",
+          "date": "2026-03-08",
+          "label": "Internet",
+          "amount": -60
+        }
+      ]
     },
     "60": {
       "today": "2026-03-10",
@@ -588,6 +599,8 @@
         "balance": 1669.25,
         "incomes": 6450.75,
         "incomeCount": 3,
+        "overdueIncomes": 0,
+        "overdueIncomeCount": 0,
         "payments": 2733.1,
         "paymentCount": 12,
         "spending": 2896.6,
@@ -619,7 +632,16 @@
         ],
         "leftover": 2490.3,
         "leftoverWithoutSpending": 5386.9
-      }
+      },
+      "pendingConfirmations": [
+        {
+          "id": "00000000-0000-0000-0000-000000000006",
+          "kind": "payment",
+          "date": "2026-03-08",
+          "label": "Internet",
+          "amount": -60
+        }
+      ]
     },
     "90": {
       "today": "2026-03-10",
@@ -638,6 +660,8 @@
         "balance": 1669.25,
         "incomes": 9550.75,
         "incomeCount": 4,
+        "overdueIncomes": 0,
+        "overdueIncomeCount": 0,
         "payments": 2883.1,
         "paymentCount": 13,
         "spending": 3970.58,
@@ -677,7 +701,16 @@
         ],
         "leftover": 4366.32,
         "leftoverWithoutSpending": 8336.9
-      }
+      },
+      "pendingConfirmations": [
+        {
+          "id": "00000000-0000-0000-0000-000000000006",
+          "kind": "payment",
+          "date": "2026-03-08",
+          "label": "Internet",
+          "amount": -60
+        }
+      ]
     }
   }
 }
