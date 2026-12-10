@@ -24,6 +24,12 @@
         <button type="button" class="gf-btn" (click)="loadReference()">Tentar novamente</button>
       </div>
     }
+    @if (projectionFailed()) {
+      <div class="cm-panel cash-notice" role="status">
+        <span>Não foi possível atualizar o livre e a projeção.</span>
+        <button type="button" class="gf-btn" (click)="retryProjection()">Tentar novamente</button>
+      </div>
+    }
 
     <!-- ─── Agora: saldo, livre até o salário, projeção e próximos pagamentos ─── -->
     @let current = now();

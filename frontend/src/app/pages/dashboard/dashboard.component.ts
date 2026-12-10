@@ -1,6 +1,6 @@
 import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, filter, of, switchMap } from 'rxjs';
+import { filter, map } from 'rxjs';
 import { CalendarService } from '../../services/calendar.service';
 import { CashBalanceApiService } from '../../services/api/cash-balance-api.service';
 import { ProjectionApiService } from '../../services/api/projection-api.service';
@@ -47,6 +47,7 @@ import { CartoesChartComponent } from './timeline/cartoes-chart.component';
 import { ddmm } from './timeline/timeline-frame';
 import { CategoryKey, buildCalendarCells, categoryDotKind, fmtBRL, fmtBRLshort } from '../../data/finance.data';
 import { projectedInvoiceTransactions } from '../../data/projections';
+import { INITIAL_PROJECTION_STATE, trackProjection } from './projection-state';
 
 type View = 'timeline' | 'calendar';
 type CalMode = 'heatmap' | 'saldo' | 'compromissos';
@@ -268,6 +269,9 @@ export class DashboardComponent {
     };
   });
 
+  /** "Tentar novamente" do aviso: pede a mesma janela de novo. */
+  private readonly projectionRetry = signal(0);
+
   /**
    * Pede a projeção de novo quando a janela muda ou quando os dados do store
    * mudam (lançamento salvo, fatura paga...). Objeto novo a cada vez, para
@@ -279,17 +283,24 @@ export class DashboardComponent {
     this.store.transactions();
     this.store.cards();
     this.store.debts();
+    this.projectionRetry();
     return { days: this.committedDays() };
   });
 
   /** Saldo, livre até o próximo dinheiro e projeção da janela, calculados no backend. */
-  private readonly projectionData = toSignal(
+  private readonly projectionState = toSignal(
     toObservable(this.projectionRequest).pipe(
       filter((request): request is { days: 30 | 60 | 90 } => request !== null),
-      switchMap(({ days }) => this.projectionApi.get(days).pipe(catchError(() => of(null)))),
+      map(({ days }) => days),
+      trackProjection((days) => this.projectionApi.get(days)),
     ),
-    { initialValue: null },
+    { initialValue: INITIAL_PROJECTION_STATE },
   );
+
+  private readonly projectionData = computed(() => this.projectionState().data);
+
+  /** O último pedido falhou: a tela segue com a resposta anterior e avisa. */
+  readonly projectionFailed = computed(() => this.projectionState().failed);
 
   /** "Posso gastar agora?": saldo de hoje menos o que vence até o próximo dinheiro entrar. */
   readonly freeView = computed(() => {
@@ -824,6 +835,10 @@ export class DashboardComponent {
 
   constructor() {
     this.loadReference();
+  }
+
+  retryProjection(): void {
+    this.projectionRetry.update((n) => n + 1);
   }
 
   loadReference(): void {
