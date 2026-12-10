@@ -27,7 +27,9 @@ done
 container="finance-restore-test-$$"
 workdir="$(mktemp -d)"
 cleanup() {
-  docker rm -f "$container" > /dev/null 2>&1 || true
+  # -v: apaga também o volume anônimo do Postgres, onde ficou a cópia
+  # restaurada (descriptografada) dos dados de produção.
+  docker rm -f -v "$container" > /dev/null 2>&1 || true
   rm -rf "$workdir"
 }
 trap cleanup EXIT
