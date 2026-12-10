@@ -55,6 +55,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] Checks obrigatórios na main (#48)
 - [x] release-please com GitHub App (#49): validado com a release v0.2.0,
   criada pelo bot do App
+- [x] commitlint aceita título longo do Dependabot (#65)
 - [ ] Trivy verde: atualizar o Spring Boot (CVEs do 4.0.6)
 - [ ] Fechar os PRs soltos do Dependabot
 

@@ -60,6 +60,12 @@ corrigir o título não precisa repetir build e testes. O título entra no
 script por variável de ambiente, nunca interpolado com `${{ }}` no `run:`
 (isso permitiria injetar comandos por um título malicioso).
 
+Exceção para o Dependabot: o título dos PRs agrupados ("bump the minor-patch
+group across 1 directory with 3 updates") passa dos 100 caracteres e não dá
+para encurtar pelo `dependabot.yml`. Quando o autor do PR é o
+`dependabot[bot]`, o `header-max-length` vira aviso; tipo e escopo continuam
+obrigatórios (vêm do `commit-message` do `dependabot.yml`).
+
 ## Smoke E2E (`.github/workflows/e2e.yml`): opcional
 
 Sobe o sandbox (`npm run sandbox`: Postgres + API + Web em Docker, com o seed
