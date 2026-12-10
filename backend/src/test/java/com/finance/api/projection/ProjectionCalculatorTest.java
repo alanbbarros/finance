@@ -33,7 +33,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Testes de referência: cada fixture em {@code src/test/resources/projection}
  * traz dados fictícios no formato da API e o resultado que o cálculo do
  * Angular (horizon.ts e companhia) dava para eles em 30, 60 e 90 dias. O
- * backend tem que dar exatamente o mesmo, ao centavo.
+ * backend tem que dar exatamente o mesmo, ao centavo. O spec que gerou o
+ * esperado (projection-reference.spec.ts) saiu junto com o horizon.ts.
  */
 class ProjectionCalculatorTest {
 

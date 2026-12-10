@@ -88,6 +88,9 @@ final class ProjectionCalculator {
 
     private record PlannedMonth(YearMonth month, double ceiling) {}
 
+    /** Teto de um mês e se ele veio do orçamento de outro mês. */
+    private record Ceiling(double amount, boolean borrowed) {}
+
     /** Um pagamento que sai da conta: lançamento agendado, fatura ou parcela de dívida. */
     private record Payable(LocalDate date, double amount, boolean late) {}
 
@@ -368,24 +371,20 @@ final class ProjectionCalculator {
     }
 
     /** Orçamento do mês; meses sem plano herdam o mais recente anterior (ou o primeiro posterior). */
-    private static PlannedMonth ceilingFor(List<PlannedMonth> plans, YearMonth month, boolean[] borrowed) {
+    private static Ceiling ceilingFor(List<PlannedMonth> plans, YearMonth month) {
         List<PlannedMonth> usable = plans.stream()
                 .filter(p -> p.ceiling() > 0)
                 .sorted(Comparator.comparing(PlannedMonth::month))
                 .toList();
         if (usable.isEmpty()) return null;
         for (PlannedMonth p : usable) {
-            if (p.month().equals(month)) {
-                borrowed[0] = false;
-                return p;
-            }
+            if (p.month().equals(month)) return new Ceiling(p.ceiling(), false);
         }
         PlannedMonth before = null;
         for (PlannedMonth p : usable) {
             if (p.month().isBefore(month)) before = p;
         }
-        borrowed[0] = true;
-        return before != null ? before : usable.get(0);
+        return new Ceiling((before != null ? before : usable.get(0)).ceiling(), true);
     }
 
     /**
@@ -400,8 +399,7 @@ final class ProjectionCalculator {
         List<SpendingMonthDto> out = new ArrayList<>();
         YearMonth current = YearMonth.from(today);
         for (YearMonth cursor = current; !cursor.isAfter(YearMonth.from(end)); cursor = cursor.plusMonths(1)) {
-            boolean[] borrowed = new boolean[1];
-            PlannedMonth plan = ceilingFor(plans, cursor, borrowed);
+            Ceiling plan = ceilingFor(plans, cursor);
             int total = cursor.lengthOfMonth();
             LocalDate monthStart = cursor.atDay(1);
             LocalDate monthEnd = cursor.atEndOfMonth();
@@ -413,9 +411,9 @@ final class ProjectionCalculator {
             long base = isCurrent ? ChronoUnit.DAYS.between(today, monthEnd) + 1 : total;
             double share = base > 0 ? Math.min(1, (double) covered / base) : 0;
             double spent = isCurrent ? round(envelopeSpent(transactions, debtTx, cursor)) : 0;
-            double remaining = Math.max(0, plan.ceiling() - spent);
+            double remaining = Math.max(0, plan.amount() - spent);
             out.add(new SpendingMonthDto(
-                    cursor.toString(), plan.ceiling(), spent, share, round(remaining * share), borrowed[0]));
+                    cursor.toString(), plan.amount(), spent, share, round(remaining * share), plan.borrowed()));
         }
         return out;
     }
