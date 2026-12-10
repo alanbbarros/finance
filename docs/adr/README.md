@@ -39,3 +39,8 @@ Para criar um novo: copie `0000-template.md` para o próximo número livre.
 | [0025](0025-recorrencias-por-competencia.md) | Recorrências identificadas pela competência, com exceções preservadas | Proposto |
 | [0026](0026-migrations-compativeis-e-rollback.md) | Migrations compatíveis com a versão anterior e rollback verificável | Aceito |
 | [0027](0027-ambiente-local-fechado.md) | Ambiente local fechado: portas no loopback e hook que bloqueia | Aceito |
+| [0028](0028-captura-com-caixa-de-entrada.md) | Captura automática por um serviço único, com eventos brutos e lançamentos "a revisar" | Proposto |
+| [0029](0029-token-pessoal-de-api.md) | Token pessoal de API para integrações sem navegador | Proposto |
+| [0030](0030-apple-pay-pelo-atalhos.md) | Apple Pay capturado pelo gatilho "Transação" do app Atalhos | Proposto |
+| [0031](0031-whatsapp-cloud-api.md) | WhatsApp pela Cloud API oficial, só respondendo e dentro da franquia gratuita | Proposto |
+| [0032](0032-bot-nucleo-independente-do-canal.md) | Bot com núcleo independente do canal: regras primeiro, IA depois | Proposto |
