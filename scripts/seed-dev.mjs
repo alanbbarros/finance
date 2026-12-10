@@ -8,18 +8,20 @@
  * tabela correspondente estiver vazia (roda de novo sem duplicar).
  *
  *   node scripts/seed-dev.mjs
- *   API_BASE=http://localhost:8080/api node scripts/seed-dev.mjs
+ *   API_BASE=http://localhost:8080/api API_SESSION=<cookie SESSION> node scripts/seed-dev.mjs
+ *
+ * A API exige login: veja scripts/api-session.mjs (no sandbox o login é
+ * automático; no dev com o Google real, passe o cookie em API_SESSION).
  */
+import { openSession } from './api-session.mjs';
 
 const API = process.env.API_BASE || 'http://localhost:8080/api';
+let request;
 
 // ─── Helpers HTTP ────────────────────────────────────────────────────────────
 async function api(method, path, body) {
-  const res = await fetch(`${API}${path}`, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  request ??= await openSession(API);
+  const res = await request(method, path, body);
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`${method} ${path} → ${res.status} ${res.statusText}\n${text}`);

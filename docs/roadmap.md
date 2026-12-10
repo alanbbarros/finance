@@ -10,7 +10,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 | 0. Preparação | ✅ |
 | 1. Base do repositório | ✅ |
 | 2. App pronto para produção | ✅ |
-| 3. Autenticação | ⬜ |
+| 3. Autenticação | 🔄 |
 | 4. CI (em paralelo à 2 e à 3) | 🔄 |
 | 5. Infraestrutura | ⬜ |
 | 6. CD e releases | ⬜ |
@@ -39,11 +39,13 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] Learning log da fase (#43)
 - A limpeza diária do Spring Session foi para a Fase 3, junto com o login
 
-## 3. Autenticação ⬜
+## 3. Autenticação 🔄
 
-- [ ] Login Google (OIDC) no padrão BFF
-- [ ] Limpeza diária do Spring Session (ADR 0018)
+- [x] Login Google (OIDC) no padrão BFF e sessão no Postgres, com CSRF (#60)
+- [x] Limpeza diária do Spring Session, às 00:20 e na subida (ADR 0018/0022, #70)
 - [x] Ambiente local fechado: portas no loopback e hook de segredos que bloqueia (ADR 0027, #57)
+- [ ] OAuth client de dev no Google Cloud e `.env` preenchido (você)
+- [ ] Teste do login real com o Google, no ambiente de dev (você)
 
 ## 4. CI 🔄
 
@@ -53,6 +55,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] Checks obrigatórios na main (#48)
 - [x] release-please com GitHub App (#49): validado com a release v0.2.0,
   criada pelo bot do App
+- [x] commitlint aceita título longo do Dependabot (#65)
 - [ ] Trivy verde: atualizar o Spring Boot (CVEs do 4.0.6)
 - [ ] Fechar os PRs soltos do Dependabot
 

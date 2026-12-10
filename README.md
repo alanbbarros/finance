@@ -34,6 +34,10 @@ npm run sandbox    # sobe Postgres + app (imagem de produção) isolados e roda 
 | Liveness (não consulta o banco; alvo do keep-alive) | <http://localhost:14200/api/actuator/health/liveness> |
 | Readiness (inclui o banco) | <http://localhost:14200/api/actuator/health/readiness> |
 
+**Login:** o app exige login com Google (ADR 0008). No sandbox, o "Google" é
+um provedor OIDC de mentira (`docker-compose.sandbox.yml`): clique em *Entrar
+com Google* e ele entra direto como o dono fictício `dono@sandbox.test`.
+
 O sandbox roda a mesma imagem que vai para produção (`Dockerfile` na raiz):
 um processo Spring Boot serve o Angular em `/` e a API em `/api`.
 
@@ -42,6 +46,15 @@ projeto Docker separado (`finance-sandbox`), com volume e portas próprios e as
 variáveis do `.env.example`: ele nunca toca no seu ambiente de desenvolvimento.
 
 **Ambiente de desenvolvimento** (seu banco local, hot reload):
+
+Antes, uma vez: crie o OAuth client de dev no Google Cloud (tipo *Web
+application*, redirect URIs `http://localhost:4200/api/login/oauth2/code/google`
+e `http://localhost:8080/api/login/oauth2/code/google`) e preencha
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `APP_OWNER_EMAIL` no `.env`. O
+`start-dev.ps1` passa essas três variáveis para a API; rodando o `mvn` à mão,
+exporte-as antes. O Angular (`npm start`) repassa `/api` para a porta 8080
+(`frontend/proxy.conf.json`), então app e API ficam na mesma origem, como em
+produção.
 
 ```bash
 cp .env.example .env
@@ -62,8 +75,12 @@ tempo.
 O sandbox já roda o seed. Para popular outro ambiente com a API no ar:
 
 ```bash
-API_BASE=http://localhost:8080/api node scripts/seed-dev.mjs
+API_BASE=http://localhost:8080/api API_SESSION=<cookie SESSION> node scripts/seed-dev.mjs
 ```
+
+A API exige login: entre no app pelo navegador e copie o valor do cookie
+`SESSION` (DevTools > Application > Cookies). No sandbox o seed faz o login
+sozinho.
 
 O script é aditivo e idempotente: cria um cartão de exemplo se não houver
 nenhum e só semeia dívidas, lançamentos e recorrências se as tabelas
