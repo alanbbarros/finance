@@ -159,6 +159,8 @@
         "balance": null,
         "incomes": 2800,
         "incomeCount": 3,
+        "overdueIncomes": 0,
+        "overdueIncomeCount": 0,
         "payments": 635,
         "paymentCount": 3,
         "spending": 170.81,
@@ -182,7 +184,8 @@
         ],
         "leftover": null,
         "leftoverWithoutSpending": null
-      }
+      },
+      "pendingConfirmations": []
     },
     "60": {
       "today": "2026-06-01",
@@ -201,6 +204,8 @@
         "balance": null,
         "incomes": 2800,
         "incomeCount": 3,
+        "overdueIncomes": 0,
+        "overdueIncomeCount": 0,
         "payments": 635,
         "paymentCount": 3,
         "spending": 945,
@@ -224,7 +229,8 @@
         ],
         "leftover": null,
         "leftoverWithoutSpending": null
-      }
+      },
+      "pendingConfirmations": []
     },
     "90": {
       "today": "2026-06-01",
@@ -243,6 +249,8 @@
         "balance": null,
         "incomes": 2800,
         "incomeCount": 3,
+        "overdueIncomes": 0,
+        "overdueIncomeCount": 0,
         "payments": 635,
         "paymentCount": 3,
         "spending": 1719.19,
@@ -274,7 +282,8 @@
         ],
         "leftover": null,
         "leftoverWithoutSpending": null
-      }
+      },
+      "pendingConfirmations": []
     }
   }
 }

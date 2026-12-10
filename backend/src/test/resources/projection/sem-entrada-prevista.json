@@ -1,5 +1,5 @@
 {
-  "description": "Nenhuma entrada prevista (livre conta todos os pagamentos em 120 dias), saldo negativo e orçamento só no passado",
+  "description": "Nenhuma entrada prevista (livre conta todos os pagamentos em 120 dias), saldo negativo e orçamento só no passado. A venda atrasada e não marcada fica fora do livre, mas entra na projeção como a receber (regra posterior ao cálculo do Angular)",
   "today": "2026-09-15",
   "reference": {
     "date": "2026-09-01",
@@ -153,8 +153,10 @@
         "start": "2026-09-15",
         "end": "2026-10-15",
         "balance": -80,
-        "incomes": 0,
-        "incomeCount": 0,
+        "incomes": 900,
+        "incomeCount": 1,
+        "overdueIncomes": 900,
+        "overdueIncomeCount": 1,
         "payments": 721.67,
         "paymentCount": 3,
         "spending": 265.65,
@@ -176,9 +178,25 @@
             "borrowed": true
           }
         ],
-        "leftover": -1067.32,
-        "leftoverWithoutSpending": -801.67
-      }
+        "leftover": -167.32,
+        "leftoverWithoutSpending": 98.33
+      },
+      "pendingConfirmations": [
+        {
+          "id": "00000000-0000-0000-0000-000000000402",
+          "kind": "payment",
+          "date": "2026-08-30",
+          "label": "Internet",
+          "amount": -55
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000406",
+          "kind": "income",
+          "date": "2026-09-10",
+          "label": "Venda atrasada",
+          "amount": 900
+        }
+      ]
     },
     "60": {
       "today": "2026-09-15",
@@ -195,8 +213,10 @@
         "start": "2026-09-15",
         "end": "2026-11-14",
         "balance": -80,
-        "incomes": 0,
-        "incomeCount": 0,
+        "incomes": 900,
+        "incomeCount": 1,
+        "overdueIncomes": 900,
+        "overdueIncomeCount": 1,
         "payments": 931.67,
         "paymentCount": 4,
         "spending": 560.81,
@@ -226,9 +246,25 @@
             "borrowed": true
           }
         ],
-        "leftover": -1572.48,
-        "leftoverWithoutSpending": -1011.67
-      }
+        "leftover": -672.48,
+        "leftoverWithoutSpending": -111.67
+      },
+      "pendingConfirmations": [
+        {
+          "id": "00000000-0000-0000-0000-000000000402",
+          "kind": "payment",
+          "date": "2026-08-30",
+          "label": "Internet",
+          "amount": -55
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000406",
+          "kind": "income",
+          "date": "2026-09-10",
+          "label": "Venda atrasada",
+          "amount": 900
+        }
+      ]
     },
     "90": {
       "today": "2026-09-15",
@@ -245,8 +281,10 @@
         "start": "2026-09-15",
         "end": "2026-12-14",
         "balance": -80,
-        "incomes": 0,
-        "incomeCount": 0,
+        "incomes": 900,
+        "incomeCount": 1,
+        "overdueIncomes": 900,
+        "overdueIncomeCount": 1,
         "payments": 931.67,
         "paymentCount": 4,
         "spending": 856.62,
@@ -284,9 +322,25 @@
             "borrowed": true
           }
         ],
-        "leftover": -1868.29,
-        "leftoverWithoutSpending": -1011.67
-      }
+        "leftover": -968.29,
+        "leftoverWithoutSpending": -111.67
+      },
+      "pendingConfirmations": [
+        {
+          "id": "00000000-0000-0000-0000-000000000402",
+          "kind": "payment",
+          "date": "2026-08-30",
+          "label": "Internet",
+          "amount": -55
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000406",
+          "kind": "income",
+          "date": "2026-09-10",
+          "label": "Venda atrasada",
+          "amount": 900
+        }
+      ]
     }
   }
 }

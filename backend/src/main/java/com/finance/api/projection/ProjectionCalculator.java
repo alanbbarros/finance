@@ -8,6 +8,7 @@ import com.finance.api.debt.dto.DebtDto;
 import com.finance.api.debt.dto.DebtInstallmentDto;
 import com.finance.api.projection.dto.FreeUntilIncomeDto;
 import com.finance.api.projection.dto.HorizonDto;
+import com.finance.api.projection.dto.PendingConfirmationDto;
 import com.finance.api.projection.dto.ProjectionDto;
 import com.finance.api.projection.dto.SpendingMonthDto;
 import com.finance.api.transaction.dto.TransactionDto;
@@ -37,8 +38,15 @@ import java.util.UUID;
  *       conta.
  *   <li>Sobra projetada na janela (30/60/90 dias): saldo + entradas a receber
  *       − contas e faturas conhecidas − o gasto do dia a dia que o orçamento
- *       prevê e que ainda não aconteceu.
+ *       prevê e que ainda não aconteceu. Entrada atrasada e não marcada como
+ *       recebida (dos últimos {@value #OVERDUE_INCOME_LOOKBACK_DAYS} dias, e
+ *       não anterior ao saldo-base) conta como a receber: ou o dinheiro caiu
+ *       e falta marcar, ou ainda vai cair.
  * </ol>
+ *
+ * <p>Junto vai a lista do que está atrasado e não foi marcado como feito
+ * (entradas da mesma janela e contas da conta), para a tela e o bot
+ * perguntarem "recebeu?"/"pagou?".
  *
  * <p>Funções puras sobre os mesmos DTOs que a API entrega ao front. As contas
  * usam {@code double} e arredondam como o JavaScript fazia ({@link Math#round}
@@ -49,6 +57,18 @@ final class ProjectionCalculator {
 
     /** Janela de "contas até o próximo dinheiro" (o dashboard usava 120 dias). */
     static final int FREE_UNTIL_INCOME_HORIZON_DAYS = 120;
+
+    /**
+     * Até quantos dias para trás uma entrada atrasada e não marcada ainda conta
+     * como a receber na projeção (e é perguntada). Mais antiga que isso, foi
+     * esquecida e não infla a projeção para sempre. São os mesmos 120 dias da
+     * janela de pagamentos do Livre, olhando para trás: o agrupamento de
+     * atrasados não tem corte no passado. Ver {@link #overdueIncomeSince}.
+     */
+    static final int OVERDUE_INCOME_LOOKBACK_DAYS = 120;
+
+    static final String CONFIRM_INCOME = "income";
+    static final String CONFIRM_PAYMENT = "payment";
 
     private static final String DONE = "done";
     private static final String PROJECTED = "projected";
@@ -115,6 +135,7 @@ final class ProjectionCalculator {
         List<Event> events = new ArrayList<>(transactions);
         events.addAll(projectedInvoices(in.cards(), in.today(), transactions));
         Set<String> debtTx = debtTransactionIds(in.debts());
+        LocalDate overdueSince = overdueIncomeSince(in.today(), in.reference());
 
         Double balance = balanceToday(events, in.today(), in.reference());
         FreeUntilIncomeDto free = freeUntilNextIncome(
@@ -130,8 +151,14 @@ final class ProjectionCalculator {
                 upcomingPayments(events, in.debts(), debtTx, in.today(), days),
                 plans(in.budgetPlans()),
                 in.today(),
+                overdueSince,
                 days);
-        return new ProjectionDto(in.today(), balance, free, horizon);
+        return new ProjectionDto(
+                in.today(),
+                balance,
+                free,
+                horizon,
+                pendingConfirmations(in.transactions(), debtTx, in.today(), overdueSince));
     }
 
     // ─── Entradas ─────────────────────────────────────────────────────────────
@@ -358,15 +385,83 @@ final class ProjectionCalculator {
 
     // ─── Livre e projeção (horizon.ts) ────────────────────────────────────────
 
-    /** Dinheiro entrando de verdade: entradas a receber, fora repasses e lançamentos já realizados. */
-    private static boolean isPendingIncome(Event e, LocalDate today) {
+    /** Dinheiro entrando de verdade e ainda não marcado: fora repasses, terceiros, cartão e o já realizado. */
+    private static boolean isUnconfirmedIncome(Event e) {
         return e.amount() > 0
                 && !e.done()
                 && REGULAR.equals(e.type())
                 && !e.thirdParty()
                 && e.cash()
+                && e.date() != null;
+    }
+
+    /** Entrada a receber de hoje em diante: o "próximo dinheiro" do Livre e as entradas da janela. */
+    private static boolean isPendingIncome(Event e, LocalDate today) {
+        return isUnconfirmedIncome(e) && !e.date().isBefore(today);
+    }
+
+    /**
+     * Data mais antiga em que uma entrada atrasada ainda conta: {@value
+     * #OVERDUE_INCOME_LOOKBACK_DAYS} dias atrás ou a data do saldo-base, o que
+     * for mais recente. Antes do saldo-base, o dinheiro que caiu já está nele
+     * (o saldo de hoje parte dele e ignora o que é anterior); contar a entrada
+     * de novo inflaria a projeção.
+     */
+    private static LocalDate overdueIncomeSince(LocalDate today, BalanceReference reference) {
+        LocalDate since = today.minusDays(OVERDUE_INCOME_LOOKBACK_DAYS);
+        LocalDate base = reference == null ? null : reference.date();
+        return base != null && base.isAfter(since) ? base : since;
+    }
+
+    /**
+     * Entrada que já devia ter caído e não foi marcada como recebida, a partir
+     * de {@code since} (ver {@link #overdueIncomeSince}). Fica fora do saldo e
+     * do Livre (o dinheiro não está confirmado na conta), mas entra na
+     * projeção como a receber.
+     */
+    private static boolean isOverdueIncome(Event e, LocalDate today, LocalDate since) {
+        return isUnconfirmedIncome(e) && e.date().isBefore(today) && !e.date().isBefore(since);
+    }
+
+    /**
+     * Conta atrasada e não marcada como paga que dá para marcar como feita
+     * ({@code POST /transactions/{id}/mark-done}): lançamento comum da conta,
+     * fora terceiros e parcelas de dívida. Faturas, parcelas e acerto têm
+     * fluxo próprio (Cartões, Dívidas, Acerto). O desconto no Livre e na
+     * projeção não muda: atrasado sempre entra.
+     */
+    private static boolean isOverduePayment(Event e, Set<String> debtTx, LocalDate today) {
+        return e.amount() < 0
+                && !e.done()
+                && REGULAR.equals(e.type())
+                && !e.thirdParty()
+                && e.cash()
+                && !debtTx.contains(e.id())
                 && e.date() != null
-                && !e.date().isBefore(today);
+                && e.date().isBefore(today);
+    }
+
+    /**
+     * Lançamentos atrasados que ainda não foram marcados como feitos, do mais
+     * antigo para o mais novo: as entradas que a projeção conta como a receber
+     * e as contas. Nome neutro de canal: a Visão pergunta "Recebeu?"/"Pagou?"
+     * e o bot vai perguntar o mesmo.
+     */
+    private static List<PendingConfirmationDto> pendingConfirmations(
+            List<TransactionDto> transactions, Set<String> debtTx, LocalDate today, LocalDate overdueSince) {
+        List<PendingConfirmationDto> out = new ArrayList<>();
+        for (TransactionDto t : transactions) {
+            if (t.id() == null) continue;
+            Event e = toEvent(t);
+            String kind = isOverdueIncome(e, today, overdueSince)
+                    ? CONFIRM_INCOME
+                    : isOverduePayment(e, debtTx, today) ? CONFIRM_PAYMENT : null;
+            if (kind != null) out.add(new PendingConfirmationDto(t.id(), kind, e.date(), e.label(), e.amount()));
+        }
+        out.sort(Comparator.comparing(PendingConfirmationDto::date)
+                .thenComparing(c -> !CONFIRM_INCOME.equals(c.kind()))
+                .thenComparing(PendingConfirmationDto::label, Comparator.nullsLast(Comparator.naturalOrder())));
+        return out;
     }
 
     private static FreeUntilIncomeDto freeUntilNextIncome(
@@ -462,14 +557,25 @@ final class ProjectionCalculator {
             List<UpcomingGroup> upcoming,
             List<PlannedMonth> plans,
             LocalDate today,
+            LocalDate overdueSince,
             int days) {
         LocalDate end = today.plusDays(days);
+        // A receber: o que entra na janela e o que está atrasado sem ter sido marcado.
         List<Event> incomes = events.stream()
-                .filter(e -> isPendingIncome(e, today) && !e.date().isAfter(end))
+                .filter(e -> isOverdueIncome(e, today, overdueSince)
+                        || (isPendingIncome(e, today) && !e.date().isAfter(end)))
                 .sorted(Comparator.comparing(Event::date))
                 .toList();
         double incomeSum = 0;
-        for (Event e : incomes) incomeSum += e.amount();
+        double overdueSum = 0;
+        int overdueCount = 0;
+        for (Event e : incomes) {
+            incomeSum += e.amount();
+            if (e.date().isBefore(today)) {
+                overdueSum += e.amount();
+                overdueCount += 1;
+            }
+        }
         double incomeTotal = round(incomeSum);
         Due due = dueUntil(upcoming, end);
         List<SpendingMonthDto> months = spendingForecast(plans, transactions, debtTx, today, end);
@@ -487,6 +593,8 @@ final class ProjectionCalculator {
                 balance,
                 incomeTotal,
                 incomes.size(),
+                round(overdueSum),
+                overdueCount,
                 due.total(),
                 due.count(),
                 spending,
