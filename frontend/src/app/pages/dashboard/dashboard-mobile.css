@@ -1,0 +1,104 @@
+/* Celular (≤ 720px, mesma largura de PHONE_QUERY): a Visão abre com a home
+   mobile (mobile-home) e a linha do tempo vira uma agenda logo abaixo. */
+@media (max-width: 720px) {
+  .m-sec-head--timeline {
+    margin: 12px 2px -4px;
+  }
+
+  /* Avisos "A confirmar": compactos, um por vez. */
+  .cash-notice {
+    padding: 12px 14px;
+    font-size: 13.5px;
+  }
+  .m-confirm-more {
+    justify-self: center;
+    margin: -6px 0 -4px;
+    padding: 6px 14px;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cash-layout {
+    gap: 12px;
+  }
+  .tl-card,
+  .cash-ledger {
+    padding: 14px 12px;
+    border-radius: 20px;
+    scroll-margin-top: 76px;
+  }
+
+  /* Cabeçalho: período numa linha, lentes na outra; o calendário fica no desktop. */
+  .tl-head {
+    gap: 10px;
+  }
+  .tl-period {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  .tl-step {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .tl-views {
+    display: none;
+  }
+  .tl-lenses {
+    scrollbar-width: none;
+  }
+
+  /* Indicadores: faixa que rola de lado em vez de uma grade alta. */
+  .tl-kpis {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-inline: -2px;
+  }
+  .tl-kpis::-webkit-scrollbar {
+    display: none;
+  }
+  .tl-kpi {
+    flex: 0 0 47%;
+    scroll-snap-align: start;
+    padding: 10px 12px 11px;
+  }
+  .tl-kpi dd {
+    font-size: 17px;
+  }
+
+  /* Agenda do período */
+  .cash-ledger-head {
+    gap: 10px;
+  }
+  .cash-filter {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cash-filter button {
+    flex: 1 0 auto;
+  }
+  .cash-ledger-btn {
+    grid-template-columns: 64px minmax(0, 1fr);
+    padding: 10px 6px;
+  }
+  .cash-ledger-date {
+    gap: 8px;
+  }
+  .cash-ledger-list::before {
+    left: 15px;
+  }
+  .cash-ledger-day + .cash-ledger-day::before {
+    left: 36px;
+    right: 6px;
+  }
+  .cash-ledger-row {
+    gap: 0 10px;
+  }
+}

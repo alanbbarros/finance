@@ -1,0 +1,41 @@
+/* Celular (≤ 720px): seletor de mês em grade e a barra de salvar acima da navegação. */
+@media (max-width: 720px) {
+  .bp-months {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    margin-block: 6px 16px;
+    padding: 8px;
+    border: 1px solid var(--hairline);
+    border-radius: 18px;
+    background: var(--surface);
+  }
+  .bp-months > .bp-step:first-child {
+    grid-area: 1 / 1;
+  }
+  .bp-year {
+    grid-area: 1 / 2 / 2 / 6;
+    align-self: center;
+    text-align: center;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .bp-months > .bp-step:last-child {
+    grid-area: 1 / 6;
+    justify-self: end;
+  }
+  .bp-month {
+    min-width: 0;
+    min-height: 38px;
+    padding-inline: 0;
+  }
+
+  .bp-heading h1 {
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+
+  .bp-savebar {
+    bottom: calc(var(--m-nav-h, 62px) + 12px + env(safe-area-inset-bottom));
+  }
+}

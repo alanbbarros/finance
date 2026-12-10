@@ -31,7 +31,7 @@
       </div>
     }
     <!-- A confirmar: atrasados ainda não marcados como feitos -->
-    @for (notice of confirmations(); track notice.id) {
+    @for (notice of shownConfirmations(); track notice.id) {
       <div class="cm-panel cash-notice" role="status">
         <span>{{ notice.text }}</span>
         @let edit = amountEdit();
@@ -75,248 +75,276 @@
       </div>
     }
 
+    @if (phone() && confirmations().length > 1) {
+      <button type="button" class="m-confirm-more" (click)="allConfirmations.set(!allConfirmations())">
+        {{ allConfirmations() ? 'Mostrar menos' : 'Ver mais ' + (confirmations().length - 1) + ' a confirmar' }}
+      </button>
+    }
+
     <!-- ─── Agora: saldo, livre até o salário, projeção e próximos pagamentos ─── -->
     @let current = now();
     @let balance = balanceToday();
     @let free = freeView();
     @let proj = projection();
-    <section class="vs-now" aria-label="Situação de hoje">
-      <!-- Saldo de hoje -->
-      <div class="vs-balance">
-        <span class="vs-eyebrow">Saldo em conta hoje</span>
-        <strong
-          class="vs-balance-value num"
-          [class.cm-val-neg]="balance !== null && balance < 0"
-          [gfCountUp]="balance"
-          [gfCountUpDuration]="900"
-        ></strong>
+    @if (phone()) {
+      <app-mobile-home
+        [balance]="balance"
+        [free]="free"
+        [projection]="proj"
+        [projectionLoading]="projectionLoading()"
+        [days]="committedDays()"
+        [upcoming]="upcoming()"
+        [cards]="cards()"
+        [transactions]="transactions()"
+        [today]="today"
+        [categoryLabel]="catLabelFn"
+        [categoryTone]="catToneFn"
+        (daysChange)="committedDays.set($event)"
+        (edit)="transactionModal.openEdit($event)"
+        (openDate)="openDateOnPhone($event)"
+      />
+      <header class="m-sec-head m-sec-head--timeline">
+        <h2>Linha do tempo</h2>
+      </header>
+    } @else {
+      <section class="vs-now" aria-label="Situação de hoje">
+        <!-- Saldo de hoje -->
+        <div class="vs-balance">
+          <span class="vs-eyebrow">Saldo em conta hoje</span>
+          <strong
+            class="vs-balance-value num"
+            [class.cm-val-neg]="balance !== null && balance < 0"
+            [gfCountUp]="balance"
+            [gfCountUpDuration]="900"
+          ></strong>
+          @if (free && free.free !== null) {
+            <div class="vs-split">
+              <div
+                class="vs-split-bar"
+                role="img"
+                [attr.aria-label]="'Compromissos ' + fmtBRL(free.dueBefore) + ' de ' + fmtBRL(balance ?? 0)"
+              >
+                <span class="vs-split-used" [style.width.%]="free.share * 100"></span>
+              </div>
+              <div class="vs-split-legend">
+                <span
+                  class="vs-split-item is-used"
+                  [gfTip]="
+                    free.incomeDate
+                      ? 'Pagamentos que vencem até ' +
+                        ddmm(free.incomeDate) +
+                        ', o dia em que entra ' +
+                        free.incomeLabel +
+                        ' (' +
+                        free.dueCount +
+                        ')'
+                      : 'Todos os pagamentos previstos'
+                  "
+                >
+                  <i aria-hidden="true"></i>Contas até {{ free.incomeDate ? ddmm(free.incomeDate) : 'o fim' }}
+                  <b class="num">{{ fmtBRL(free.dueBefore) }}</b>
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Posso gastar agora? -->
         @if (free && free.free !== null) {
-          <div class="vs-split">
-            <div
-              class="vs-split-bar"
-              role="img"
-              [attr.aria-label]="'Compromissos ' + fmtBRL(free.dueBefore) + ' de ' + fmtBRL(balance ?? 0)"
-            >
-              <span class="vs-split-used" [style.width.%]="free.share * 100"></span>
-            </div>
-            <div class="vs-split-legend">
-              <span
-                class="vs-split-item is-used"
-                [gfTip]="
-                  free.incomeDate
-                    ? 'Pagamentos que vencem até ' +
-                      ddmm(free.incomeDate) +
-                      ', o dia em que entra ' +
-                      free.incomeLabel +
-                      ' (' +
-                      free.dueCount +
-                      ')'
-                    : 'Todos os pagamentos previstos'
-                "
-              >
-                <i aria-hidden="true"></i>Contas até {{ free.incomeDate ? ddmm(free.incomeDate) : 'o fim' }}
-                <b class="num">{{ fmtBRL(free.dueBefore) }}</b>
-              </span>
-            </div>
-          </div>
-        }
-      </div>
-
-      <!-- Posso gastar agora? -->
-      @if (free && free.free !== null) {
-        <div
-          class="hz-free"
-          [class.is-short]="free.free < 0"
-          [gfTip]="'Saldo de hoje menos as contas até o próximo dinheiro entrar. O salário ainda não caiu, então não conta aqui.'"
-        >
-          <span class="vs-eyebrow"
-            >{{ free.free < 0 ? 'Faltam' : 'Livre' }}
-            @if (free.incomeDate) {
-              até {{ ddmm(free.incomeDate) }}
-            }
-          </span>
-          <strong class="num">{{ fmtBRL(free.free < 0 ? -free.free : free.free) }}</strong>
-          @if (free.daysToIncome !== null) {
-            <span class="hz-free-next"
-              >entra <b class="num">{{ fmtBRL(free.incomeAmount) }}</b> {{ countdown(free.daysToIncome) }}</span
-            >
-          }
-        </div>
-      } @else if (!free && projectionLoading()) {
-        <!-- Guarda o lugar do Livre até a primeira resposta (conteúdo invisível, mesma altura) -->
-        <div class="hz-free hz-skel" aria-hidden="true">
-          <span class="vs-eyebrow">Livre até 00/00</span>
-          <strong class="num">R$ 0.000,00</strong>
-          <span class="hz-free-next">entra R$ 0.000,00 em 00 dias</span>
-        </div>
-      }
-
-      <!-- Como vou estar em 30/60/90 dias? -->
-      <div class="hz">
-        <div class="hz-head">
-          <span class="vs-eyebrow">Projeção{{ proj ? ' até ' + ddmm(proj.end) : '' }}</span>
-          <span class="vs-horizon" role="group" aria-label="Horizonte da projeção">
-            @for (days of COMMITTED_OPTIONS; track days) {
-              <button
-                type="button"
-                [attr.aria-pressed]="committedDays() === days"
-                (click)="committedDays.set(days)"
-                [gfTip]="'Projetar os próximos ' + days + ' dias'"
-              >
-                {{ days }}d
-              </button>
-            }
-          </span>
-        </div>
-        @if (proj) {
-          <div class="hz-eq">
-            <div class="hz-term is-in" [gfTip]="incomeTip()">
-              <span
-                >Salários <small>{{ proj.incomeCount }}</small></span
-              >
-              <b class="num">+{{ fmtBRL(proj.incomes) }}</b>
-            </div>
-            <div class="hz-term is-out" [gfTip]="'Faturas, contas e parcelas que vencem até ' + ddmm(proj.end)">
-              <span
-                >Contas e faturas <small>{{ proj.paymentCount }}</small></span
-              >
-              <b class="num">−{{ fmtBRL(proj.payments) }}</b>
-            </div>
-            @if (proj.spending !== null) {
-              <div class="hz-term is-out" [gfTip]="spendingTip()">
-                <span>Dia a dia <small>orçamento</small></span>
-                <b class="num">−{{ fmtBRL(proj.spending) }}</b>
-              </div>
-            } @else {
-              <div
-                class="hz-term is-missing"
-                [gfTip]="'Defina um teto de gastos no Orçamento para a projeção descontar o que você ainda vai gastar no dia a dia.'"
-              >
-                <span>Dia a dia</span>
-                <a routerLink="/orcamento" class="hz-link">definir teto →</a>
-              </div>
-            }
-            @if (proj.leftover !== null) {
-              <div class="hz-term hz-result" [class.is-neg]="proj.leftover < 0">
-                <span>Sobra em {{ ddmm(proj.end) }}</span>
-                <b class="num">{{ fmtBRL(proj.leftover) }}</b>
-              </div>
-            } @else if (proj.leftoverWithoutSpending !== null) {
-              <div
-                class="hz-term hz-result is-partial"
-                [gfTip]="'Sem um teto no Orçamento, esta conta não desconta o que você ainda vai gastar no dia a dia — a sobra real será menor.'"
-              >
-                <span>Sobra sem o dia a dia</span>
-                <b class="num">{{ fmtBRL(proj.leftoverWithoutSpending) }}</b>
-              </div>
-            }
-          </div>
-        } @else if (projectionLoading()) {
-          <!-- A janela marcada ainda não chegou: lugar guardado, sem números da janela anterior -->
-          <div class="hz-eq hz-skel" aria-hidden="true">
-            <div class="hz-term"><span>Salários</span><b class="num">+R$ 0.000,00</b></div>
-            <div class="hz-term"><span>Contas e faturas</span><b class="num">−R$ 0.000,00</b></div>
-            <div class="hz-term"><span>Dia a dia</span><b class="num">−R$ 0.000,00</b></div>
-            <div class="hz-term hz-result"><span>Sobra em 00/00</span><b class="num">R$ 0.000,00</b></div>
-          </div>
-        }
-      </div>
-
-      <div class="vs-upcoming">
-        <header class="vs-up-head">
-          <span class="vs-eyebrow">Próximos pagamentos</span>
-          <span class="vs-up-summary">
-            @if (current.payments) {
-              <b class="num">{{ current.payments }}</b> {{ current.payments === 1 ? 'pagamento' : 'pagamentos' }}
-              @if (current.dates > 1) {
-                em <b class="num">{{ current.dates }}</b> datas
+          <div
+            class="hz-free"
+            [class.is-short]="free.free < 0"
+            [gfTip]="'Saldo de hoje menos as contas até o próximo dinheiro entrar. O salário ainda não caiu, então não conta aqui.'"
+          >
+            <span class="vs-eyebrow"
+              >{{ free.free < 0 ? 'Faltam' : 'Livre' }}
+              @if (free.incomeDate) {
+                até {{ ddmm(free.incomeDate) }}
               }
-              até {{ ddmm(current.endDate) }}
-            } @else {
-              Nada a pagar nos próximos {{ committedDays() }} dias
-            }
-          </span>
-          @if (strip.canLeft() || strip.canRight()) {
-            <span class="vs-up-nav">
-              <button
-                type="button"
-                class="vs-up-arrow"
-                aria-label="Ver anteriores"
-                [disabled]="!strip.canLeft()"
-                (click)="strip.page(-1)"
-              >
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
-              </button>
-              <button
-                type="button"
-                class="vs-up-arrow"
-                aria-label="Ver próximos"
-                [disabled]="!strip.canRight()"
-                (click)="strip.page(1)"
-              >
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
-              </button>
             </span>
-          }
-        </header>
-
-        <ol
-          class="vs-up-list"
-          gfScrollFade
-          #strip="gfScrollFade"
-          [class.fade-left]="strip.canLeft()"
-          [class.fade-right]="strip.canRight()"
-          aria-label="Próximas datas com pagamento"
-        >
-          @for (group of upcoming(); track group.key; let i = $index) {
-            <li [style.--i]="i">
-              <button
-                type="button"
-                class="vs-up"
-                [class.is-late]="group.late"
-                [class.is-soon]="!group.late && group.daysAway <= 3"
-                [class.is-active]="!group.late && group.date === selectedDayData().date"
-                (click)="goToDate(group.date)"
+            <strong class="num">{{ fmtBRL(free.free < 0 ? -free.free : free.free) }}</strong>
+            @if (free.daysToIncome !== null) {
+              <span class="hz-free-next"
+                >entra <b class="num">{{ fmtBRL(free.incomeAmount) }}</b> {{ countdown(free.daysToIncome) }}</span
               >
-                <span class="vs-up-top">
-                  @if (group.late) {
-                    <span class="vs-up-date"
-                      ><b>Em atraso</b> <span class="vs-up-when">desde {{ ddmm(group.date) }}</span></span
-                    >
-                  } @else {
-                    <span class="vs-up-date"
-                      ><b class="num">{{ ddmm(group.date) }}</b> {{ weekday(group.date) }}
-                      <span class="vs-up-when">· {{ countdown(group.daysAway) }}</span></span
-                    >
-                  }
-                  <strong class="vs-up-total num">{{ fmtBRL(group.total) }}</strong>
-                </span>
-                <span class="vs-up-items">
-                  @for (item of group.items.slice(0, UPCOMING_ITEMS); track item.id) {
-                    <span class="vs-up-item">
-                      <i [style.background]="item.color" [attr.data-kind]="item.kind" aria-hidden="true"></i>
-                      <span class="vs-up-label">{{ item.label }}</span>
-                      <span class="vs-up-amount num">{{ fmtBRL(-item.amount) }}</span>
-                    </span>
-                  }
-                  @if (group.items.length > UPCOMING_ITEMS) {
-                    <span class="vs-up-more" [gfTip]="upcomingTip(group, UPCOMING_ITEMS)">
-                      + {{ group.items.length - UPCOMING_ITEMS }}
-                      {{ group.items.length - UPCOMING_ITEMS === 1 ? 'outro' : 'outros' }}
-                    </span>
-                  }
-                </span>
-              </button>
-            </li>
-          } @empty {
-            <li class="vs-up-empty">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17l9-10" /></svg>
-              Nenhum pagamento nos próximos {{ committedDays() }} dias.
-            </li>
+            }
+          </div>
+        } @else if (!free && projectionLoading()) {
+          <!-- Guarda o lugar do Livre até a primeira resposta (conteúdo invisível, mesma altura) -->
+          <div class="hz-free hz-skel" aria-hidden="true">
+            <span class="vs-eyebrow">Livre até 00/00</span>
+            <strong class="num">R$ 0.000,00</strong>
+            <span class="hz-free-next">entra R$ 0.000,00 em 00 dias</span>
+          </div>
+        }
+
+        <!-- Como vou estar em 30/60/90 dias? -->
+        <div class="hz">
+          <div class="hz-head">
+            <span class="vs-eyebrow">Projeção{{ proj ? ' até ' + ddmm(proj.end) : '' }}</span>
+            <span class="vs-horizon" role="group" aria-label="Horizonte da projeção">
+              @for (days of COMMITTED_OPTIONS; track days) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="committedDays() === days"
+                  (click)="committedDays.set(days)"
+                  [gfTip]="'Projetar os próximos ' + days + ' dias'"
+                >
+                  {{ days }}d
+                </button>
+              }
+            </span>
+          </div>
+          @if (proj) {
+            <div class="hz-eq">
+              <div class="hz-term is-in" [gfTip]="incomeTip()">
+                <span
+                  >Salários <small>{{ proj.incomeCount }}</small></span
+                >
+                <b class="num">+{{ fmtBRL(proj.incomes) }}</b>
+              </div>
+              <div class="hz-term is-out" [gfTip]="'Faturas, contas e parcelas que vencem até ' + ddmm(proj.end)">
+                <span
+                  >Contas e faturas <small>{{ proj.paymentCount }}</small></span
+                >
+                <b class="num">−{{ fmtBRL(proj.payments) }}</b>
+              </div>
+              @if (proj.spending !== null) {
+                <div class="hz-term is-out" [gfTip]="spendingTip()">
+                  <span>Dia a dia <small>orçamento</small></span>
+                  <b class="num">−{{ fmtBRL(proj.spending) }}</b>
+                </div>
+              } @else {
+                <div
+                  class="hz-term is-missing"
+                  [gfTip]="'Defina um teto de gastos no Orçamento para a projeção descontar o que você ainda vai gastar no dia a dia.'"
+                >
+                  <span>Dia a dia</span>
+                  <a routerLink="/orcamento" class="hz-link">definir teto →</a>
+                </div>
+              }
+              @if (proj.leftover !== null) {
+                <div class="hz-term hz-result" [class.is-neg]="proj.leftover < 0">
+                  <span>Sobra em {{ ddmm(proj.end) }}</span>
+                  <b class="num">{{ fmtBRL(proj.leftover) }}</b>
+                </div>
+              } @else if (proj.leftoverWithoutSpending !== null) {
+                <div
+                  class="hz-term hz-result is-partial"
+                  [gfTip]="'Sem um teto no Orçamento, esta conta não desconta o que você ainda vai gastar no dia a dia — a sobra real será menor.'"
+                >
+                  <span>Sobra sem o dia a dia</span>
+                  <b class="num">{{ fmtBRL(proj.leftoverWithoutSpending) }}</b>
+                </div>
+              }
+            </div>
+          } @else if (projectionLoading()) {
+            <!-- A janela marcada ainda não chegou: lugar guardado, sem números da janela anterior -->
+            <div class="hz-eq hz-skel" aria-hidden="true">
+              <div class="hz-term"><span>Salários</span><b class="num">+R$ 0.000,00</b></div>
+              <div class="hz-term"><span>Contas e faturas</span><b class="num">−R$ 0.000,00</b></div>
+              <div class="hz-term"><span>Dia a dia</span><b class="num">−R$ 0.000,00</b></div>
+              <div class="hz-term hz-result"><span>Sobra em 00/00</span><b class="num">R$ 0.000,00</b></div>
+            </div>
           }
-        </ol>
-      </div>
-    </section>
+        </div>
+
+        <div class="vs-upcoming">
+          <header class="vs-up-head">
+            <span class="vs-eyebrow">Próximos pagamentos</span>
+            <span class="vs-up-summary">
+              @if (current.payments) {
+                <b class="num">{{ current.payments }}</b> {{ current.payments === 1 ? 'pagamento' : 'pagamentos' }}
+                @if (current.dates > 1) {
+                  em <b class="num">{{ current.dates }}</b> datas
+                }
+                até {{ ddmm(current.endDate) }}
+              } @else {
+                Nada a pagar nos próximos {{ committedDays() }} dias
+              }
+            </span>
+            @if (strip.canLeft() || strip.canRight()) {
+              <span class="vs-up-nav">
+                <button
+                  type="button"
+                  class="vs-up-arrow"
+                  aria-label="Ver anteriores"
+                  [disabled]="!strip.canLeft()"
+                  (click)="strip.page(-1)"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+                </button>
+                <button
+                  type="button"
+                  class="vs-up-arrow"
+                  aria-label="Ver próximos"
+                  [disabled]="!strip.canRight()"
+                  (click)="strip.page(1)"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+                </button>
+              </span>
+            }
+          </header>
+
+          <ol
+            class="vs-up-list"
+            gfScrollFade
+            #strip="gfScrollFade"
+            [class.fade-left]="strip.canLeft()"
+            [class.fade-right]="strip.canRight()"
+            aria-label="Próximas datas com pagamento"
+          >
+            @for (group of upcoming(); track group.key; let i = $index) {
+              <li [style.--i]="i">
+                <button
+                  type="button"
+                  class="vs-up"
+                  [class.is-late]="group.late"
+                  [class.is-soon]="!group.late && group.daysAway <= 3"
+                  [class.is-active]="!group.late && group.date === selectedDayData().date"
+                  (click)="goToDate(group.date)"
+                >
+                  <span class="vs-up-top">
+                    @if (group.late) {
+                      <span class="vs-up-date"
+                        ><b>Em atraso</b> <span class="vs-up-when">desde {{ ddmm(group.date) }}</span></span
+                      >
+                    } @else {
+                      <span class="vs-up-date"
+                        ><b class="num">{{ ddmm(group.date) }}</b> {{ weekday(group.date) }}
+                        <span class="vs-up-when">· {{ countdown(group.daysAway) }}</span></span
+                      >
+                    }
+                    <strong class="vs-up-total num">{{ fmtBRL(group.total) }}</strong>
+                  </span>
+                  <span class="vs-up-items">
+                    @for (item of group.items.slice(0, UPCOMING_ITEMS); track item.id) {
+                      <span class="vs-up-item">
+                        <i [style.background]="item.color" [attr.data-kind]="item.kind" aria-hidden="true"></i>
+                        <span class="vs-up-label">{{ item.label }}</span>
+                        <span class="vs-up-amount num">{{ fmtBRL(-item.amount) }}</span>
+                      </span>
+                    }
+                    @if (group.items.length > UPCOMING_ITEMS) {
+                      <span class="vs-up-more" [gfTip]="upcomingTip(group, UPCOMING_ITEMS)">
+                        + {{ group.items.length - UPCOMING_ITEMS }}
+                        {{ group.items.length - UPCOMING_ITEMS === 1 ? 'outro' : 'outros' }}
+                      </span>
+                    }
+                  </span>
+                </button>
+              </li>
+            } @empty {
+              <li class="vs-up-empty">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17l9-10" /></svg>
+                Nenhum pagamento nos próximos {{ committedDays() }} dias.
+              </li>
+            }
+          </ol>
+        </div>
+      </section>
+    }
 
     <div class="cash-layout">
       <div class="cash-main">
@@ -890,46 +918,48 @@
         }
       </div>
 
-      <aside class="cash-aside" aria-label="Detalhes do dia selecionado">
-        <div class="cm-panel cash-aside-panel">
-          @if (view() === 'calendar' || lens() === 'caixa') {
-            <app-day-flow-panel
-              [day]="selectedDayData()"
-              [flow]="dayFlow()"
-              [today]="today"
-              [lastDay]="dayCount()"
-              [direction]="panelDirection()"
-              [previousActive]="previousActive()"
-              [nextActive]="nextActive()"
-              [referenceDate]="reference()?.date ?? null"
-              [purchases]="dayPurchases()"
-              [categoryLabel]="catLabelFn"
-              [categoryTone]="catToneFn"
-              (newTransaction)="transactionModal.openAdd(selectedDayData().date)"
-              (daySelect)="selectDay($event)"
-            />
-          } @else {
-            <app-day-lens-panel
-              [lens]="lens()"
-              [day]="selectedDayData()"
-              [today]="today"
-              [lastDay]="dayCount()"
-              [direction]="panelDirection()"
-              [previousActive]="previousActive()"
-              [nextActive]="nextActive()"
-              [spend]="spend()"
-              [spendDay]="daySpend()"
-              [previousSpend]="previousSpend().series"
-              [commitments]="dayCommitments()"
-              [lanes]="cardLanes()"
-              [categoryLabel]="catLabelFn"
-              [categoryTone]="catToneFn"
-              (newTransaction)="transactionModal.openAdd(selectedDayData().date)"
-              (daySelect)="selectDay($event)"
-            />
-          }
-        </div>
-      </aside>
+      @if (!phone()) {
+        <aside class="cash-aside" aria-label="Detalhes do dia selecionado">
+          <div class="cm-panel cash-aside-panel">
+            @if (view() === 'calendar' || lens() === 'caixa') {
+              <app-day-flow-panel
+                [day]="selectedDayData()"
+                [flow]="dayFlow()"
+                [today]="today"
+                [lastDay]="dayCount()"
+                [direction]="panelDirection()"
+                [previousActive]="previousActive()"
+                [nextActive]="nextActive()"
+                [referenceDate]="reference()?.date ?? null"
+                [purchases]="dayPurchases()"
+                [categoryLabel]="catLabelFn"
+                [categoryTone]="catToneFn"
+                (newTransaction)="transactionModal.openAdd(selectedDayData().date)"
+                (daySelect)="selectDay($event)"
+              />
+            } @else {
+              <app-day-lens-panel
+                [lens]="lens()"
+                [day]="selectedDayData()"
+                [today]="today"
+                [lastDay]="dayCount()"
+                [direction]="panelDirection()"
+                [previousActive]="previousActive()"
+                [nextActive]="nextActive()"
+                [spend]="spend()"
+                [spendDay]="daySpend()"
+                [previousSpend]="previousSpend().series"
+                [commitments]="dayCommitments()"
+                [lanes]="cardLanes()"
+                [categoryLabel]="catLabelFn"
+                [categoryTone]="catToneFn"
+                (newTransaction)="transactionModal.openAdd(selectedDayData().date)"
+                (daySelect)="selectDay($event)"
+              />
+            }
+          </div>
+        </aside>
+      }
     </div>
   }
 </div>

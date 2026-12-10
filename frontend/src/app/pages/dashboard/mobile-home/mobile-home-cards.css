@@ -1,0 +1,104 @@
+/* ─── Faturas: cartões em carrossel ────────────────────────────────── */
+.mh-cards {
+  display: flex;
+  gap: 10px;
+  margin: 0 calc(-1 * var(--m-gutter, 14px));
+  padding: 2px var(--m-gutter, 14px) 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--m-gutter, 14px);
+  list-style: none;
+  scrollbar-width: none;
+}
+.mh-cards::-webkit-scrollbar {
+  display: none;
+}
+.mh-cards > li {
+  flex: 0 0 min(80%, 300px);
+  scroll-snap-align: start;
+}
+.mh-cards > li:only-child {
+  flex-basis: 100%;
+}
+.mh-card {
+  --card: #3f4654;
+  position: relative;
+  display: grid;
+  align-content: start;
+  height: 100%;
+  min-height: 164px;
+  padding: 14px 16px 13px;
+  border-radius: 20px;
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+  background:
+    radial-gradient(circle at 108% -12%, rgb(255 255 255 / 0.3), transparent 48%),
+    linear-gradient(150deg, color-mix(in oklab, var(--card) 90%, white), color-mix(in oklab, var(--card) 72%, black));
+  box-shadow: 0 12px 26px -14px color-mix(in oklab, var(--card) 85%, black);
+}
+.mh-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.mh-card-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mh-card-brand {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.mh-card-kind {
+  margin-top: 16px;
+  font-size: 11.5px;
+  opacity: 0.82;
+}
+.mh-card-amount {
+  font-size: 27px;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+.mh-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.mh-card-when {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mh-card[data-state='late'] .mh-card-when {
+  background: #fff;
+  color: oklch(0.5 0.2 25);
+}
+.mh-card[data-state='due'] .mh-card-when {
+  background: rgb(255 255 255 / 0.92);
+  color: #1b1d24;
+}
+.mh-card-last4 {
+  opacity: 0.75;
+  letter-spacing: 0.08em;
+}
+.mh-card-next {
+  margin-top: 8px;
+  font-size: 11.5px;
+  opacity: 0.8;
+}

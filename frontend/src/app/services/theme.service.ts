@@ -22,11 +22,19 @@ function readStored(): Stored {
   }
 }
 
+/** Sem preferência salva (ex.: primeiro acesso pelo celular), segue o tema do aparelho. */
+function systemTheme(): Theme {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+/** Cor da barra do navegador no celular: o fundo da página em cada tema. */
+const THEME_COLOR: Record<Theme, string> = { light: '#F2EFE8', dark: '#0E1014' };
+
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly initial = readStored();
 
-  readonly theme = signal<Theme>(this.initial.theme ?? 'light');
+  readonly theme = signal<Theme>(this.initial.theme ?? systemTheme());
   readonly palette = signal<Palette>(this.initial.palette ?? 'graphite');
   readonly density = signal<Density>(this.initial.density ?? 'comfortable');
 
@@ -36,6 +44,7 @@ export class ThemeService {
       el.dataset['theme'] = this.theme();
       el.dataset['palette'] = this.palette();
       el.dataset['density'] = this.density();
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[this.theme()]);
       try {
         localStorage.setItem(
           KEY,

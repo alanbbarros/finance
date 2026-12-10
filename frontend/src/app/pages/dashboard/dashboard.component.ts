@@ -18,6 +18,8 @@ import { ProjectionApiService } from '../../services/api/projection-api.service'
 import { RouterLink } from '@angular/router';
 import { FinanceStoreService } from '../../services/finance-store.service';
 import { ThemeService } from '../../services/theme.service';
+import { ViewportService } from '../../services/viewport.service';
+import { MobileHomeComponent } from './mobile-home/mobile-home.component';
 import { TopbarComponent } from '../../shared/topbar/topbar.component';
 import { TransactionModalComponent } from '../../shared/transaction-modal/transaction-modal.component';
 import { TipDirective } from '../../shared/directives/tip.directive';
@@ -165,6 +167,7 @@ const MONTH_NAME = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
     GastosChartComponent,
     CompromissosChartComponent,
     CartoesChartComponent,
+    MobileHomeComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrls: [
@@ -174,6 +177,7 @@ const MONTH_NAME = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
     './dashboard-card.css',
     './dashboard-legend.css',
     './dashboard-activity.css',
+    './dashboard-mobile.css',
   ],
 })
 export class DashboardComponent {
@@ -184,6 +188,11 @@ export class DashboardComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly calendar = inject(CalendarService);
   readonly density = inject(ThemeService).density;
+  /** Celular: a Visão abre com saldo, faturas e movimentações; a análise vem depois. */
+  readonly phone = inject(ViewportService).isPhone;
+  readonly cards = this.store.cards;
+  readonly transactions = this.store.transactions;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly monthLabel = this.calendar.monthLabel;
   readonly today = this.calendar.today();
@@ -371,6 +380,12 @@ export class DashboardComponent {
     );
     return confirmationNotices(this.projectionData()?.pendingConfirmations, done);
   });
+
+  /** Celular: um aviso por vez, para o saldo continuar na primeira tela. */
+  readonly allConfirmations = signal(false);
+  readonly shownConfirmations = computed(() =>
+    this.phone() && !this.allConfirmations() ? this.confirmations().slice(0, 1) : this.confirmations(),
+  );
 
   /** Aviso em que se está informando outro valor (sempre positivo; o sinal vem do lançamento). */
   readonly amountEdit = signal<{ id: string; value: number } | null>(null);
@@ -1010,6 +1025,16 @@ export class DashboardComponent {
     if (this.lens() === 'gastos') this.lens.set('compromissos');
     this.direction.set({ dir: 'none', key: '' });
     this.selectedDate.set(date);
+  }
+
+  /** Celular: abre o dia na linha do tempo e rola até ele na lista do período. */
+  openDateOnPhone(date: string): void {
+    this.goToDate(date);
+    setTimeout(() => {
+      const root = this.host.nativeElement;
+      const target = root.querySelector('.cash-ledger-day.is-selected') ?? root.querySelector('.tl-card');
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
   }
 
   /** ← / → walk through the days, 1–4 switch lenses — anywhere on the page, unless the user is typing. */

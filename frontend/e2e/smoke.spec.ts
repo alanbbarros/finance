@@ -46,3 +46,22 @@ test('rota desconhecida volta para a Visão (fallback do SPA)', async ({ page })
   await page.goto('/rota-que-nao-existe');
   await expect(page).toHaveURL(/\/$/);
 });
+
+test.describe('celular', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('a Visão abre com o resumo e a barra de navegação, sem rolagem lateral', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('app-mobile-home')).toBeVisible();
+    const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+    await expect(nav).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await nav.getByRole('link', { name: 'Lançamentos' }).click();
+    await expect(page).toHaveURL(/\/lancamentos$/);
+  });
+});

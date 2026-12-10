@@ -30,7 +30,7 @@ interface AccountChip {
   standalone: true,
   imports: [TopbarComponent, TransactionModalComponent, TipDirective, SalaryModalComponent],
   templateUrl: './lancamentos.component.html',
-  styleUrl: './lancamentos.component.css',
+  styleUrls: ['./lancamentos.component.css', './lancamentos-mobile.css'],
 })
 export class LancamentosComponent {
   private store = inject(FinanceStoreService);
@@ -58,6 +58,11 @@ export class LancamentosComponent {
   readonly filterStatus = signal<TransactionStatus | 'all'>('all');
   readonly filterType = signal<'all' | 'entrada' | 'saida'>('all');
   readonly filterCat = signal<CategoryKey | 'all'>('all');
+  /** Celular: o painel de filtros abre sob demanda. */
+  readonly filtersOpen = signal(false);
+  readonly activeFilterCount = computed(
+    () => [this.filterStatus(), this.filterType(), this.filterCat()].filter((value) => value !== 'all').length,
+  );
   readonly filterAccount = signal<string>('all');
   readonly listMode = signal<'transactions' | 'recurring'>('transactions');
   readonly collapsedDates = signal<ReadonlySet<string>>(new Set<string>());
