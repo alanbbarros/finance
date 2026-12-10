@@ -128,7 +128,7 @@ nos ADRs 0028–0032 (propostos).
   - [x] Projeção da Visão no backend: "Livre até o próximo salário" e a
     projeção de 30/60/90 dias em `GET /api/projection` (#78)
   - [ ] Entrada atrasada não marcada conta como "a receber" na projeção,
-    com "A confirmar" (Recebi/Paguei) na Visão (PR empilhado no #78)
+    com "A confirmar" (Recebi/Paguei) na Visão (#83)
 - [ ] E. IA (com ADR de custo)
 - [ ] F. Conciliação com a fatura (opcional)
 
