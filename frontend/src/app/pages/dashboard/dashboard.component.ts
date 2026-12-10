@@ -48,6 +48,8 @@ import { ddmm } from './timeline/timeline-frame';
 import { CategoryKey, buildCalendarCells, categoryDotKind, fmtBRL, fmtBRLshort } from '../../data/finance.data';
 import { projectedInvoiceTransactions } from '../../data/projections';
 import { INITIAL_PROJECTION_STATE, horizonFor, trackProjection } from './projection-state';
+import { confirmPending, confirmationNotices, incomeTipFor } from './pending-confirmations';
+import { UiFeedbackService } from '../../services/ui-feedback.service';
 
 type View = 'timeline' | 'calendar';
 type CalMode = 'heatmap' | 'saldo' | 'compromissos';
@@ -158,6 +160,7 @@ export class DashboardComponent {
   private readonly store = inject(FinanceStoreService);
   private readonly balanceApi = inject(CashBalanceApiService);
   private readonly projectionApi = inject(ProjectionApiService);
+  private readonly feedback = inject(UiFeedbackService);
   private readonly destroyRef = inject(DestroyRef);
   readonly calendar = inject(CalendarService);
   readonly density = inject(ThemeService).density;
@@ -331,6 +334,23 @@ export class DashboardComponent {
 
   /** "Como vou estar em 30/60/90 dias?": saldo + entradas − contas − gasto previsto pelo orçamento. */
   readonly projection = computed(() => horizonFor(this.projectionState(), this.committedDays()));
+
+  /** Dica de "Salários": explica a entrada atrasada que a projeção conta como a receber. */
+  readonly incomeTip = computed(() => {
+    const proj = this.projection();
+    return proj ? incomeTipFor(proj) : '';
+  });
+
+  /** "A confirmar": atrasados ainda não marcados como feitos, um aviso por lançamento. */
+  readonly confirmations = computed(() => {
+    const done = new Set(
+      this.store
+        .transactions()
+        .filter((tx) => tx.status === 'done')
+        .map((tx) => tx.id),
+    );
+    return confirmationNotices(this.projectionData()?.pendingConfirmations, done);
+  });
 
   /** Detalhe do gasto previsto, mês a mês, para o tooltip. */
   readonly spendingTip = computed(() =>
@@ -853,6 +873,16 @@ export class DashboardComponent {
 
   retryProjection(): void {
     this.projectionRetry.update((n) => n + 1);
+  }
+
+  /** "Recebi"/"Paguei" do aviso "A confirmar": marca como feito e recarrega a projeção. */
+  markConfirmed(id: string): void {
+    if (this.isConfirming(id)) return;
+    confirmPending(id, { markDone: (txId) => this.store.markDone(txId), reload: () => this.retryProjection() });
+  }
+
+  isConfirming(id: string): boolean {
+    return this.feedback.isPending(`transaction:done:${id}`);
   }
 
   loadReference(): void {

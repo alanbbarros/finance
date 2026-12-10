@@ -30,6 +30,15 @@
         <button type="button" class="gf-btn" (click)="retryProjection()">Tentar novamente</button>
       </div>
     }
+    <!-- A confirmar: atrasados ainda não marcados como feitos -->
+    @for (notice of confirmations(); track notice.id) {
+      <div class="cm-panel cash-notice" role="status">
+        <span>{{ notice.text }}</span>
+        <button type="button" class="gf-btn" [disabled]="isConfirming(notice.id)" (click)="markConfirmed(notice.id)">
+          {{ notice.action }}
+        </button>
+      </div>
+    }
 
     <!-- ─── Agora: saldo, livre até o salário, projeção e próximos pagamentos ─── -->
     @let current = now();
@@ -126,10 +135,7 @@
         </div>
         @if (proj) {
           <div class="hz-eq">
-            <div
-              class="hz-term is-in"
-              [gfTip]="'Salários e outras entradas agendadas até ' + ddmm(proj.end) + ', somados ao saldo de hoje'"
-            >
+            <div class="hz-term is-in" [gfTip]="incomeTip()">
               <span
                 >Salários <small>{{ proj.incomeCount }}</small></span
               >

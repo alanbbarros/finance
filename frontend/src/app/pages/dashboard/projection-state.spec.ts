@@ -22,6 +22,8 @@ function projection(leftover: number): Projection {
       balance: 1500,
       incomes: 3000,
       incomeCount: 1,
+      overdueIncomes: 0,
+      overdueIncomeCount: 0,
       payments: 900,
       paymentCount: 3,
       spending: null,
@@ -29,6 +31,7 @@ function projection(leftover: number): Projection {
       leftover: null,
       leftoverWithoutSpending: leftover,
     },
+    pendingConfirmations: [],
   };
 }
 
