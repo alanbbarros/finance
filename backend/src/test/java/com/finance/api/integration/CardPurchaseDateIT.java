@@ -58,13 +58,13 @@ class CardPurchaseDateIT extends PostgresIntegrationTest {
     @Test
     void purchaseWithoutDateKeepsUsingToday() throws Exception {
         Card card = card();
+        LocalDate expected = billing.currentCycle(card, LocalDate.now(clock)).closeDate();
 
         postPurchase(card, """
                         {"label": "Fone", "total": 60.00, "installments": 2}
                         """).andExpect(status().isOk());
         flushAndClear();
 
-        LocalDate expected = billing.currentCycle(card, LocalDate.now(clock)).closeDate();
         assertThat(reloaded(card).getFirstCloseDate()).isEqualTo(expected);
     }
 

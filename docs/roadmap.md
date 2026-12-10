@@ -109,7 +109,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 Pré-requisitos da Fase A do plano de captura automática (Apple Pay e bot).
 
 - [x] `POST /cards/{id}/purchases` aceita a data da compra e calcula a
-  fatura da 1ª parcela por ela; recusa parcela em fatura já paga (#PR)
+  fatura da 1ª parcela por ela; recusa parcela em fatura já paga (#77)
 - [ ] Regra de criação de lançamento num `TransactionService`
 
 ## Como atualizar
