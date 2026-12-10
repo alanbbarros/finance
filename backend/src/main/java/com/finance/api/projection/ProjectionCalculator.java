@@ -14,6 +14,7 @@ import com.finance.api.transaction.dto.TransactionDto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -149,17 +150,32 @@ final class ProjectionCalculator {
                 t.recurringId());
     }
 
-    /** Teto do dia a dia de cada mês: a soma dos envelopes do orçamento. */
+    /**
+     * Teto do dia a dia de cada mês: a soma dos envelopes do orçamento. Plano
+     * com mês inválido (gravado antes de o controller validar o mês) fica de
+     * fora, em vez de derrubar a projeção inteira.
+     */
     private static List<PlannedMonth> plans(List<BudgetPlanDto> budgetPlans) {
-        return budgetPlans.stream()
-                .map(p -> {
-                    double sum = 0;
-                    if (p.categorias() != null) {
-                        for (BudgetPlanDto.Categoria c : p.categorias()) sum += number(c.amount());
-                    }
-                    return new PlannedMonth(YearMonth.parse(p.monthKey()), round(sum));
-                })
-                .toList();
+        List<PlannedMonth> out = new ArrayList<>();
+        for (BudgetPlanDto p : budgetPlans) {
+            YearMonth month = monthOf(p.monthKey());
+            if (month == null) continue;
+            double sum = 0;
+            if (p.categorias() != null) {
+                for (BudgetPlanDto.Categoria c : p.categorias()) sum += number(c.amount());
+            }
+            out.add(new PlannedMonth(month, round(sum)));
+        }
+        return out;
+    }
+
+    private static YearMonth monthOf(String monthKey) {
+        if (monthKey == null) return null;
+        try {
+            return YearMonth.parse(monthKey);
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 
     private static Set<String> debtTransactionIds(List<DebtDto> debts) {

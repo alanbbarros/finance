@@ -7,6 +7,7 @@ import com.finance.api.budget.dto.BudgetPlanDto;
 import com.finance.api.card.dto.CardDto;
 import com.finance.api.debt.dto.DebtDto;
 import com.finance.api.projection.ProjectionCalculator.Inputs;
+import com.finance.api.projection.dto.ProjectionDto;
 import com.finance.api.transaction.dto.TransactionDto;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -95,6 +96,40 @@ class ProjectionCalculatorTest {
         Map<String, Object> map = new LinkedHashMap<>();
         for (String field : node.propertyNames()) map.put(field, normalize(node.get(field)));
         return map;
+    }
+
+    @Test
+    void skipsABudgetPlanWithAnInvalidMonth() {
+        BudgetPlanDto valid = plan("2026-03", "600.00");
+        BudgetPlanDto invalid = plan("2026-13", "900.00");
+        LocalDate today = LocalDate.of(2026, 3, 10);
+
+        ProjectionDto withInvalid = ProjectionCalculator.compute(inputs(today, List.of(valid, invalid)), 30);
+
+        assertThat(withInvalid).isEqualTo(ProjectionCalculator.compute(inputs(today, List.of(valid)), 30));
+        assertThat(withInvalid.horizon().spending()).isNotNull();
+    }
+
+    @Test
+    void projectsWithoutSpendingWhenTheOnlyPlanHasAnInvalidMonth() {
+        ProjectionDto result =
+                ProjectionCalculator.compute(inputs(LocalDate.of(2026, 3, 10), List.of(plan("2026-13", "900.00"))), 30);
+
+        assertThat(result.horizon().spending()).isNull();
+    }
+
+    private static Inputs inputs(LocalDate today, List<BudgetPlanDto> plans) {
+        return new Inputs(today, null, List.of(), List.of(), List.of(), plans);
+    }
+
+    private static BudgetPlanDto plan(String monthKey, String ceiling) {
+        return new BudgetPlanDto(
+                monthKey,
+                List.of(),
+                List.of(),
+                List.of(new BudgetPlanDto.Categoria(
+                        "mercado", "Mercado", new BigDecimal(ceiling), "#2f855a", "cart", "essencial")),
+                List.of());
     }
 
     @Test
