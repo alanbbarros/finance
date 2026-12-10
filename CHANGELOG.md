@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/alanbbarros/finance/compare/v0.3.0...v0.3.1) (2026-12-10)
+
+
+### Correções
+
+* **ci:** wait for the new instance when redeploying the same version ([#75](https://github.com/alanbbarros/finance/issues/75)) ([7336866](https://github.com/alanbbarros/finance/commit/73368664d10d5741fe3d0447e6dd8c36579a2381))
+
 ## [0.3.0](https://github.com/alanbbarros/finance/compare/v0.2.0...v0.3.0) (2026-12-10)
 
 
