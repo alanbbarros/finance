@@ -22,9 +22,19 @@ describe('mask', () => {
     expect(mask('Limite de R$1.500 estourado')).toBe('Limite de [valor] estourado');
   });
 
-  it('mantém ids, datas e IPs legíveis', () => {
+  it('pega valor vindo de número do JavaScript (sem zero final) e inteiro depois de nome de valor', () => {
+    expect(mask('Lançou 45.9 no cartão')).toBe('Lançou [valor] no cartão');
+    expect(mask('Saldo 100 abaixo do limite: 250')).toBe('Saldo [valor] abaixo do limite: [valor]');
+    expect(mask('{"amount":-45,"description":"x"}')).toBe('{"amount":[valor],"description":"x"}');
+    expect(mask("Previous value: '1234.5'. Current value: '1234.6'.")).toBe(
+      "Previous value: '[valor]'. Current value: '[valor]'.",
+    );
+  });
+
+  it('mantém ids, datas, IPs e versões legíveis', () => {
     expect(mask('Recorrência 42 em 2026-12-15 não encontrada')).toBe('Recorrência 42 em 2026-12-15 não encontrada');
     expect(mask('vencimento 15.12.2026 via 192.168.10.20')).toBe('vencimento 15.12.2026 via 192.168.10.20');
+    expect(mask('Angular 21.2.27, status 500, linha 15')).toBe('Angular 21.2.27, status 500, linha 15');
   });
 
   it('esconde o detalhe de constraint do Postgres', () => {
@@ -46,10 +56,11 @@ describe('mask', () => {
 
     expect(mask('Olá, Ana Maria dos Santos (ana.santos@exemplo.com)', personal)).toBe('Olá, [usuário] ([usuário])');
     expect(mask('button[aria-label="Perfil de maria"]', personal)).toBe('button[aria-label="Perfil de [usuário]"]');
-    // Partes curtas ("Ana", "dos") e pedaços de outras palavras ficam.
+    // O primeiro nome conta mesmo curto; "dos" e pedaços de outras palavras ficam.
     expect(mask('Ana viu os lançamentos dos cartões em Santosville', personal)).toBe(
-      'Ana viu os lançamentos dos cartões em Santosville',
+      '[usuário] viu os lançamentos dos cartões em Santosville',
     );
+    expect(mask('Conta ana.santos sem acesso', personal)).toBe('Conta [usuário] sem acesso');
   });
 });
 

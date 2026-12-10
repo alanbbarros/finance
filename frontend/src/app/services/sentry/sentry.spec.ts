@@ -2,6 +2,8 @@ import type { BrowserOptions, ErrorEvent } from '@sentry/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SentryClientConfig, SentrySdk } from './sentry';
 
+type Integration = ReturnType<typeof import('@sentry/browser').getDefaultIntegrations>[number];
+
 // O Sentry do navegador só liga com DSN vindo do backend (ADR 0023): vazio em
 // dev, sandbox, testes e E2E, e aí o SDK nem é baixado.
 
@@ -71,13 +73,15 @@ describe('startSentry', () => {
     expect(options.tracesSampler).toBeUndefined();
     expect(Object.keys(options).filter((key) => /replay/i.test(key))).toEqual([]);
 
-    const defaults = ['Breadcrumbs', 'Console', 'GlobalHandlers', 'HttpContext'].map((name) => ({ name }));
-    const integrations = options.integrations as (defaults: { name: string }[]) => { name: string }[];
-    expect(integrations(defaults).map((integration) => integration.name)).toEqual([
-      'Breadcrumbs',
-      'GlobalHandlers',
-      'HttpContext',
-    ]);
+    // Contra as integrações padrão de verdade: se o SDK renomear a de console,
+    // o teste falha em vez de o filtro deixar de agir em silêncio.
+    const { getDefaultIntegrations } = await import('@sentry/browser');
+    const defaults = getDefaultIntegrations({});
+    const integrations = options.integrations as (defaults: Integration[]) => Integration[];
+    const names = integrations(defaults).map((integration) => integration.name);
+    expect(defaults.map((integration) => integration.name)).toContain('Console');
+    expect(names).not.toContain('Console');
+    expect(names).toEqual(expect.arrayContaining(['Breadcrumbs', 'GlobalHandlers', 'HttpContext']));
   });
 
   it('beforeSend e beforeBreadcrumb passam pelo filtro, com o nome de quem está logado', async () => {

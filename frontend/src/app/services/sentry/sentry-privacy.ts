@@ -19,9 +19,16 @@ const MASKS: readonly (readonly [RegExp, string])[] = [
   [/\)=\([^)]*\)/g, ')=([dado])'],
   // Com o símbolo, qualquer número é valor: "R$ 50", "R$ 1.234,56".
   [/R\$\s*-?\d+(?:[.,]\d+)*/g, '[valor]'],
-  // 1.234,56 · 1234,56 · 1234.56 · -10.00, sem pegar pedaço de data
-  // (15.12.2026) nem de IP (192.168.10.20).
-  [/(?<![\d.,])-?(?:\d{1,3}(?:[.\s]\d{3})*,\d{2}|\d+[.,]\d{2})(?![.,]?\d)/g, '[valor]'],
+  // Número depois de um nome de valor, mesmo inteiro: {"amount":-45},
+  // "Saldo 100", "Previous value: '1234.5'".
+  [
+    /((?:amount|value|valor|saldo|balance|total|limit|limite|price|gross|bruto)["']?\s*[:=]?\s*["']?)-?\d+(?:[.,]\d+)*/gi,
+    '$1[valor]',
+  ],
+  // 1.234,56 · 1234,56 · 1234.56 · -10.00 · 45.9 (um número do JavaScript
+  // perde o zero final), sem pegar pedaço de data (15.12.2026), de IP
+  // (192.168.10.20) nem de versão (21.2.27).
+  [/(?<![\d.,])-?(?:\d{1,3}(?:[.\s]\d{3})*,\d{2}|\d+[.,]\d{1,2})(?![.,]?\d)/g, '[valor]'],
 ];
 
 /** Dados de breadcrumb que saem; o resto (tamanho de corpo, query, componente) fica. */
@@ -29,17 +36,23 @@ const BREADCRUMB_DATA = ['method', 'status_code', 'url', 'from', 'to'] as const;
 const URL_KEYS: readonly string[] = ['url', 'from', 'to'];
 
 /**
- * Valores pessoais conhecidos e cada parte do nome com 4+ letras ("Ana Maria
- * dos Santos" mascara também "Maria" e "Santos", mas não "dos").
+ * Valores pessoais conhecidos, o primeiro nome, as outras partes do nome com
+ * 4+ letras e o usuário do e-mail: "Ana Maria dos Santos" mascara também
+ * "Ana", "Maria" e "Santos", mas não "dos".
  */
 function personalTerms(personal: PersonalData): string[] {
   const terms = new Set<string>();
   for (const value of personal) {
     const text = value?.trim();
-    if (!text) continue;
-    for (const term of [text, ...text.split(/\s+/)]) {
-      if (term.length >= 4) terms.add(term);
+    if (!text || text.length < 3) continue;
+    terms.add(text);
+    const [first, ...rest] = text.split(/\s+/);
+    if (first.length >= 3) terms.add(first);
+    for (const part of rest) {
+      if (part.length >= 4) terms.add(part);
     }
+    const at = text.indexOf('@');
+    if (at >= 3) terms.add(text.slice(0, at));
   }
   // Mais longos primeiro: o nome inteiro some antes das partes.
   return [...terms].sort((a, b) => b.length - a.length);
