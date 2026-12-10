@@ -39,14 +39,14 @@ spring:
             redirect-uri: "{baseUrl}/api/login/oauth2/code/{registrationId}"
 
 app:
-  auth:
-    # Única conta com acesso. Vazio = ninguém entra.
-    owner-email: ${APP_OWNER_EMAIL:}
   frontend:
     # Sentry do Angular (ADR 0023), projeto separado do backend. O navegador
     # lê em /api/client-config (ClientConfigController). Vazio = o Angular nem
     # baixa o SDK: dev, sandbox, testes e E2E não mandam nada.
     sentry-dsn: ${SENTRY_FRONTEND_DSN:}
+  auth:
+    # Única conta com acesso. Vazio = ninguém entra.
+    owner-email: ${APP_OWNER_EMAIL:}
 
 server:
   port: ${SERVER_PORT:8080}
