@@ -1,4 +1,13 @@
-import { Component, EventEmitter, Output, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Output,
+  computed,
+  inject,
+  input,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FinanceStoreService, StoredCategory } from '../../services/finance-store.service';
 import { ToneKey } from '../../data/finance.data';
@@ -30,6 +39,7 @@ const TONE_OPTIONS: { value: ToneKey; label: string }[] = [
   standalone: true,
   imports: [FormsModule, TipDirective],
   templateUrl: './category-manager.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './category-manager.component.css',
 })
 export class CategoryManagerComponent {

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { AuthService } from '../../services/auth/auth.service';
 
 /** Tela de quem não está logado. Sem redirect automático: depois de "Sair", o app não entra de novo sozinho. */
@@ -14,6 +14,7 @@ import { AuthService } from '../../services/auth/auth.service';
       </section>
     </main>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .login {
       min-height: 100vh;

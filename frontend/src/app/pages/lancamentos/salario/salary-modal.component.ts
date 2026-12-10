@@ -9,6 +9,7 @@ import {
   output,
   signal,
   viewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, forkJoin, of, switchMap, map, finalize } from 'rxjs';
@@ -68,6 +69,7 @@ const QUICK_DEDUCTIONS: { label: string; kind: SalaryDeductionKind }[] = [
   standalone: true,
   imports: [FormsModule, CurrencyInputDirective, HelpTipComponent, TipDirective, CountUpDirective],
   templateUrl: './salary-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     './salary-modal.component.css',
     './salary-modal-parts.component.css',

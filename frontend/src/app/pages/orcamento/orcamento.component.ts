@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -33,6 +33,7 @@ const planIncome = (plan: BudgetPlan | null) => sum(plan?.receitas.map((income) 
   standalone: true,
   imports: [TopbarComponent, FormsModule, RouterLink, CategoryManagerComponent],
   templateUrl: './orcamento.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./orcamento.component.css', './orcamento-tracking.css'],
 })
 export class OrcamentoComponent {

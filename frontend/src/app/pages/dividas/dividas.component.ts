@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TopbarComponent } from '../../shared/topbar/topbar.component';
@@ -18,6 +18,7 @@ type DebtFilter = 'active' | 'settled' | 'all';
   standalone: true,
   imports: [TopbarComponent, FormsModule, CurrencyInputDirective, RouterLink, HelpTipComponent],
   templateUrl: './dividas.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dividas.component.css', './dividas-forms.css'],
 })
 export class DividasComponent {
