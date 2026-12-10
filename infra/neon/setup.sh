@@ -41,6 +41,9 @@ esac
 log() { printf '%s\n' "$*" >&2; }
 
 command -v jq >/dev/null || { log "ERRO: instale o jq (winget install jqlang.jq)."; exit 1; }
+# O jq do Windows (winget) termina as linhas com \r\n; no Git Bash o \r
+# grudaria nos ids e quebraria as chamadas seguintes. Todo jq passa por aqui.
+jq() { command jq "$@" | tr -d '\r'; }
 
 org_args=()
 [ -n "${NEON_ORG_ID:-}" ] && org_args=(--org-id "$NEON_ORG_ID")

@@ -52,6 +52,9 @@ log() { printf '%s\n' "$*" >&2; }
 die() { log "ERRO: $*"; exit 1; }
 
 command -v jq >/dev/null || die "instale o jq (winget install jqlang.jq)."
+# O jq do Windows (winget) termina as linhas com \r\n; no Git Bash o \r
+# grudaria nos ids e quebraria as chamadas seguintes. Todo jq passa por aqui.
+jq() { command jq "$@" | tr -d '\r'; }
 command -v curl >/dev/null || die "curl não encontrado."
 [[ "$IMAGE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "IMAGE_TAG deve ser X.Y.Z (sem o v)."
 if [ "$DRY_RUN" != "1" ]; then
@@ -139,14 +142,16 @@ done
 # --- Environment Group -------------------------------------------------------
 if [ -z "$group_id" ]; then
   log "==> Criando o Environment Group '$GROUP_NAME'"
-  env_json=$(for k in "${!values[@]}"; do jq -nc --arg k "$k" --arg v "${values[$k]}" '{key:$k,value:$v}'; done | jq -sc .)
+  # Segredos entram no jq por variável de ambiente (env.V), nunca como
+  # argumento: argumento aparece na lista de processos.
+  env_json=$(for k in "${!values[@]}"; do K="$k" V="${values[$k]}" jq -nc '{key:env.K,value:env.V}'; done | jq -sc .)
   body=$(jq -nc --arg n "$GROUP_NAME" --arg o "$owner_id" --argjson e "$env_json" \
     '{name:$n, ownerId:$o, envVars:$e}')
   group_id=$(api POST "/env-groups" "$body" | jq -r '.id // "evg-dry-run"')
 else
   log "==> Atualizando o Environment Group '$GROUP_NAME' ($group_id)"
   for k in "${!values[@]}"; do
-    api PUT "/env-groups/$group_id/env-vars/$k" "$(jq -nc --arg v "${values[$k]}" '{value:$v}')" >/dev/null
+    api PUT "/env-groups/$group_id/env-vars/$k" "$(V="${values[$k]}" jq -nc '{value:env.V}')" >/dev/null
   done
 fi
 
