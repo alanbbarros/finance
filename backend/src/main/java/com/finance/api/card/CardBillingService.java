@@ -9,6 +9,7 @@ import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.TreeMap;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -57,6 +58,15 @@ public class CardBillingService {
                 .map(CardInstallment::getMonthly)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return transactions.add(installments);
+    }
+
+    /** Faturas em que caem as {@code count} parcelas de uma compra, a partir da primeira. */
+    public List<BillingCycle> installmentCycles(Card card, BillingCycle first, int count) {
+        YearMonth firstMonth = YearMonth.from(first.closeDate());
+        return IntStream.range(0, count)
+                .mapToObj(n -> cycleForCloseDate(
+                        card, dateInMonth(firstMonth.plusMonths(n).atDay(1), card.getCloseDay())))
+                .toList();
     }
 
     public List<CardInstallment> installmentsInCycle(Card card, BillingCycle cycle) {
@@ -112,6 +122,11 @@ public class CardBillingService {
 
     public boolean isLegacyUnverified(Card card, LocalDate closeDate) {
         return card.getLastPaidCloseDate() != null && closeDate.isBefore(card.getLastPaidCloseDate());
+    }
+
+    /** Fatura paga ou histórica sem conferência: não recebe lançamentos nem parcelas novas. */
+    public boolean isProtected(Card card, BillingCycle cycle) {
+        return isPaid(card, cycle) || isLegacyUnverified(card, cycle.closeDate());
     }
 
     public boolean canChangeCycle(Card card) {

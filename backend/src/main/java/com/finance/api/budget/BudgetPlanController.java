@@ -4,6 +4,8 @@ import com.finance.api.budget.dto.BudgetPlanDto;
 import com.finance.api.budget.dto.BudgetPlanRequest;
 import com.finance.api.common.NotFoundException;
 import jakarta.validation.Valid;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -38,7 +40,7 @@ public class BudgetPlanController {
 
     @GetMapping("/{monthKey}")
     public BudgetPlanDto get(@PathVariable String monthKey) {
-        validate(monthKey);
+        validateMonth(monthKey);
         BudgetPlan plan = repository
                 .findById(monthKey)
                 .orElseThrow(() -> new NotFoundException("Budget plan not found: " + monthKey));
@@ -48,7 +50,7 @@ public class BudgetPlanController {
     @PutMapping("/{monthKey}")
     @Transactional
     public BudgetPlanDto upsert(@PathVariable String monthKey, @Valid @RequestBody BudgetPlanRequest body) {
-        validate(monthKey);
+        validateMonth(monthKey);
         BudgetPlan plan = repository.findById(monthKey).orElseGet(() -> {
             BudgetPlan p = new BudgetPlan();
             p.setMonthKey(monthKey);
@@ -113,15 +115,26 @@ public class BudgetPlanController {
         return BudgetPlanDto.from(repository.save(plan));
     }
 
+    /** Só o formato: um plano com mês inválido gravado antes da validação ainda pode ser apagado. */
     @DeleteMapping("/{monthKey}")
     public void delete(@PathVariable String monthKey) {
-        validate(monthKey);
+        validateFormat(monthKey);
         repository.deleteById(monthKey);
     }
 
-    private void validate(String monthKey) {
+    private void validateFormat(String monthKey) {
         if (!MONTH_KEY.matcher(monthKey).matches()) {
             throw new IllegalArgumentException("monthKey must be in format YYYY-MM");
+        }
+    }
+
+    /** Formato e mês de verdade: "2026-13" passaria na regex e derrubaria a projeção. */
+    private void validateMonth(String monthKey) {
+        validateFormat(monthKey);
+        try {
+            YearMonth.parse(monthKey);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("monthKey must be a valid month (YYYY-MM)");
         }
     }
 

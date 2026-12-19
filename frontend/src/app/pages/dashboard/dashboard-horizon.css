@@ -162,6 +162,22 @@
   text-underline-offset: 4px;
 }
 
+/* Livre e Projeção enquanto a resposta do backend não chega: a mesma caixa,
+   com o conteúdo invisível, para nada pular quando os números aparecem. */
+.hz-skel {
+  background: linear-gradient(100deg, var(--surface) 40%, var(--surface-2) 50%, var(--surface) 60%) 0 0 / 300% 100%;
+  border-radius: var(--r-md);
+  animation: cash-shimmer 1.4s linear infinite;
+}
+.hz-skel > * {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hz-skel {
+    animation: none;
+  }
+}
+
 /* Próximos pagamentos: cartões ocupam a altura da faixa */
 .vs-upcoming {
   align-content: start;

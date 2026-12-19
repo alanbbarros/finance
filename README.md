@@ -322,12 +322,13 @@ Todas as rotas usam o prefixo `/api`.
 | Recurso | Rotas |
 | --- | --- |
 | Lancamentos | CRUD em `/transactions`, `POST /transactions/{id}/mark-done` |
-| Cartoes | CRUD em `/cards`, `POST /cards/{id}/mark-paid?closeDate=` (paga a fatura selecionada, ou a ultima fechada se a data for omitida), `GET /cards/{id}/invoice?ref=` (fatura por ciclo), `POST /cards/{id}/purchases` (compra parcelada) |
+| Cartoes | CRUD em `/cards`, `POST /cards/{id}/mark-paid?closeDate=` (paga a fatura selecionada, ou a ultima fechada se a data for omitida), `GET /cards/{id}/invoice?ref=` (fatura por ciclo), `POST /cards/{id}/purchases` (compra parcelada; `date` opcional (`yyyy-MM-dd`) escolhe a fatura da 1ª parcela, sem ela vale hoje) |
 | Dividas | CRUD em `/debts`, `GET /debts/{id}/installments`, `POST /debts/{id}/pay-next`, `POST /debts/{id}/installments/{seq}/pay`, `POST /debts/{id}/advance` (adiantamento) |
 | Recorrencias | CRUD em `/recurring-transactions` (editar regenera os agendados futuros) |
 | Acerto | `GET /settlements`, `GET /settlements/{monthKey}` (preview ou confirmado), `POST /settlements/{monthKey}/confirm`, `DELETE /settlements/{monthKey}` (desfazer) |
 | Categorias | CRUD em `/categories` (delete arquiva) |
 | Orcamento | `GET /budget-plans`, `GET/PUT/DELETE /budget-plans/{monthKey}` (PUT e upsert) |
+| Projecao | `GET /projection?days=` (1 a 366, padrao 30): saldo de hoje, livre ate o proximo salario, projecao da janela (`horizon.overdueIncomes`/`overdueIncomeCount`: entradas atrasadas nao marcadas, dos ultimos 120 dias e nao anteriores ao saldo-base, que a projecao soma como a receber) e `pendingConfirmations` (atrasados nao marcados como feitos: `id`, `kind` = `income`/`payment`, `date`, `label`, `amount` com sinal; marque com `POST /transactions/{id}/mark-done`) |
 
 ## O que ainda nao existe
 
