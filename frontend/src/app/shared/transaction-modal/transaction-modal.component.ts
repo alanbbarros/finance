@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CategoryKey, RecurringTransaction, TransactionStatus } from '../../data/finance.data';
 import { CalendarService } from '../../services/calendar.service';
@@ -13,6 +13,7 @@ import { HelpTipComponent } from '../help-tip/help-tip.component';
   standalone: true,
   imports: [FormsModule, CategoryManagerComponent, CurrencyInputDirective, HelpTipComponent],
   templateUrl: './transaction-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './transaction-modal.component.css',
 })
 export class TransactionModalComponent {

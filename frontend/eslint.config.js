@@ -29,6 +29,11 @@ module.exports = defineConfig([
           style: 'camelCase',
         },
       ],
+      // Angular 22 trocou o padrão para OnPush. O `ng update` marcou os 15
+      // componentes que dependiam do comportamento antigo com
+      // `ChangeDetectionStrategy.Eager`, para nada mudar na tela. Migrar cada um
+      // para OnPush é uma mudança de UI à parte; até lá, o opt-out é permitido.
+      '@angular-eslint/prefer-on-push-component-change-detection': 'off',
       '@angular-eslint/component-selector': [
         'error',
         {

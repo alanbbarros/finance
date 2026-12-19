@@ -1,4 +1,4 @@
-import { Component, Signal, computed, inject, input } from '@angular/core';
+import { Component, Signal, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { Router, NavigationEnd, RouterLink, RouterLinkActive } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
@@ -20,6 +20,7 @@ const PAGE_NAMES: Record<string, string> = {
   selector: 'app-topbar',
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <header class="cm-topbar">
       <div class="cm-topbar-left">

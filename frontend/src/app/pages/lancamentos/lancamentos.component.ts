@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TopbarComponent } from '../../shared/topbar/topbar.component';
 import { TransactionModalComponent } from '../../shared/transaction-modal/transaction-modal.component';
 import { TipDirective } from '../../shared/directives/tip.directive';
@@ -30,6 +30,7 @@ interface AccountChip {
   standalone: true,
   imports: [TopbarComponent, TransactionModalComponent, TipDirective, SalaryModalComponent],
   templateUrl: './lancamentos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './lancamentos.component.css',
 })
 export class LancamentosComponent {

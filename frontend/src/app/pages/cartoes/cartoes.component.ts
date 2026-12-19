@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TopbarComponent } from '../../shared/topbar/topbar.component';
 import { CurrencyInputDirective } from '../../shared/directives/currency-input.directive';
@@ -94,6 +94,7 @@ interface CardForm {
   standalone: true,
   imports: [TopbarComponent, FormsModule, CurrencyInputDirective, HelpTipComponent, TipDirective],
   templateUrl: './cartoes.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './cartoes.component.css',
 })
 export class CartoesComponent {

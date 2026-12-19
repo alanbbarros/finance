@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TopbarComponent } from '../../shared/topbar/topbar.component';
 import { CurrencyInputDirective } from '../../shared/directives/currency-input.directive';
@@ -15,6 +15,7 @@ import { fmtBRL } from '../../data/finance.data';
   standalone: true,
   imports: [TopbarComponent, FormsModule, CurrencyInputDirective, HelpTipComponent],
   templateUrl: './acerto.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './acerto.component.css',
 })
 export class AcertoComponent {
