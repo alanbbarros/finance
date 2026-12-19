@@ -266,13 +266,24 @@
         "balance": 3287.93,
         "incomes": 15,
         "incomeCount": 1,
+        "overdueIncomes": 0,
+        "overdueIncomeCount": 0,
         "payments": 1253.33,
         "paymentCount": 6,
         "spending": null,
         "spendingMonths": [],
         "leftover": null,
         "leftoverWithoutSpending": 2049.6
-      }
+      },
+      "pendingConfirmations": [
+        {
+          "id": "00000000-0000-0000-0000-000000000111",
+          "kind": "payment",
+          "date": "2026-12-15",
+          "label": "Jogo",
+          "amount": -33.33
+        }
+      ]
     },
     "60": {
       "today": "2026-12-20",
@@ -291,13 +302,24 @@
         "balance": 3287.93,
         "incomes": 15,
         "incomeCount": 1,
+        "overdueIncomes": 0,
+        "overdueIncomeCount": 0,
         "payments": 1593.33,
         "paymentCount": 8,
         "spending": null,
         "spendingMonths": [],
         "leftover": null,
         "leftoverWithoutSpending": 1709.6
-      }
+      },
+      "pendingConfirmations": [
+        {
+          "id": "00000000-0000-0000-0000-000000000111",
+          "kind": "payment",
+          "date": "2026-12-15",
+          "label": "Jogo",
+          "amount": -33.33
+        }
+      ]
     },
     "90": {
       "today": "2026-12-20",
@@ -316,13 +338,24 @@
         "balance": 3287.93,
         "incomes": 15,
         "incomeCount": 1,
+        "overdueIncomes": 0,
+        "overdueIncomeCount": 0,
         "payments": 1743.33,
         "paymentCount": 10,
         "spending": null,
         "spendingMonths": [],
         "leftover": null,
         "leftoverWithoutSpending": 1559.6
-      }
+      },
+      "pendingConfirmations": [
+        {
+          "id": "00000000-0000-0000-0000-000000000111",
+          "kind": "payment",
+          "date": "2026-12-15",
+          "label": "Jogo",
+          "amount": -33.33
+        }
+      ]
     }
   }
 }

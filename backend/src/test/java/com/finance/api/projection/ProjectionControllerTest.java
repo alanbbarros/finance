@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.finance.api.projection.dto.ProjectionDto;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -19,7 +20,7 @@ class ProjectionControllerTest {
 
     @Test
     void projectsTheRequestedWindow() {
-        ProjectionDto dto = new ProjectionDto(LocalDate.of(2026, 3, 10), null, null, null);
+        ProjectionDto dto = new ProjectionDto(LocalDate.of(2026, 3, 10), null, null, null, List.of());
         when(service.project(60)).thenReturn(dto);
 
         assertThat(controller.get(60)).isSameAs(dto);
