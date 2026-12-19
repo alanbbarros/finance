@@ -1,6 +1,7 @@
 package com.finance.api.auth;
 
 import com.finance.api.config.TimeConfig;
+import com.finance.api.monitoring.HealthchecksPinger;
 import java.time.Clock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Component;
  *   <li>Um único {@code DELETE}: pega uma conexão do pool e devolve na hora; o
  *       pool esvazia sozinho depois ({@code minimum-idle: 0}).
  *   <li>"Agora" vem do {@link Clock} injetado, para o teste fixar o instante.
+ *   <li>Ao terminar, avisa o check {@code finance-sessoes} do Healthchecks.io (ADR 0023).
  * </ul>
  *
  * <p>Sessão expirada já não vale mesmo antes de apagada (o Spring Session a
@@ -36,12 +38,16 @@ public class SessionCleanupJob {
     // Tabela de V10__spring_session.sql. Os atributos saem junto (ON DELETE CASCADE).
     private static final String DELETE_EXPIRED = "DELETE FROM spring_session WHERE expiry_time < ?";
 
+    static final String HEALTHCHECK = "finance-sessoes";
+
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final HealthchecksPinger healthchecks;
 
-    public SessionCleanupJob(JdbcTemplate jdbc, Clock clock) {
+    public SessionCleanupJob(JdbcTemplate jdbc, Clock clock, HealthchecksPinger healthchecks) {
         this.jdbc = jdbc;
         this.clock = clock;
+        this.healthchecks = healthchecks;
     }
 
     /**
@@ -60,7 +66,9 @@ public class SessionCleanupJob {
 
     @Scheduled(cron = "0 20 0 * * *", zone = TimeConfig.ZONE_ID)
     public void deleteExpiredSessions() {
-        int deleted = jdbc.update(DELETE_EXPIRED, clock.millis());
-        log.info("Limpeza de sessões: {} expirada(s) apagada(s)", deleted);
+        healthchecks.run(HEALTHCHECK, () -> {
+            int deleted = jdbc.update(DELETE_EXPIRED, clock.millis());
+            log.info("Limpeza de sessões: {} expirada(s) apagada(s)", deleted);
+        });
     }
 }

@@ -144,8 +144,7 @@ public class TransactionController {
 
     private boolean invoiceProtected(Card card, LocalDate date) {
         if (card == null) return false;
-        var cycle = billingService.currentCycle(card, date);
-        return billingService.isPaid(card, cycle) || billingService.isLegacyUnverified(card, cycle.closeDate());
+        return billingService.isProtected(card, billingService.currentCycle(card, date));
     }
 
     private void apply(Transaction tx, TransactionRequest body, Card card) {

@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual do desenvolvedor</title>
+<meta name="claude:search" content="Manual do desenvolvedor do Finance desenhado como um mapa de metrô: quatro linhas coloridas levam do computador desligado ao app rodando, da branch ao pull request, da release à produção, e mostram onde ficam os bancos de dados. Cada estação traz o comando a rodar, com botão de copiar, além de tabelas de ambientes, scripts e problemas comuns. Guia de onboarding, setup de ambiente e fluxo de deploy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work manual: clear, friendly, a little playful
+   IDEA a metro map of the developer's journey; each line is a phase, each station a step
+   PICTURE large SVG map: green, blue and red lines in one route with a train running it, amber data line below
+   COLOUR white (night #0e1116), black ink, line colours green #00a05a, blue #0a5cff, red #e6261f, amber #ffb400
+   TYPE Figtree 800 for titles, Figtree text, JetBrains Mono for commands
+   LAYOUT title and legend across the top, map full width under them; sections are vertical lines with stations, text left and commands right; phone stacks and the map turns vertical */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#101318,#eef1f5);--mute:light-dark(#566070,#a3abb8);--rule:light-dark(#e1e4ea,#272d38);--panel:light-dark(#f3f5f8,#151a23);--code:light-dark(#11151c,#171c25);--codeh:light-dark(#262c36,#222935);--g:#00a05a;--b:#0a5cff;--r:#e6261f;--a:#ffb400}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+code{font:14px/1.5 "JetBrains Mono",ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+p code,li code,td code,h4 code{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:1px 5px;font-size:13.5px}
+h1,h2,h3,h4{font-weight:800;letter-spacing:-.02em;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,5.4vw,56px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+h3{font-size:20px;letter-spacing:-.01em}
+h4{font-size:17px;letter-spacing:0}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;max-width:62ch;margin:12px 0 0}
+.mute{color:var(--mute)}
+.hero{padding-bottom:12px}
+.top{display:grid;gap:24px 56px;align-items:end}
+.top p.mute{margin:10px 0 0;max-width:62ch}
+.legend{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+.legend li{display:flex;gap:12px;align-items:center}
+.legend b{display:block;font-size:17px}
+.legend span span{display:block;color:var(--mute);font-size:14px;line-height:1.35}
+.rd{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;flex:none;font:800 20px Figtree,system-ui,sans-serif;color:#fff;background:var(--c)}
+.rd.dark{color:#111}
+.fig{position:relative}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.map{height:500px;margin-top:28px}
+.t{fill:none;stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.tg{stroke:var(--g)}
+.tb{stroke:var(--b)}
+.tr{stroke:var(--r)}
+.ta{stroke:var(--a)}
+.st{fill:var(--bg);stroke-width:4}
+.sg{stroke:var(--g)}
+.sb{stroke:var(--b)}
+.sr{stroke:var(--r)}
+.sa{stroke:var(--a)}
+.stx,.ix{fill:var(--bg);stroke:var(--ink);stroke-width:4}
+.sn{font:700 14px Figtree,system-ui,sans-serif;fill:var(--ink)}
+.ss{font:13px Figtree,system-ui,sans-serif;fill:var(--mute)}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.train rect{fill:var(--ink)}
+.train .w{fill:var(--bg)}
+.nav{background:var(--bg);border-block:1px solid var(--rule);padding:0 max(5vw,16px)}
+.nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;overflow-x:auto;scrollbar-width:thin}
+.nav a{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;font-weight:600;text-decoration:none;border-radius:8px;white-space:nowrap}
+.nav a:hover,.nav a:focus-visible{background:var(--panel)}
+.nav i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+section{border-top:1px solid var(--rule)}
+.sh{display:flex;gap:18px;align-items:flex-start;margin-bottom:28px}
+.sh .rd{width:56px;height:56px;font-size:24px;margin-top:2px}
+.note{background:var(--panel);border-radius:12px;padding:14px 18px;margin:0 0 28px;max-width:820px}
+.note b{display:block}
+.route{position:relative;padding-left:52px;margin:8px 0 8px 6px}
+.route::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:10px;border-radius:5px;background:var(--c)}
+.route.once::before{background:repeating-linear-gradient(var(--c) 0 16px,transparent 16px 26px)}
+.rh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:36px 0 14px}
+.rh h3{font-size:24px}
+.stop{position:relative;padding-bottom:34px}
+.stop::before{content:"";position:absolute;left:-58px;top:0;width:22px;height:22px;border-radius:50%;background:var(--bg);border:5px solid var(--c)}
+.stop:last-child{padding-bottom:4px}
+.stop h3{margin-bottom:6px}
+.stop p{margin:0 0 10px;max-width:68ch}
+.stop ul{margin:0 0 10px;padding-left:20px;max-width:68ch}
+.stop li{margin-bottom:4px}
+.cmd{margin:0 0 12px;border-radius:10px;overflow:hidden;border:1px solid var(--rule)}
+.cmd-h{display:flex;justify-content:space-between;align-items:center;background:var(--codeh);color:#c9d1dc;font-size:13px;padding:4px 4px 4px 14px}
+.copy{font:600 13px Figtree,system-ui,sans-serif;color:#fff;background:transparent;border:1px solid #4a5361;border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
+.copy:hover{background:#343c49}
+.copy:focus-visible,.nav a:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+pre{margin:0;background:var(--code);color:#e8edf4;padding:14px 16px;overflow-x:auto}
+pre code{font-size:14px;white-space:pre;overflow-wrap:normal}
+pre .c{color:#8b97a8}
+.tbl{overflow-x:auto;margin:6px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--rule)}
+thead th{font-size:14px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink)}
+tbody th{font-weight:700}
+.flows{margin:0 0 26px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 0;border-top:1px solid var(--rule)}
+.flow>b{width:6.5em;font-size:17px}
+.nd{border:2px solid var(--ink);border-radius:12px;padding:5px 12px;font-weight:700;line-height:1.3}
+.nd small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.nd.db{background:var(--a);border-color:var(--a);color:#111}
+.nd.db small{color:#4a3b00}
+.flow i{font-style:normal;font-weight:800;color:var(--mute)}
+.slice{display:grid;gap:16px 28px;margin:6px 0 4px}
+.zone{background:var(--panel);border-radius:14px;padding:18px 20px}
+.zone h4 code{display:block;margin-top:6px;width:fit-content}
+.mini{list-style:none;margin:14px 0 0;padding:0 0 0 30px;position:relative}
+.mini::before{content:"";position:absolute;left:6px;top:10px;bottom:14px;width:4px;border-radius:2px;background:var(--b)}
+.mini li{position:relative;padding-bottom:12px}
+.mini li::before{content:"";position:absolute;left:-30px;top:5px;width:16px;height:16px;border-radius:50%;background:var(--panel);border:4px solid var(--b)}
+.mini b{display:block}
+.mini code{display:block;font-size:13px;color:var(--mute);background:none;border:0;padding:0}
+.rules{list-style:none;margin:0;padding:0;display:grid;gap:18px 40px}
+.rules li{position:relative;padding-left:30px}
+.rules li::before{content:"";position:absolute;left:0;top:5px;width:16px;height:16px;border-radius:50%;border:4px solid var(--ink)}
+.rules b{display:block;font-size:17px}
+.docs{display:grid;gap:0 40px}
+.docs div{padding:12px 0;border-bottom:1px solid var(--rule)}
+.docs a,.docs span.p{font:600 14px "JetBrains Mono",ui-monospace,monospace}
+.docs p{margin:2px 0 0;color:var(--mute)}
+footer{border-top:1px solid var(--rule);color:var(--mute);font-size:14px}
+@media(min-width:860px){.top{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.slice{grid-template-columns:repeat(2,minmax(0,1fr))}.rules,.docs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+@media(min-width:1000px){.stop.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0 36px;align-items:start}}
+@media(max-width:600px){.legend{grid-template-columns:minmax(0,1fr)}.flow>b{width:100%}.route{padding-left:40px}.stop::before{left:-46px}.sh .rd{width:44px;height:44px;font-size:20px}table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack th,.stack td{border:0}.stack td{display:flow-root;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Manual do desenvolvedor</h1>
+        <p class="lead">Do PC desligado até a sua feature em produção. Cada linha do mapa é uma etapa da viagem; cada estação é um passo, com o comando que ele pede.</p>
+        <p class="mute">Angular 21 no front, Spring Boot 4 com Java 21 na API, Postgres 17 no banco. Em produção: Render e Neon, sem cartão e com custo zero.</p>
+      </div>
+      <ul class="legend">
+        <li style="--c:var(--g)"><span class="rd">1</span><span><b>Do zero</b><span>ligar o PC e rodar o app</span></span></li>
+        <li style="--c:var(--b)"><span class="rd">2</span><span><b>Feature nova</b><span>da branch ao PR verde</span></span></li>
+        <li style="--c:var(--r)"><span class="rd">3</span><span><b>Release</b><span>da main até a produção</span></span></li>
+        <li style="--c:var(--a)"><span class="rd dark">4</span><span><b>Bancos</b><span>onde os dados moram</span></span></li>
+      </ul>
+    </div>
+    <div class="fig map" id="mapbox"><svg id="map" role="img" aria-label="Mapa de metrô da jornada: a linha verde vai do PC desligado ao app no ar, a azul da branch nova ao CI verde, a vermelha do merge na main até a produção, e a âmbar liga os bancos de dados, com baldeação entre Produção e Neon."></svg></div>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Seções">
+  <div class="scroll">
+    <a href="#ambientes" style="--c:var(--ink)"><i></i>Ambientes</a>
+    <a href="#linha-1" style="--c:var(--g)"><i></i>Do zero</a>
+    <a href="#linha-2" style="--c:var(--b)"><i></i>Feature nova</a>
+    <a href="#linha-3" style="--c:var(--r)"><i></i>Release</a>
+    <a href="#linha-4" style="--c:var(--a)"><i></i>Bancos</a>
+    <a href="#comandos" style="--c:var(--ink)"><i></i>Comandos</a>
+    <a href="#problemas" style="--c:var(--ink)"><i></i>Deu ruim?</a>
+    <a href="#regras" style="--c:var(--ink)"><i></i>Regras da casa</a>
+    <a href="#docs" style="--c:var(--ink)"><i></i>Onde ler mais</a>
+  </div>
+</nav>
+
+<main>
+
+<section id="ambientes" class="band">
+  <div class="wrap">
+    <div class="sh"><span class="rd" style="--c:var(--ink);color:var(--bg)">E</span><div>
+      <h2>Três ambientes, uma imagem só</h2>
+      <p class="lead">O mesmo app roda em três lugares e só a configuração muda. A imagem Docker que você testa no sandbox é exatamente a que vai para produção (ADR 0019).</p>
+    </div></div>
+    <div class="flows">
+      <div class="flow"><b>Dev</b><span class="nd">Navegador</span><i>→</i><span class="nd">ng serve :4200<small>repassa /api para a 8080</small></span><i>→</i><span class="nd">Spring Boot :8080<small>mvn spring-boot:run</small></span><i>→</i><span class="nd db">Postgres :5432<small>no Docker</small></span></div>
+      <div class="flow"><b>Sandbox</b><span class="nd">Navegador</span><i>→</i><span class="nd">Imagem única :14200<small>Angular em /, API em /api</small></span><i>→</i><span class="nd db">Postgres :55432<small>seed fictício</small></span></div>
+      <div class="flow"><b>Produção</b><span class="nd">Navegador</span><i>→</i><span class="nd">Render Free<small>a mesma imagem, com HTTPS</small></span><i>→</i><span class="nd db">Neon<small>Postgres 17 na Virgínia</small></span></div>
+    </div>
+    <div class="tbl">
+      <table class="stack">
+        <thead><tr><th></th><th>Local (dev)</th><th>Sandbox</th><th>Produção</th></tr></thead>
+        <tbody>
+          <tr><th>Para quê</th><td>Programar com hot reload</td><td>Ver a imagem de produção com dados fictícios; roda o E2E</td><td>O app de verdade</td></tr>
+          <tr><th>Como sobe</th><td><code>.\start-dev.ps1</code></td><td><code>npm run sandbox</code></td><td>Release + sua aprovação no GitHub</td></tr>
+          <tr><th>Endereço</th><td>localhost:4200 (web), localhost:8080/api</td><td>localhost:14200</td><td>URL do serviço no Render (onrender.com)</td></tr>
+          <tr><th>Banco</th><td>Postgres no Docker, volume <code>postgres-data</code></td><td>Postgres isolado, apagado no <code>sandbox:down</code></td><td>Neon, 0,25 CU fixo</td></tr>
+          <tr><th>Login</th><td>Google real, client <code>finance-dev</code></td><td>OIDC de mentira: entra direto como <code>dono@sandbox.test</code></td><td>Google real, client <code>finance-prod</code></td></tr>
+          <tr><th>Dados</th><td>Reais até o go-live; depois, cópia de desenvolvimento</td><td>Fictícios, do <code>scripts/seed-dev.mjs</code></td><td>Reais: a fonte da verdade</td></tr>
+          <tr><th>Portas</th><td>Só no 127.0.0.1 (ADR 0027)</td><td>Só no 127.0.0.1</td><td>HTTPS público, API fechada sem login</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="linha-1" class="band" style="--c:var(--g)">
+  <div class="wrap">
+    <div class="sh"><span class="rd">1</span><div>
+      <h2>Do zero ao app aberto</h2>
+      <p class="lead">Na primeira vez são uns 20 minutos de instalação. Depois disso, todo dia, são três comandos e um clique em "Entrar com Google".</p>
+    </div></div>
+
+    <div class="rh"><h3>Só na primeira vez</h3><span class="mute">linha tracejada: você passa por aqui uma vez</span></div>
+    <div class="route once">
+      <div class="stop two">
+        <div><h3>Ferramentas</h3>
+          <p>Git 2.40+, GitHub CLI 2.60+ (logado com <code>gh auth login</code>), Docker Desktop 27+, Java 21 (Temurin), Maven 3.9 e Node 24 (versão da <code>.nvmrc</code>). Para os scripts de <code>infra/</code>: <code>jq</code>; para o backup: <code>age</code>.</p>
+          <p>Lista completa e como instalar no Windows: <code>docs/prerequisitos.md</code>.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell: conferir</span><button class="copy" type="button">Copiar</button></div><pre><code>git --version
+gh auth status
+docker version
+java -version
+mvn -version
+node --version</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Clonar e instalar a raiz</h3>
+          <p>O <code>npm install</code> da raiz instala o lefthook e já liga os hooks do Git: formatação, lint, segredos e mensagem de commit. As dependências do Angular o <code>start-dev.ps1</code> instala sozinho na primeira subida.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>gh repo clone alanbbarros/finance C:\Projetos\finance
+cd C:\Projetos\finance
+npm install</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Arquivo .env</h3>
+          <p>Copie o exemplo e preencha três valores: <code>GOOGLE_CLIENT_ID</code> e <code>GOOGLE_CLIENT_SECRET</code> do OAuth client <code>finance-dev</code> (Google Cloud, tipo Web application) e <code>APP_OWNER_EMAIL</code>, a única conta que entra.</p>
+          <p>O <code>.env</code> é ignorado pelo Git. Segredo nunca vai para commit, issue ou chat.</p></div>
+        <div>
+          <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>Copy-Item .env.example .env
+notepad .env</code></pre></div>
+          <div class="cmd"><div class="cmd-h"><span>Redirect URIs do client finance-dev</span><button class="copy" type="button">Copiar</button></div><pre><code>http://localhost:4200/api/login/oauth2/code/google
+http://localhost:8080/api/login/oauth2/code/google</code></pre></div>
+        </div>
+      </div>
+      <div class="stop two">
+        <div><h3>Volta de teste no sandbox</h3>
+          <p>Antes de mexer em qualquer coisa, veja o app inteiro funcionando com dados fictícios. Sobe Postgres, a imagem de produção e um Google de mentira num projeto Docker separado; não toca no seu banco. O login entra direto.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>npm run sandbox        <span class="c"># abre em http://localhost:14200</span>
+npm run sandbox:down   <span class="c"># derruba e apaga os dados fictícios</span></code></pre></div>
+      </div>
+    </div>
+
+    <div class="rh"><h3>Todo dia</h3><span class="mute">a linha cheia: o trajeto de sempre</span></div>
+    <div class="route">
+      <div class="stop two">
+        <div><h3>Abrir o Docker Desktop</h3>
+          <p>Espere o "Engine running". Sem o Docker não há Postgres local, os testes de integração não sobem e o hook de segredos <b>bloqueia o commit</b> (ADR 0027).</p></div>
+        <div></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Main atualizada</h3>
+          <p>Comece sempre da <code>main</code> do GitHub: o que entrou por PR desde ontem, inclusive os PRs do Dependabot e da release, só chega aqui com o pull.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>git switch main
+git pull</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Subir tudo</h3>
+          <p>O <code>start-dev.ps1</code> confere <code>docker</code>, <code>mvn</code> e <code>npm</code>, sobe o Postgres no Docker, abre duas janelas (API com <code>mvn spring-boot:run</code> e Angular com <code>npm start</code>) e abre o navegador.</p>
+          <p>Na subida, a API roda as migrations do Flyway e gera as recorrências dos próximos 90 dias. Do <code>.env</code> ele passa só as três variáveis do Google: as de banco apontam para o host <code>postgres</code> do compose e quebrariam o Maven local.</p></div>
+        <div>
+          <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>.\start-dev.ps1</code></pre></div>
+          <div class="cmd"><div class="cmd-h"><span>Ou em partes, um terminal para cada</span><button class="copy" type="button">Copiar</button></div><pre><code>npm run dev:db    <span class="c"># Postgres em localhost:5432</span>
+npm run dev:api   <span class="c"># API em :8080 (defina antes as 3 variáveis do Google)</span>
+npm run dev:web   <span class="c"># Angular em :4200</span></code></pre></div>
+        </div>
+      </div>
+      <div class="stop two">
+        <div><h3>Entrar e conferir</h3>
+          <p>Abra <code>localhost:4200</code> e clique em "Entrar com Google". A sessão fica guardada no Postgres e dura 7 dias sem uso. O Angular repassa <code>/api</code> para a 8080 (<code>frontend/proxy.conf.json</code>), então web e API ficam na mesma origem, como em produção.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>Saúde da API</span><button class="copy" type="button">Copiar</button></div><pre><code>http://localhost:8080/api/actuator/health/liveness    <span class="c"># processo de pé</span>
+http://localhost:8080/api/actuator/health/readiness   <span class="c"># inclui o banco</span></code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Fim do dia</h3>
+          <p>Para os containers do projeto e preserva os dados. Feche as janelas da API e do Angular com Ctrl+C.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>.\stop-dev.ps1</code></pre></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="linha-2" class="band" style="--c:var(--b)">
+  <div class="wrap">
+    <div class="sh"><span class="rd">2</span><div>
+      <h2>Feature nova: da branch ao PR verde</h2>
+      <p class="lead">Toda mudança entra na <code>main</code> por um PR pequeno, com squash. O título do PR vira o commit na main, e esse commit decide a próxima versão e a linha do changelog.</p>
+    </div></div>
+    <div class="route">
+      <div class="stop two">
+        <div><h3>Branch nova</h3>
+          <p>Saia da main atualizada. O prefixo da branch segue o tipo do commit: <code>feat/</code>, <code>fix/</code>, <code>chore/</code>, <code>ci/</code>, <code>docs/</code>.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>git switch main
+git pull
+git switch -c feat/limite-disponivel</code></pre></div>
+      </div>
+      <div class="stop">
+        <h3>Onde mexer: o caminho de uma feature</h3>
+        <p>Uma feature costuma atravessar as duas pontas, de baixo para cima. Exemplo com o módulo de cartões; os outros (<code>debt</code>, <code>recurring</code>, <code>settlement</code>, <code>budget</code>, <code>salary</code>…) seguem o mesmo desenho.</p>
+        <div class="slice">
+          <div class="zone"><h4>Backend <code>backend/src/main/java/com/finance/api/</code></h4>
+            <ol class="mini">
+              <li><b>Migration, se o banco muda</b><code>resources/db/migration/V11__descricao.sql</code></li>
+              <li><b>Entidade e repository (JPA)</b><code>card/Card.java, card/CardRepository.java</code></li>
+              <li><b>Service: a regra de negócio</b><code>card/CardBillingService.java</code></li>
+              <li><b>Controller e DTO: a rota sob /api</b><code>card/CardController.java, card/dto/</code></li>
+              <li><b>Testes unitário e de integração</b><code>test/.../card/CardBillingServiceTest.java, integration/*IT.java</code></li>
+            </ol>
+          </div>
+          <div class="zone"><h4>Frontend <code>frontend/src/app/</code></h4>
+            <ol class="mini">
+              <li><b>Client HTTP da rota nova</b><code>services/api/cards-api.service.ts</code></li>
+              <li><b>Store com signals</b><code>services/finance-store.service.ts</code></li>
+              <li><b>Cálculo puro e o teste dele</b><code>data/projections.ts, data/projections.spec.ts</code></li>
+              <li><b>Peças reutilizáveis</b><code>shared/ (help-tip, transaction-modal, confirm-host)</code></li>
+              <li><b>Tela e rota</b><code>pages/cartoes/, app.routes.ts</code></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+      <div class="stop two">
+        <div><h3>Mudou o banco? Migration nova</h3>
+          <p>Arquivo novo com o próximo número (hoje o último é o V10). Ele roda sozinho na próxima subida da API, em todo ambiente. O Hibernate só valida (<code>ddl-auto: validate</code>): se a entidade e o schema não baterem, a API não sobe.</p>
+          <ul>
+            <li><b>Nunca edite</b> uma migration que já rodou: o Flyway acusa checksum diferente.</li>
+            <li><b>Expand/contract</b> (ADR 0026): primeiro só acrescente (coluna nula ou com default, tabela nova); apertar ou apagar fica para uma release seguinte. Assim o rollback da imagem continua seguro.</li>
+          </ul></div>
+        <div class="cmd"><div class="cmd-h"><span>Exemplo: V11__card_notes.sql</span><button class="copy" type="button">Copiar</button></div><pre><code><span class="c">-- expand: coluna nova e opcional;</span>
+<span class="c">-- a versão anterior do app continua gravando</span>
+alter table cards add column notes text;</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Testes</h3>
+          <p>Os testes existem para garantir uma coisa: os números da tela estão certos. Regra de dinheiro nova ganha teste no service (backend) ou na camada <code>data/</code> (frontend). Os <code>*IT.java</code> sobem um Postgres de verdade com Testcontainers.</p>
+          <p>Antes do PR, rode o <code>verify</code>: é tudo o que o CI vai checar.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>npm --prefix frontend run test:watch   <span class="c"># enquanto programa</span>
+cd backend; mvn test; cd ..            <span class="c"># unitários, rápidos</span>
+npm run verify                         <span class="c"># lint, formato, testes, build, mvn verify</span></code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Commit</h3>
+          <p>Formato Conventional Commits: <code>tipo(escopo): descrição</code>. No commit, o lefthook roda sobre os arquivos em stage: Prettier e ESLint no front, Spotless no Java, gitleaks contra segredos e o commitlint na mensagem. Prettier e Spotless corrigem sozinhos.</p>
+          <p class="mute">Emergência: <code>LEFTHOOK=0</code> pula os hooks; o CI checa tudo de novo.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>git add -A
+git commit -m "feat(cards): mostrar limite disponível"</code></pre></div>
+      </div>
+      <div class="stop">
+        <h3>O tipo decide a versão</h3>
+        <p>O release-please lê os commits da main. Enquanto a versão for 0.x, mudança incompatível sobe só o minor.</p>
+        <div class="tbl"><table class="stack">
+          <thead><tr><th>Tipo</th><th>Na próxima release</th><th>Exemplo</th></tr></thead>
+          <tbody>
+            <tr><td><code>feat</code></td><td>Minor (0.3.0 → 0.4.0), seção "Novidades"</td><td><code>feat(cards): mostrar limite disponível</code></td></tr>
+            <tr><td><code>fix</code></td><td>Patch (0.3.0 → 0.3.1), seção "Correções"</td><td><code>fix(debts): somar adiantamento uma vez só</code></td></tr>
+            <tr><td><code>perf</code>, <code>refactor</code></td><td>Patch, seções "Desempenho" e "Refatoração"</td><td><code>refactor(budget): extrair cálculo dos envelopes</code></td></tr>
+            <tr><td><code>fix(deps)</code></td><td>Patch: leva a dependência de runtime para produção</td><td>PRs do Dependabot de Maven e npm do front</td></tr>
+            <tr><td><code>docs</code>, <code>chore</code>, <code>test</code>, <code>ci</code>, <code>build</code>, <code>style</code></td><td>Nenhuma release, fora do changelog</td><td><code>docs(runbook): explicar rollback</code></td></tr>
+            <tr><td><code>feat!</code> ou <code>BREAKING CHANGE:</code></td><td>Minor enquanto for 0.x</td><td><code>feat!: trocar formato da API de dívidas</code></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Pull request</h3>
+          <p>Abra pelo navegador para vir o template: <b>O que muda</b>, <b>Por quê</b>, <b>Como verifiquei</b> e o checklist (testes, nada de dado pessoal ou segredo, migration compatível, docs e ADR atualizados).</p>
+          <p>Se o PR conclui uma etapa do <code>docs/roadmap.md</code>, marque a linha nele mesmo. Mudou uma decisão de arquitetura? ADR novo, copiando o <code>docs/adr/0000-template.md</code>.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>git push -u origin feat/limite-disponivel
+gh pr create --web</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>CI verde e revisão</h3>
+          <p>Sete checks obrigatórios: <code>backend</code>, <code>frontend</code>, <code>gitleaks</code>, <code>commitlint</code> e três do <code>codeql</code> (java-kotlin, javascript-typescript, actions). O Trivy roda mas ainda não trava o merge. O smoke E2E é opcional: rótulo <code>e2e</code> no PR.</p>
+          <p>Peça a revisão com <code>/code-review</code> no Claude Code. A main exige a branch em dia: se o GitHub pedir, clique em <b>Update branch</b> e espere o CI de novo.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>gh pr checks --watch
+gh pr update-branch      <span class="c"># se a main andou</span></code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Merge</h3>
+          <p>Só por <b>squash</b>, com tudo verde. A branch é apagada sozinha. Em seguida o release-please abre ou atualiza o PR de release com a sua mudança: começa a linha vermelha.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>gh pr merge --squash --auto   <span class="c"># entra quando os checks passarem</span></code></pre></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="linha-3" class="band" style="--c:var(--r)">
+  <div class="wrap">
+    <div class="sh"><span class="rd">3</span><div>
+      <h2>Release: da main até a produção, com o seu OK</h2>
+      <p class="lead">Ninguém faz deploy à mão. O merge do PR de release cria a tag, o workflow publica a imagem já escaneada e para esperando a sua aprovação.</p>
+    </div></div>
+    <div class="note"><b>Onde estamos (10/12/2026)</b>A release v0.3.0, a primeira com login, já foi publicada. Neon e Render ainda vão ser criados; o passo a passo do go-live está no <code>PENDENCIAS.md</code> e no <code>docs/runbook.md</code>.</div>
+    <div class="route">
+      <div class="stop two">
+        <div><h3>PR de release</h3>
+          <p>A cada merge na main, o release-please mantém aberto um PR <code>chore(main): release X.Y.Z</code> com o changelog e as versões do <code>pom.xml</code> e dos <code>package.json</code> atualizadas. Ele junta quantas features você quiser: mergeie quando quiser lançar.</p>
+          <p>Leia o changelog antes. Se algum PR criou arquivo em <code>db/migration/</code>, faça o ensaio da próxima estação.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>gh pr list --search "release in:title"</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Mudou o schema? Ensaio no Neon</h3>
+          <p>Crie um branch do Neon a partir da produção. Suba a imagem nova contra ele (o Flyway migra), depois a imagem anterior, e grave e apague um lançamento. Se a anterior quebrar, a migration não é compatível: volte ao PR. No fim, apague o branch.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>Git Bash</span><button class="copy" type="button">Copiar</button></div><pre><code>NEONCTL="npx -y neonctl@9.15.3"
+$NEONCTL branches create --project-id "$NEON_PROJECT_ID" --name ensaio-v0.4.0 --parent main
+$NEONCTL connection-string ensaio-v0.4.0 --project-id "$NEON_PROJECT_ID" \
+  --role-name finance_app --database-name finance
+<span class="c"># ... imagem nova, imagem anterior, gravar e apagar ...</span>
+$NEONCTL branches delete ensaio-v0.4.0 --project-id "$NEON_PROJECT_ID"</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Merge do PR de release</h3>
+          <p>Cria a tag <code>vX.Y.Z</code> e a GitHub Release, pelo GitHub App do release-please. É a release publicada que dispara o workflow <code>deploy</code>.</p></div>
+        <div></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Imagem no GHCR</h3>
+          <p><b>prepare</b> confere a tag (formato e commit dentro da main). <b>image</b> faz o build <code>linux/amd64</code>, passa o Trivy e só então publica no GHCR com as tags <code>X.Y.Z</code> e <code>sha-&lt;commit&gt;</code>. Imagem com CVE alta e corrigível não chega a ser publicada.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>gh run list --workflow deploy --limit 3
+gh run watch</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Sua aprovação</h3>
+          <p>O job <b>deploy</b> fica em <i>Waiting</i>. No run: <b>Review deployments</b>, marque <code>production</code>, <b>Approve and deploy</b>. O pedido vale por até 30 dias.</p></div>
+        <div></div>
+      </div>
+      <div class="stop two">
+        <div><h3>No ar</h3>
+          <p>O workflow chama o deploy hook do Render com a imagem <b>pelo digest</b>, espera <code>/api/actuator/info</code> mostrar a versão nova e roda um smoke só de leitura. Até o Render trocar o tráfego, a versão anterior continua atendendo.</p></div>
+        <div class="tbl"><table>
+          <thead><tr><th>Smoke</th><th>Prova que</th></tr></thead>
+          <tbody>
+            <tr><td><code>/api/actuator/info</code></td><td>a versão nova está no ar</td></tr>
+            <tr><td>liveness e readiness <code>UP</code></td><td>processo de pé e banco respondendo</td></tr>
+            <tr><td><code>/</code> contém <code>&lt;app-root</code></td><td>o Angular está sendo servido</td></tr>
+            <tr><td><code>/api/cards</code> sem login = 401</td><td>a API continua fechada</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Deu ruim: rollback</h3>
+          <p><b>Mais rápido:</b> Render, serviço <code>finance</code>, <i>Events</i>, <b>Rollback</b> no último deploy bom. <b>Qualquer versão:</b> rode o workflow com a tag boa, sem build. Depois corrija para a frente com um PR <code>fix:</code>.</p>
+          <p>Voltar a imagem não volta o banco: por isso as migrations são compatíveis. Nunca volte para antes da 0.3.0, que não tem login. Banco estragado: o Neon restaura até 6 h para trás; além disso, o backup.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>gh workflow run deploy --ref main -f tag=v0.3.0 -f build=false -f deploy=true</code></pre></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="linha-4" class="band" style="--c:var(--a)">
+  <div class="wrap">
+    <div class="sh"><span class="rd dark">4</span><div>
+      <h2>Bancos: cinco Postgres, cada um com um papel</h2>
+      <p class="lead">Todos são Postgres 17 e todos ganham o schema do mesmo jeito: as migrations do Flyway, aplicadas na subida da API. O que muda é de onde vêm os dados e quanto tempo eles vivem.</p>
+    </div></div>
+    <div class="tbl">
+      <table class="stack">
+        <thead><tr><th>Banco</th><th>Onde</th><th>Porta</th><th>Dados</th><th>Vive</th></tr></thead>
+        <tbody>
+          <tr><th>Local</th><td>Docker, container <code>finance-postgres</code></td><td>127.0.0.1:5432</td><td>Seus, reais até o go-live</td><td>Sempre (volume <code>postgres-data</code>)</td></tr>
+          <tr><th>Sandbox</th><td>Docker, projeto <code>finance-sandbox</code></td><td>55432</td><td>Seed fictício</td><td>Até o <code>sandbox:down</code></td></tr>
+          <tr><th>Testes</th><td>Testcontainers no <code>mvn verify</code></td><td>Aleatória</td><td>Criados pelo teste</td><td>Uma execução</td></tr>
+          <tr><th>Produção</th><td>Neon, AWS us-east-1, role <code>finance_app</code></td><td>TLS</td><td>Reais, a fonte da verdade</td><td>Sempre, com backup diário</td></tr>
+          <tr><th>Ensaio</th><td>Branch do Neon copiado da produção</td><td>TLS</td><td>Cópia da produção</td><td>Só durante o ensaio</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="route" style="margin-top:28px">
+      <div class="stop two">
+        <div><h3>Flyway</h3>
+          <p>Arquivos <code>V1</code> a <code>V10</code> em <code>backend/src/main/resources/db/migration/</code>. Cada banco guarda o que já recebeu na tabela <code>flyway_schema_history</code>; a API aplica só o que falta, na ordem.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell: versão do banco local</span><button class="copy" type="button">Copiar</button></div><pre><code>docker exec finance-postgres psql -U finance -d finance -c "select version, description, success from flyway_schema_history order by installed_rank desc limit 3"</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Postgres local</h3>
+          <p>Usuário, senha e banco são <code>finance</code>. As portas ficam só no 127.0.0.1; para testar pelo celular, <code>BIND_ADDRESS=0.0.0.0</code> no <code>.env</code>, de propósito e por pouco tempo.</p>
+          <p><b>Cuidado:</b> <code>docker compose down -v</code> apaga o volume e os dados junto. O <code>stop-dev.ps1</code> usa <code>down</code> sem <code>-v</code>.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>docker compose up -d postgres
+docker exec -it finance-postgres psql -U finance -d finance</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Seed fictício</h3>
+          <p>O sandbox já roda o seed. Para outro ambiente, com a API no ar, copie o cookie <code>SESSION</code> do navegador logado (DevTools, Application, Cookies). O seed é aditivo e idempotente: só preenche tabelas vazias.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>PowerShell</span><button class="copy" type="button">Copiar</button></div><pre><code>$env:API_BASE = 'http://localhost:8080/api'
+$env:API_SESSION = 'valor-do-cookie-SESSION'
+node scripts/seed-dev.mjs</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Neon em produção</h3>
+          <p>Compute fixo de 0,25 CU, que <b>dorme</b> após 5 min sem conexão. O app colabora: o pool do Hikari fecha as conexões 60 s depois da última consulta, o liveness não toca no banco e as rotinas diárias rodam uma vez por dia. A cota grátis é de 100 CU-h por mês.</p>
+          <p>No dia a dia você não conecta nele. Para olhar, use o SQL Editor do console do Neon ou um branch.</p></div>
+        <div></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Backup</h3>
+          <p>Todo dia às 03:15 o workflow <code>backup</code> faz o <code>pg_dump</code> com o role só leitura <code>finance_backup</code>, criptografa com <code>age</code> e envia ao Backblaze B2; o Healthchecks.io avisa se não rodar. Teste de restauração a cada trimestre. Fica desligado até <code>BACKUP_ENABLED=true</code>.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>Git Bash</span><button class="copy" type="button">Copiar</button></div><pre><code>bash infra/backup/restore-test.sh arquivo.dump.age chave-age.txt</code></pre></div>
+      </div>
+      <div class="stop two">
+        <div><h3>Go-live: local para o Neon, uma vez</h3>
+          <p>Com o app local parado e o Neon vazio, o script copia tudo numa transação e compara as contagens; antes, pede que você digite o host de destino. Daí em diante a produção é a fonte da verdade e o banco local vira cópia de desenvolvimento. Não apague o volume local até o backup estar rodando.</p></div>
+        <div class="cmd"><div class="cmd-h"><span>Git Bash</span><button class="copy" type="button">Copiar</button></div><pre><code>eval "$(bash infra/neon/setup.sh --env)"
+bash infra/neon/migrate-local-to-neon.sh</code></pre></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="comandos" class="band">
+  <div class="wrap">
+    <div class="sh"><span class="rd" style="--c:var(--ink);color:var(--bg)">C</span><div>
+      <h2>Todos os comandos numa tabela</h2>
+      <p class="lead">Os da raiz rodam no PowerShell. Os de <code>infra/</code> rodam no Git Bash, por você, nunca no CI.</p>
+    </div></div>
+    <div class="tbl"><table class="stack">
+      <thead><tr><th>Comando</th><th>Onde</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><code>.\start-dev.ps1</code></td><td>raiz</td><td>Postgres no Docker, API na 8080 e Angular na 4200; abre o navegador</td></tr>
+        <tr><td><code>.\stop-dev.ps1</code></td><td>raiz</td><td>Para os containers do projeto, preservando os dados</td></tr>
+        <tr><td><code>npm run dev:db</code> / <code>dev:api</code> / <code>dev:web</code></td><td>raiz</td><td>As três peças do dev, uma por terminal</td></tr>
+        <tr><td><code>npm run dev:up</code></td><td>raiz</td><td>Compose inteiro: Postgres e a imagem única na 8080</td></tr>
+        <tr><td><code>npm run sandbox</code></td><td>raiz</td><td>Ambiente descartável com seed fictício na 14200</td></tr>
+        <tr><td><code>npm run sandbox:down</code></td><td>raiz</td><td>Derruba o sandbox e apaga o banco dele</td></tr>
+        <tr><td><code>npm run verify</code></td><td>raiz</td><td>Tudo o que o CI checa: lint, formato, testes, build e <code>mvn verify</code></td></tr>
+        <tr><td><code>npm test</code></td><td>raiz</td><td>Vitest do front e <code>mvn test</code> do back</td></tr>
+        <tr><td><code>npm run build</code></td><td>raiz</td><td>Build do Angular e o jar da API</td></tr>
+        <tr><td><code>npm run e2e</code></td><td>raiz</td><td>Smoke com Playwright; precisa do sandbox no ar</td></tr>
+        <tr><td><code>npm run test:watch</code></td><td>frontend</td><td>Vitest em modo watch</td></tr>
+        <tr><td><code>npm run lint</code></td><td>frontend</td><td>ESLint, com catraca de no máximo 64 avisos</td></tr>
+        <tr><td><code>npm run format</code></td><td>frontend</td><td>Prettier corrige a formatação</td></tr>
+        <tr><td><code>mvn test</code></td><td>backend</td><td>Só os unitários</td></tr>
+        <tr><td><code>mvn verify</code></td><td>backend</td><td>Unitários, integração com Postgres real (Docker) e Spotless</td></tr>
+        <tr><td><code>mvn spotless:apply</code></td><td>backend</td><td>Formata o Java (palantir-java-format)</td></tr>
+        <tr><td><code>node scripts/seed-dev.mjs</code></td><td>raiz</td><td>Seed fictício; pede <code>API_BASE</code> e <code>API_SESSION</code></td></tr>
+        <tr><td><code>bash infra/github/setup-repo.sh alanbbarros/finance</code></td><td>Git Bash</td><td>Proteções da main, environments e checks obrigatórios</td></tr>
+        <tr><td><code>bash infra/github/merge-prs.sh 63 56</code></td><td>Git Bash</td><td>Mergeia uma fila de PRs, um por vez, esperando o CI</td></tr>
+        <tr><td><code>bash infra/neon/setup.sh</code></td><td>Git Bash</td><td>Cria ou mostra o projeto Neon; <code>--env</code> imprime a conexão</td></tr>
+        <tr><td><code>bash infra/neon/migrate-local-to-neon.sh</code></td><td>Git Bash</td><td>Go-live: copia o banco local para o Neon vazio</td></tr>
+        <tr><td><code>IMAGE_TAG=0.3.0 bash infra/render/setup.sh</code></td><td>Git Bash</td><td>Serviço e variáveis no Render e um deploy; <code>DRY_RUN=1</code> só mostra</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="problemas" class="band">
+  <div class="wrap">
+    <div class="sh"><span class="rd" style="--c:var(--r)">!</span><div>
+      <h2>Deu ruim? Quase sempre é um destes</h2>
+      <p class="lead">Sintoma, causa e saída. A maioria vem do Docker parado ou do <code>.env</code> incompleto.</p>
+    </div></div>
+    <div class="tbl"><table class="stack">
+      <thead><tr><th>Sintoma</th><th>Por quê</th><th>O que fazer</th></tr></thead>
+      <tbody>
+        <tr><td>Commit bloqueado pelo gitleaks</td><td>Docker Desktop parado e sem gitleaks instalado: o hook falha fechado</td><td>Abra o Docker. Pular de propósito, no Git Bash: <code>LEFTHOOK_EXCLUDE=gitleaks git commit …</code></td></tr>
+        <tr><td><code>mvn verify</code> falha nos <code>*IT</code></td><td>Testcontainers precisa do Docker</td><td>Abra o Docker Desktop; para só os unitários, <code>mvn test</code></td></tr>
+        <tr><td>Erro do Google ao entrar em dev</td><td><code>.env</code> sem as três variáveis, ou API rodada à mão sem elas</td><td>Preencha o <code>.env</code> e suba pelo <code>start-dev.ps1</code>; confira os redirect URIs do <code>finance-dev</code></td></tr>
+        <tr><td>Login recusado</td><td>A conta não é a do <code>APP_OWNER_EMAIL</code></td><td>Entre com a conta do dono ou corrija o <code>.env</code></td></tr>
+        <tr><td>API não sobe: schema validation</td><td>Entidade JPA e tabela não batem (<code>ddl-auto: validate</code>)</td><td>Falta migration, ou o tipo da coluna difere da entidade</td></tr>
+        <tr><td>API não sobe: checksum mismatch</td><td>Uma migration já aplicada foi editada</td><td>Desfaça a edição e crie um <code>V</code> novo</td></tr>
+        <tr><td>Porta 5432, 8080 ou 4200 ocupada</td><td>Outra cópia rodando, ou outro Postgres na máquina</td><td><code>docker ps</code>, <code>.\stop-dev.ps1</code>, feche janelas antigas</td></tr>
+        <tr><td>PR travado em "Expected" ou "out of date"</td><td>A main exige branch em dia; ou um job mudou de nome</td><td><b>Update branch</b>; job renomeado pede atualizar o <code>setup-repo.sh</code></td></tr>
+        <tr><td>commitlint reprova o PR</td><td>Título fora de <code>tipo(escopo): descrição</code></td><td>Edite o título: só o commitlint roda de novo</td></tr>
+        <tr><td>Build do Angular falha por budget</td><td>CSS de um componente passou de 8 kB</td><td>Divida em mais arquivos no <code>styleUrls</code>, sem mexer no <code>angular.json</code></td></tr>
+        <tr><td>Seed reclama de login</td><td>A API exige sessão</td><td>Defina <code>API_SESSION</code> com o cookie <code>SESSION</code></td></tr>
+        <tr><td>Sandbox: "A API não respondeu"</td><td>Build ou subida falhou dentro do Docker</td><td><code>docker compose -p finance-sandbox logs app</code></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="regras" class="band">
+  <div class="wrap">
+    <div class="sh"><span class="rd" style="--c:var(--g)">R</span><div>
+      <h2>Regras da casa</h2>
+      <p class="lead">Poucas, e todas com um ADR ou um incidente por trás.</p>
+    </div></div>
+    <ul class="rules">
+      <li><b>A main só recebe PR.</b>Squash, branch em dia e os sete checks verdes. Nada de push direto.</li>
+      <li><b>Segredo não entra no Git.</b>Nem em commit, issue, chat ou print. Valores reais ficam no <code>.env</code>, no Render e nos environments do GitHub.</li>
+      <li><b>Seed e testes são fictícios.</b>Nenhum dado pessoal ou valor real em fixture, seed ou PR.</li>
+      <li><b>Migration aplicada não se edita.</b>E toda migration convive com a versão anterior do app por uma release (expand/contract).</li>
+      <li><b>Custo zero, sem cartão.</b>Se algum serviço pedir cartão, pare ali e reavalie (ADR 0016).</li>
+      <li><b>Os números da tela são lei.</b>Negativo é saída; compra no cartão não é caixa: o dinheiro sai no pagamento da fatura. Regras completas no README.</li>
+      <li><b>Na UI, reutilize as peças.</b><code>app-help-tip</code> e <code>[gfTip]</code> para dicas, o modal central e o <code>ConfirmService</code>; nada de <code>title=</code> ou <code>confirm()</code> nativos.</li>
+      <li><b>Decisão nova, ADR novo.</b>ADR não se apaga: o novo substitui o antigo e o porquê fica registrado.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="docs" class="band">
+  <div class="wrap">
+    <div class="sh"><span class="rd" style="--c:var(--b)">D</span><div>
+      <h2>Onde ler mais</h2>
+      <p class="lead">Este manual é o mapa. O detalhe de cada estação está nestes arquivos do repositório.</p>
+    </div></div>
+    <div class="docs">
+      <div><a href="https://github.com/alanbbarros/finance/blob/main/README.md">README.md</a><p>Stack, como rodar, testes, regras financeiras e as rotas da API</p></div>
+      <div><a href="https://github.com/alanbbarros/finance/blob/main/docs/prerequisitos.md">docs/prerequisitos.md</a><p>Ferramentas e contas, com versões mínimas</p></div>
+      <div><a href="https://github.com/alanbbarros/finance/blob/main/docs/ci.md">docs/ci.md</a><p>Cada job do CI, Dependabot, checks obrigatórios e o workflow de deploy</p></div>
+      <div><a href="https://github.com/alanbbarros/finance/blob/main/docs/deploy.md">docs/deploy.md</a><p>Infraestrutura feita uma vez: Neon, GHCR, Render, OAuth de produção</p></div>
+      <div><a href="https://github.com/alanbbarros/finance/blob/main/docs/runbook.md">docs/runbook.md</a><p>Deploy de cada release, ensaio de migration, rollback e go-live</p></div>
+      <div><a href="https://github.com/alanbbarros/finance/blob/main/docs/backup.md">docs/backup.md</a><p>Backup diário no B2 e o teste de restauração</p></div>
+      <div><a href="https://github.com/alanbbarros/finance/blob/main/docs/adr/README.md">docs/adr/</a><p>As 32 decisões de arquitetura, com o porquê de cada uma</p></div>
+      <div><a href="https://github.com/alanbbarros/finance/blob/main/docs/roadmap.md">docs/roadmap.md</a><p>Fases até produção e o que vem depois</p></div>
+      <div><a href="https://github.com/alanbbarros/finance/blob/main/infra/README.md">infra/README.md</a><p>O que cada script de infraestrutura faz</p></div>
+      <div><span class="p">PENDENCIAS.md</span><p>Checklist local do go-live, na ordem</p></div>
+      <div><span class="p">docs/finance-arquitetura*.excalidraw</span><p>Diagramas da arquitetura (abrir no Excalidraw)</p></div>
+      <div><span class="p">docs/plano-captura-automatica.md</span><p>Depois do go-live: Apple Pay pelo Atalhos e bot no WhatsApp</p></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="band">
+  <div class="wrap">Montado a partir do repositório em 10/12/2026, na release 0.3.0. Se algo aqui divergir do README ou de <code>docs/</code>, valem os arquivos do repositório.</div>
+</footer>
+
+<script>
+{
+  const L = [
+    { k: 'g', st: [['Liga o PC', 'tudo fechado'], ['Docker Desktop', 'Engine running'], ['git pull', 'main atualizada'], ['start-dev.ps1', 'Postgres, API e web'], ['Entrar com Google', 'client finance-dev'], ['App no ar', 'localhost:4200']] },
+    { k: 'b', st: [['Branch nova', 'feat/nome-curto'], ['Código', 'back e front'], ['Testes', 'npm run verify'], ['Commit', 'hooks e commitlint'], ['Pull request', 'gh pr create'], ['CI verde', '7 checks obrigatórios']] },
+    { k: 'r', st: [['Merge na main', 'squash'], ['PR de release', 'release-please'], ['Tag vX.Y.Z', 'GitHub Release'], ['Imagem no GHCR', 'build e Trivy'], ['Sua aprovação', 'environment production'], ['Produção', 'Render e Neon']] },
+    { k: 'a', st: [['Postgres local', '5432, seus dados'], ['Sandbox', '55432, seed fictício'], ['Testcontainers', 'banco de teste'], ['Flyway', 'migrations V1 a V10'], ['Branch de ensaio', 'cópia da produção'], ['Neon', '0,25 CU, Virgínia']] }
+  ];
+  const s = document.getElementById('map');
+  const box = document.getElementById('mapbox');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NW = 8.3, SW = 6.9;
+  const label = (x, ny, p, W) => {
+    const half = Math.max(p[0].length * NW, p[1].length * SW) / 2 + 4;
+    const cx = Math.min(Math.max(x, half), W - half);
+    return `<text class="sn" x="${cx}" y="${ny}" text-anchor="middle">${p[0]}</text><text class="ss" x="${cx}" y="${ny + 16}" text-anchor="middle">${p[1]}</text>`;
+  };
+  const train = (route) => reduce ? '' : `<g class="train"><rect x="-17" y="-8" width="34" height="16" rx="8"/><rect class="w" x="-10" y="-3" width="6" height="6" rx="1.5"/><rect class="w" x="0" y="-3" width="6" height="6" rx="1.5"/><animateMotion dur="24s" repeatCount="indefinite" rotate="auto" path="${route}"/></g>`;
+  const big = (row, i) => (row === 0 && i === 0) || (row === 2 && i === 5) || (row === 3 && i === 5);
+
+  const wide = (W) => {
+    const xL = Math.round(Math.max(78, W * 0.065)), xR = W - xL, Dy = 124, g = Dy / 2;
+    const Y = [66, 66 + Dy, 66 + 2 * Dy, 66 + 3 * Dy];
+    const sp = (xR - xL) / 5;
+    const X = (row, i) => (row === 1 ? xR - i * sp : xL + i * sp);
+    let o = '';
+    o += `<path class="t tg" d="M${xL} ${Y[0]}H${xR}L${xR + g} ${Y[0] + g}"/>`;
+    o += `<path class="t tb" d="M${xR + g} ${Y[0] + g}L${xR} ${Y[1]}H${xL}L${xL - g} ${Y[1] + g}"/>`;
+    o += `<path class="t tr" d="M${xL - g} ${Y[1] + g}L${xL} ${Y[2]}H${xR}"/>`;
+    o += `<path class="t ta" d="M${xL} ${Y[3]}H${xR}"/>`;
+    o += `<rect class="ix" x="${xR - 10}" y="${Y[2]}" width="20" height="${Dy}" rx="10"/>`;
+    let labels = '';
+    L.forEach((ln, row) => ln.st.forEach((p, i) => {
+      const x = X(row, i), y = Y[row], b = big(row, i);
+      o += `<circle class="${b ? 'stx' : 'st s' + ln.k}" cx="${x}" cy="${y}" r="${b ? 11 : 8}"/>`;
+      const below = row < 3 ? i % 2 === 0 : i % 2 === 1;
+      labels += label(x, below ? y + 30 : y - 36, p, W);
+    }));
+    const route = `M${xL} ${Y[0]}H${xR}L${xR + g} ${Y[0] + g}L${xR} ${Y[1]}H${xL}L${xL - g} ${Y[1] + g}L${xL} ${Y[2]}H${xR}`;
+    return { H: Y[3] + 60, svg: o + train(route) + labels };
+  };
+
+  const narrow = (W) => {
+    const x = 22, step = 36;
+    const pts = [];
+    let y = 22;
+    L.slice(0, 3).forEach((ln, row) => ln.st.forEach((p, i) => { pts.push({ y, p, k: ln.k, b: big(row, i) }); y += step; }));
+    const red = pts.length - 1;
+    [...L[3].st].reverse().forEach((p, i) => { pts.push({ y, p, k: 'a', b: i === 0 }); y += step; });
+    let o = '';
+    pts.forEach((q, i) => {
+      if (i === 0) return;
+      if (i === red + 1) { o += `<rect class="ix" x="${x - 10}" y="${pts[red].y}" width="20" height="${step}" rx="10"/>`; return; }
+      o += `<path class="t t${q.k}" d="M${x} ${pts[i - 1].y}V${q.y}"/>`;
+    });
+    let labels = '';
+    pts.forEach((q) => {
+      o += `<circle class="${q.b ? 'stx' : 'st s' + q.k}" cx="${x}" cy="${q.y}" r="${q.b ? 11 : 8}"/>`;
+      const nx = x + 24, sx = nx + q.p[0].length * NW + 10;
+      labels += `<text class="sn" x="${nx}" y="${q.y + 5}">${q.p[0]}</text>`;
+      if (sx + q.p[1].length * SW < W - 6) labels += `<text class="ss" x="${sx}" y="${q.y + 5}">${q.p[1]}</text>`;
+    });
+    return { H: y - step + 24, svg: o + train(`M${x} ${pts[0].y}V${pts[red].y}`) + labels };
+  };
+
+  const draw = () => {
+    const W = s.clientWidth;
+    if (!W) return;
+    const m = W >= 640 ? wide(W) : narrow(W);
+    if (box.style.height !== m.H + 'px') box.style.height = m.H + 'px';
+    s.setAttribute('viewBox', `0 0 ${W} ${m.H}`);
+    s.innerHTML = m.svg;
+  };
+  const mapObserver = new ResizeObserver(draw);
+  mapObserver.observe(s);
+
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('.copy');
+    if (!b) return;
+    const text = b.closest('.cmd').querySelector('code').innerText;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copiado'; }
+    catch { b.textContent = 'Selecione e copie'; }
+    setTimeout(() => { b.textContent = 'Copiar'; }, 1800);
+  });
+}
+</script>
+</body>
+</html>
