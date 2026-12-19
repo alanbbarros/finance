@@ -1,0 +1,280 @@
+{
+  "description": "Saldo-base marcado depois de hoje (saldo desconhecido) e orçamento só de um mês à frente, copiado para os anteriores",
+  "today": "2026-06-01",
+  "reference": {
+    "date": "2026-06-05",
+    "amount": 900
+  },
+  "transactions": [
+    {
+      "id": "00000000-0000-0000-0000-000000000201",
+      "date": "2026-06-01",
+      "amount": -20,
+      "category": "mercado",
+      "label": "Padaria",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000202",
+      "date": "2026-06-03",
+      "amount": 120,
+      "category": "outros",
+      "label": "Venda",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000203",
+      "date": "2026-06-03",
+      "amount": 80,
+      "category": "outros",
+      "label": "Venda 2",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000204",
+      "date": "2026-06-02",
+      "amount": -95,
+      "category": "saude",
+      "label": "Consulta",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000205",
+      "date": "2026-06-03",
+      "amount": -40,
+      "category": "saude",
+      "label": "Exame",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000206",
+      "date": "2026-06-04",
+      "amount": -500,
+      "category": "moradia",
+      "label": "Aluguel",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000207",
+      "date": "2026-06-30",
+      "amount": 2600,
+      "category": "salario",
+      "label": "Salário",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000208",
+      "date": "2026-06-01",
+      "amount": 300,
+      "category": "outros",
+      "label": "Já recebido",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000209",
+      "date": "2026-07-03",
+      "amount": 70,
+      "category": "outros",
+      "label": "Repasse",
+      "status": "scheduled",
+      "type": "settlement",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    }
+  ],
+  "cards": [],
+  "debts": [],
+  "budgetPlans": [
+    {
+      "monthKey": "2026-08",
+      "categorias": [
+        {
+          "id": "mercado",
+          "amount": 650.4
+        },
+        {
+          "id": "lazer",
+          "amount": 149.6
+        }
+      ]
+    },
+    {
+      "monthKey": "2026-05",
+      "categorias": [
+        {
+          "id": "mercado",
+          "amount": 0
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "30": {
+      "today": "2026-06-01",
+      "balance": null,
+      "freeUntilIncome": {
+        "incomeDate": "2026-06-03",
+        "incomeLabel": "Venda",
+        "incomeAmount": 120,
+        "dueBefore": 135,
+        "dueCount": 2,
+        "free": null
+      },
+      "horizon": {
+        "start": "2026-06-01",
+        "end": "2026-07-01",
+        "balance": null,
+        "incomes": 2800,
+        "incomeCount": 3,
+        "payments": 635,
+        "paymentCount": 3,
+        "spending": 170.81,
+        "spendingMonths": [
+          {
+            "month": "2026-06",
+            "ceiling": 800,
+            "spent": 655,
+            "share": 1,
+            "forecast": 145,
+            "borrowed": true
+          },
+          {
+            "month": "2026-07",
+            "ceiling": 800,
+            "spent": 0,
+            "share": 0.03225806451612903,
+            "forecast": 25.81,
+            "borrowed": true
+          }
+        ],
+        "leftover": null,
+        "leftoverWithoutSpending": null
+      }
+    },
+    "60": {
+      "today": "2026-06-01",
+      "balance": null,
+      "freeUntilIncome": {
+        "incomeDate": "2026-06-03",
+        "incomeLabel": "Venda",
+        "incomeAmount": 120,
+        "dueBefore": 135,
+        "dueCount": 2,
+        "free": null
+      },
+      "horizon": {
+        "start": "2026-06-01",
+        "end": "2026-07-31",
+        "balance": null,
+        "incomes": 2800,
+        "incomeCount": 3,
+        "payments": 635,
+        "paymentCount": 3,
+        "spending": 945,
+        "spendingMonths": [
+          {
+            "month": "2026-06",
+            "ceiling": 800,
+            "spent": 655,
+            "share": 1,
+            "forecast": 145,
+            "borrowed": true
+          },
+          {
+            "month": "2026-07",
+            "ceiling": 800,
+            "spent": 0,
+            "share": 1,
+            "forecast": 800,
+            "borrowed": true
+          }
+        ],
+        "leftover": null,
+        "leftoverWithoutSpending": null
+      }
+    },
+    "90": {
+      "today": "2026-06-01",
+      "balance": null,
+      "freeUntilIncome": {
+        "incomeDate": "2026-06-03",
+        "incomeLabel": "Venda",
+        "incomeAmount": 120,
+        "dueBefore": 135,
+        "dueCount": 2,
+        "free": null
+      },
+      "horizon": {
+        "start": "2026-06-01",
+        "end": "2026-08-30",
+        "balance": null,
+        "incomes": 2800,
+        "incomeCount": 3,
+        "payments": 635,
+        "paymentCount": 3,
+        "spending": 1719.19,
+        "spendingMonths": [
+          {
+            "month": "2026-06",
+            "ceiling": 800,
+            "spent": 655,
+            "share": 1,
+            "forecast": 145,
+            "borrowed": true
+          },
+          {
+            "month": "2026-07",
+            "ceiling": 800,
+            "spent": 0,
+            "share": 1,
+            "forecast": 800,
+            "borrowed": true
+          },
+          {
+            "month": "2026-08",
+            "ceiling": 800,
+            "spent": 0,
+            "share": 0.967741935483871,
+            "forecast": 774.19,
+            "borrowed": false
+          }
+        ],
+        "leftover": null,
+        "leftoverWithoutSpending": null
+      }
+    }
+  }
+}

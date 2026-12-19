@@ -1,10 +1,10 @@
 import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import { CalendarService } from '../../services/calendar.service';
 import { CashBalanceApiService } from '../../services/api/cash-balance-api.service';
-import { BudgetPlansApiService } from '../../services/api/budget-plans-api.service';
+import { ProjectionApiService } from '../../services/api/projection-api.service';
 import { RouterLink } from '@angular/router';
-import { PlannedMonth, freeUntilNextIncome, projectHorizon } from '../../data/horizon';
 import { FinanceStoreService } from '../../services/finance-store.service';
 import { ThemeService } from '../../services/theme.service';
 import { TopbarComponent } from '../../shared/topbar/topbar.component';
@@ -47,6 +47,7 @@ import { CartoesChartComponent } from './timeline/cartoes-chart.component';
 import { ddmm } from './timeline/timeline-frame';
 import { CategoryKey, buildCalendarCells, categoryDotKind, fmtBRL, fmtBRLshort } from '../../data/finance.data';
 import { projectedInvoiceTransactions } from '../../data/projections';
+import { INITIAL_PROJECTION_STATE, horizonFor, trackProjection } from './projection-state';
 
 type View = 'timeline' | 'calendar';
 type CalMode = 'heatmap' | 'saldo' | 'compromissos';
@@ -156,7 +157,7 @@ const MONTH_NAME = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
 export class DashboardComponent {
   private readonly store = inject(FinanceStoreService);
   private readonly balanceApi = inject(CashBalanceApiService);
-  private readonly budgetApi = inject(BudgetPlansApiService);
+  private readonly projectionApi = inject(ProjectionApiService);
   private readonly destroyRef = inject(DestroyRef);
   readonly calendar = inject(CalendarService);
   readonly density = inject(ThemeService).density;
@@ -268,47 +269,73 @@ export class DashboardComponent {
     };
   });
 
-  /** Tetos de gasto do dia a dia por mês (soma dos envelopes do Orçamento). */
-  readonly plans = signal<PlannedMonth[]>([]);
+  /** "Tentar novamente" do aviso: pede a mesma janela de novo. */
+  private readonly projectionRetry = signal(0);
 
-  /** "Posso gastar agora?": saldo de hoje menos o que vence até o próximo dinheiro entrar. */
-  readonly freeNow = computed(() =>
-    freeUntilNextIncome(
-      this.now().balance,
-      this.events(),
-      upcomingPayments(this.events(), this.store.debts(), this.today, 120, Infinity),
-      this.today,
+  /**
+   * Pede a projeção de novo quando a janela muda ou quando os dados do store
+   * mudam (lançamento salvo, fatura paga...). Objeto novo a cada vez, para
+   * recarregar mesmo com a mesma janela. O saldo-base do front fica de fora:
+   * o backend lê o dele, e esta tela não grava saldo-base (só lê).
+   */
+  private readonly projectionRequest = computed(() => {
+    if (this.store.loading()) return null;
+    this.store.transactions();
+    this.store.cards();
+    this.store.debts();
+    this.projectionRetry();
+    return { days: this.committedDays() };
+  });
+
+  /** Saldo, livre até o próximo dinheiro e projeção da janela, calculados no backend. */
+  private readonly projectionState = toSignal(
+    toObservable(this.projectionRequest).pipe(
+      filter((request): request is { days: 30 | 60 | 90 } => request !== null),
+      map(({ days }) => days),
+      trackProjection((days) => this.projectionApi.get(days)),
     ),
+    { initialValue: INITIAL_PROJECTION_STATE },
   );
 
+  private readonly projectionData = computed(() => this.projectionState().data);
+
+  /** O último pedido falhou: a tela segue com a resposta anterior e avisa. */
+  readonly projectionFailed = computed(() => this.projectionState().failed);
+
+  /** Pedido em curso: Livre e Projeção guardam o lugar em vez de pular quando a resposta chega. */
+  readonly projectionLoading = computed(() => this.projectionState().loading);
+
+  /**
+   * Saldo de hoje mostrado junto do Livre e da Projeção: o da mesma resposta
+   * do backend, para os três baterem mesmo se o saldo-base do front não
+   * carregou ou se o dia virou com o app aberto (o "hoje" do front fica
+   * congelado na abertura). O do front só aparece até a primeira resposta.
+   */
+  readonly balanceToday = computed(() => {
+    const data = this.projectionData();
+    return data ? data.balance : this.now().balance;
+  });
+
+  /** "Posso gastar agora?": saldo de hoje menos o que vence até o próximo dinheiro entrar. */
   readonly freeView = computed(() => {
-    const free = this.freeNow();
-    const balance = this.now().balance;
+    const data = this.projectionData();
+    if (!data) return null;
+    const free = data.freeUntilIncome;
+    const balance = data.balance;
     return {
       ...free,
       share: balance !== null && balance > 0 ? Math.min(1, free.dueBefore / balance) : 1,
-      daysToIncome: free.incomeDate ? daysBetween(this.today, free.incomeDate) : null,
+      daysToIncome: free.incomeDate ? daysBetween(data.today, free.incomeDate) : null,
     };
   });
 
   /** "Como vou estar em 30/60/90 dias?": saldo + entradas − contas − gasto previsto pelo orçamento. */
-  readonly projection = computed(() =>
-    projectHorizon({
-      balance: this.now().balance,
-      events: this.events(),
-      transactions: this.store.transactions(),
-      debts: this.store.debts(),
-      upcoming: this.upcoming(),
-      plans: this.plans(),
-      today: this.today,
-      days: this.committedDays(),
-    }),
-  );
+  readonly projection = computed(() => horizonFor(this.projectionState(), this.committedDays()));
 
   /** Detalhe do gasto previsto, mês a mês, para o tooltip. */
   readonly spendingTip = computed(() =>
-    this.projection()
-      .spendingMonths.map((m) => {
+    (this.projection()?.spendingMonths ?? [])
+      .map((m) => {
         const name = MONTH_NAME.format(new Date(m.month + '-15T12:00:00')).replace('.', '');
         const pct = Math.round(m.share * 100);
         const spent = m.spent > 0 ? `, já gastou ${fmtBRL(m.spent)}` : '';
@@ -822,19 +849,10 @@ export class DashboardComponent {
 
   constructor() {
     this.loadReference();
-    this.budgetApi
-      .list()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (plans) =>
-          this.plans.set(
-            plans.map((p) => ({
-              month: p.monthKey,
-              ceiling: Math.round(p.categorias.reduce((sum, c) => sum + (Number(c.amount) || 0), 0) * 100) / 100,
-            })),
-          ),
-        error: () => this.plans.set([]),
-      });
+  }
+
+  retryProjection(): void {
+    this.projectionRetry.update((n) => n + 1);
   }
 
   loadReference(): void {

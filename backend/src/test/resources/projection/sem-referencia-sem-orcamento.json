@@ -1,0 +1,328 @@
+{
+  "description": "Sem saldo-base nem orçamento, sem entrada prevista, virada de ano e cartão sem resumo de faturas (fechamento no dia 31)",
+  "today": "2026-12-20",
+  "reference": null,
+  "transactions": [
+    {
+      "id": "00000000-0000-0000-0000-000000000101",
+      "date": "2026-11-05",
+      "amount": 1800,
+      "category": "salario",
+      "label": "Salário",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000102",
+      "date": "2026-12-05",
+      "amount": 2000,
+      "category": "salario",
+      "label": "Salário",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000103",
+      "date": "2026-12-06",
+      "amount": -512.37,
+      "category": "mercado",
+      "label": "Mercado",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000104",
+      "date": "2026-12-28",
+      "amount": -150,
+      "category": "moradia",
+      "label": "Condomínio",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000105",
+      "date": "2027-01-10",
+      "amount": -200,
+      "category": "moradia",
+      "label": "IPTU 1/3",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000106",
+      "date": "2027-02-15",
+      "amount": -90,
+      "category": "academia",
+      "label": "Academia",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": "00000000-0000-0000-0000-0000000001f1"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000107",
+      "date": "2027-03-15",
+      "amount": -90,
+      "category": "academia",
+      "label": "Academia",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": "00000000-0000-0000-0000-0000000001f1"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000108",
+      "date": "2027-03-25",
+      "amount": -90,
+      "category": "academia",
+      "label": "Academia",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": "00000000-0000-0000-0000-0000000001f1"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000109",
+      "date": "2026-12-01",
+      "amount": 0.1,
+      "category": "rendimento",
+      "label": "Rendimento",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000110",
+      "date": "2026-12-02",
+      "amount": 0.2,
+      "category": "rendimento",
+      "label": "Rendimento",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000111",
+      "date": "2026-12-15",
+      "amount": -33.33,
+      "category": "lazer",
+      "label": "Jogo",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000112",
+      "date": "2027-01-05",
+      "amount": -60,
+      "category": "lazer",
+      "label": "Passeio 1/2",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": "c0000000-0000-0000-0000-000000000101",
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000113",
+      "date": "2027-02-05",
+      "amount": -60,
+      "category": "lazer",
+      "label": "Passeio 2/2",
+      "status": "projected",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": "c0000000-0000-0000-0000-000000000101",
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000114",
+      "date": "2026-12-18",
+      "amount": -75.5,
+      "category": "mercado",
+      "label": "Mercado no cartão",
+      "status": "done",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": "c0000000-0000-0000-0000-000000000101",
+      "recurringId": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000115",
+      "date": "2026-12-20",
+      "amount": 15,
+      "category": "outros",
+      "label": "Pix recebido",
+      "status": "scheduled",
+      "type": "regular",
+      "thirdParty": false,
+      "cardId": null,
+      "recurringId": null
+    }
+  ],
+  "cards": [
+    {
+      "id": "c0000000-0000-0000-0000-000000000101",
+      "name": "Cartão Roxo",
+      "color": "#8844cc",
+      "closeDay": 31,
+      "invoiceDue": 7,
+      "bill": 500,
+      "paid": false,
+      "nextBill": 120,
+      "paidCloseDates": [
+        "2027-01-31"
+      ]
+    }
+  ],
+  "debts": [
+    {
+      "id": "d0000000-0000-0000-0000-000000000101",
+      "label": "Notebook",
+      "totalInstallments": 4,
+      "payrollDeducted": false,
+      "settlement": false,
+      "cardId": null,
+      "installments": [
+        {
+          "id": "e0000000-0000-0000-0000-000000000101",
+          "sequenceNo": 1,
+          "dueDate": "2026-12-10",
+          "plannedAmount": 250,
+          "paidAmount": 240,
+          "status": "advanced",
+          "transactionId": null
+        },
+        {
+          "id": "e0000000-0000-0000-0000-000000000102",
+          "sequenceNo": 2,
+          "dueDate": "2027-01-10",
+          "plannedAmount": 250,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        },
+        {
+          "id": "e0000000-0000-0000-0000-000000000103",
+          "sequenceNo": 3,
+          "dueDate": "2027-02-10",
+          "plannedAmount": 250,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        },
+        {
+          "id": "e0000000-0000-0000-0000-000000000104",
+          "sequenceNo": 4,
+          "dueDate": "2027-04-10",
+          "plannedAmount": 250,
+          "paidAmount": null,
+          "status": "pending",
+          "transactionId": null
+        }
+      ]
+    }
+  ],
+  "budgetPlans": [],
+  "expected": {
+    "30": {
+      "today": "2026-12-20",
+      "balance": 3287.93,
+      "freeUntilIncome": {
+        "incomeDate": "2026-12-20",
+        "incomeLabel": "Pix recebido",
+        "incomeAmount": 15,
+        "dueBefore": 533.33,
+        "dueCount": 2,
+        "free": 2754.6
+      },
+      "horizon": {
+        "start": "2026-12-20",
+        "end": "2027-01-19",
+        "balance": 3287.93,
+        "incomes": 15,
+        "incomeCount": 1,
+        "payments": 1253.33,
+        "paymentCount": 6,
+        "spending": null,
+        "spendingMonths": [],
+        "leftover": null,
+        "leftoverWithoutSpending": 2049.6
+      }
+    },
+    "60": {
+      "today": "2026-12-20",
+      "balance": 3287.93,
+      "freeUntilIncome": {
+        "incomeDate": "2026-12-20",
+        "incomeLabel": "Pix recebido",
+        "incomeAmount": 15,
+        "dueBefore": 533.33,
+        "dueCount": 2,
+        "free": 2754.6
+      },
+      "horizon": {
+        "start": "2026-12-20",
+        "end": "2027-02-18",
+        "balance": 3287.93,
+        "incomes": 15,
+        "incomeCount": 1,
+        "payments": 1593.33,
+        "paymentCount": 8,
+        "spending": null,
+        "spendingMonths": [],
+        "leftover": null,
+        "leftoverWithoutSpending": 1709.6
+      }
+    },
+    "90": {
+      "today": "2026-12-20",
+      "balance": 3287.93,
+      "freeUntilIncome": {
+        "incomeDate": "2026-12-20",
+        "incomeLabel": "Pix recebido",
+        "incomeAmount": 15,
+        "dueBefore": 533.33,
+        "dueCount": 2,
+        "free": 2754.6
+      },
+      "horizon": {
+        "start": "2026-12-20",
+        "end": "2027-03-20",
+        "balance": 3287.93,
+        "incomes": 15,
+        "incomeCount": 1,
+        "payments": 1743.33,
+        "paymentCount": 10,
+        "spending": null,
+        "spendingMonths": [],
+        "leftover": null,
+        "leftoverWithoutSpending": 1559.6
+      }
+    }
+  }
+}

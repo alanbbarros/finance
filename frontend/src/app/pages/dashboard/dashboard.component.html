@@ -24,9 +24,16 @@
         <button type="button" class="gf-btn" (click)="loadReference()">Tentar novamente</button>
       </div>
     }
+    @if (projectionFailed()) {
+      <div class="cm-panel cash-notice" role="status">
+        <span>Não foi possível atualizar o livre e a projeção.</span>
+        <button type="button" class="gf-btn" (click)="retryProjection()">Tentar novamente</button>
+      </div>
+    }
 
     <!-- ─── Agora: saldo, livre até o salário, projeção e próximos pagamentos ─── -->
     @let current = now();
+    @let balance = balanceToday();
     @let free = freeView();
     @let proj = projection();
     <section class="vs-now" aria-label="Situação de hoje">
@@ -35,16 +42,16 @@
         <span class="vs-eyebrow">Saldo em conta hoje</span>
         <strong
           class="vs-balance-value num"
-          [class.cm-val-neg]="current.balance !== null && current.balance < 0"
-          [gfCountUp]="current.balance"
+          [class.cm-val-neg]="balance !== null && balance < 0"
+          [gfCountUp]="balance"
           [gfCountUpDuration]="900"
         ></strong>
-        @if (free.free !== null) {
+        @if (free && free.free !== null) {
           <div class="vs-split">
             <div
               class="vs-split-bar"
               role="img"
-              [attr.aria-label]="'Compromissos ' + fmtBRL(free.dueBefore) + ' de ' + fmtBRL(current.balance ?? 0)"
+              [attr.aria-label]="'Compromissos ' + fmtBRL(free.dueBefore) + ' de ' + fmtBRL(balance ?? 0)"
             >
               <span class="vs-split-used" [style.width.%]="free.share * 100"></span>
             </div>
@@ -72,7 +79,7 @@
       </div>
 
       <!-- Posso gastar agora? -->
-      @if (free.free !== null) {
+      @if (free && free.free !== null) {
         <div
           class="hz-free"
           [class.is-short]="free.free < 0"
@@ -91,12 +98,19 @@
             >
           }
         </div>
+      } @else if (!free && projectionLoading()) {
+        <!-- Guarda o lugar do Livre até a primeira resposta (conteúdo invisível, mesma altura) -->
+        <div class="hz-free hz-skel" aria-hidden="true">
+          <span class="vs-eyebrow">Livre até 00/00</span>
+          <strong class="num">R$ 0.000,00</strong>
+          <span class="hz-free-next">entra R$ 0.000,00 em 00 dias</span>
+        </div>
       }
 
       <!-- Como vou estar em 30/60/90 dias? -->
       <div class="hz">
         <div class="hz-head">
-          <span class="vs-eyebrow">Projeção até {{ ddmm(proj.end) }}</span>
+          <span class="vs-eyebrow">Projeção{{ proj ? ' até ' + ddmm(proj.end) : '' }}</span>
           <span class="vs-horizon" role="group" aria-label="Horizonte da projeção">
             @for (days of COMMITTED_OPTIONS; track days) {
               <button
@@ -110,51 +124,61 @@
             }
           </span>
         </div>
-        <div class="hz-eq">
-          <div
-            class="hz-term is-in"
-            [gfTip]="'Salários e outras entradas agendadas até ' + ddmm(proj.end) + ', somados ao saldo de hoje'"
-          >
-            <span
-              >Salários <small>{{ proj.incomeCount }}</small></span
-            >
-            <b class="num">+{{ fmtBRL(proj.incomes) }}</b>
-          </div>
-          <div class="hz-term is-out" [gfTip]="'Faturas, contas e parcelas que vencem até ' + ddmm(proj.end)">
-            <span
-              >Contas e faturas <small>{{ proj.paymentCount }}</small></span
-            >
-            <b class="num">−{{ fmtBRL(proj.payments) }}</b>
-          </div>
-          @if (proj.spending !== null) {
-            <div class="hz-term is-out" [gfTip]="spendingTip()">
-              <span>Dia a dia <small>orçamento</small></span>
-              <b class="num">−{{ fmtBRL(proj.spending) }}</b>
-            </div>
-          } @else {
+        @if (proj) {
+          <div class="hz-eq">
             <div
-              class="hz-term is-missing"
-              [gfTip]="'Defina um teto de gastos no Orçamento para a projeção descontar o que você ainda vai gastar no dia a dia.'"
+              class="hz-term is-in"
+              [gfTip]="'Salários e outras entradas agendadas até ' + ddmm(proj.end) + ', somados ao saldo de hoje'"
             >
-              <span>Dia a dia</span>
-              <a routerLink="/orcamento" class="hz-link">definir teto →</a>
+              <span
+                >Salários <small>{{ proj.incomeCount }}</small></span
+              >
+              <b class="num">+{{ fmtBRL(proj.incomes) }}</b>
             </div>
-          }
-          @if (proj.leftover !== null) {
-            <div class="hz-term hz-result" [class.is-neg]="proj.leftover < 0">
-              <span>Sobra em {{ ddmm(proj.end) }}</span>
-              <b class="num">{{ fmtBRL(proj.leftover) }}</b>
+            <div class="hz-term is-out" [gfTip]="'Faturas, contas e parcelas que vencem até ' + ddmm(proj.end)">
+              <span
+                >Contas e faturas <small>{{ proj.paymentCount }}</small></span
+              >
+              <b class="num">−{{ fmtBRL(proj.payments) }}</b>
             </div>
-          } @else if (proj.leftoverWithoutSpending !== null) {
-            <div
-              class="hz-term hz-result is-partial"
-              [gfTip]="'Sem um teto no Orçamento, esta conta não desconta o que você ainda vai gastar no dia a dia — a sobra real será menor.'"
-            >
-              <span>Sobra sem o dia a dia</span>
-              <b class="num">{{ fmtBRL(proj.leftoverWithoutSpending) }}</b>
-            </div>
-          }
-        </div>
+            @if (proj.spending !== null) {
+              <div class="hz-term is-out" [gfTip]="spendingTip()">
+                <span>Dia a dia <small>orçamento</small></span>
+                <b class="num">−{{ fmtBRL(proj.spending) }}</b>
+              </div>
+            } @else {
+              <div
+                class="hz-term is-missing"
+                [gfTip]="'Defina um teto de gastos no Orçamento para a projeção descontar o que você ainda vai gastar no dia a dia.'"
+              >
+                <span>Dia a dia</span>
+                <a routerLink="/orcamento" class="hz-link">definir teto →</a>
+              </div>
+            }
+            @if (proj.leftover !== null) {
+              <div class="hz-term hz-result" [class.is-neg]="proj.leftover < 0">
+                <span>Sobra em {{ ddmm(proj.end) }}</span>
+                <b class="num">{{ fmtBRL(proj.leftover) }}</b>
+              </div>
+            } @else if (proj.leftoverWithoutSpending !== null) {
+              <div
+                class="hz-term hz-result is-partial"
+                [gfTip]="'Sem um teto no Orçamento, esta conta não desconta o que você ainda vai gastar no dia a dia — a sobra real será menor.'"
+              >
+                <span>Sobra sem o dia a dia</span>
+                <b class="num">{{ fmtBRL(proj.leftoverWithoutSpending) }}</b>
+              </div>
+            }
+          </div>
+        } @else if (projectionLoading()) {
+          <!-- A janela marcada ainda não chegou: lugar guardado, sem números da janela anterior -->
+          <div class="hz-eq hz-skel" aria-hidden="true">
+            <div class="hz-term"><span>Salários</span><b class="num">+R$ 0.000,00</b></div>
+            <div class="hz-term"><span>Contas e faturas</span><b class="num">−R$ 0.000,00</b></div>
+            <div class="hz-term"><span>Dia a dia</span><b class="num">−R$ 0.000,00</b></div>
+            <div class="hz-term hz-result"><span>Sobra em 00/00</span><b class="num">R$ 0.000,00</b></div>
+          </div>
+        }
       </div>
 
       <div class="vs-upcoming">
