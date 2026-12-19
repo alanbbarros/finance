@@ -22,7 +22,7 @@
         <!-- Corrige CVE-2026-54291 e CVE-2026-42198 no driver JDBC do PostgreSQL (42.7.10 vem do BOM do Boot 4.0.6).
              Remover quando o parent do Spring Boot trouxer >= 42.7.12. -->
         <postgresql.version>42.7.12</postgresql.version>
-        <sentry.version>8.67.0</sentry.version>
+        <sentry.version>8.68.0</sentry.version>
     </properties>
 
     <dependencies>
