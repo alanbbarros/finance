@@ -57,7 +57,7 @@ jobs:
         # Só se o Trivy chegou a escrever o relatório; senão o erro real (ex.:
         # falha ao baixar o banco de CVEs) fica escondido atrás deste passo.
         if: ${{ !cancelled() && hashFiles('trivy-results.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: trivy-results.sarif
           category: trivy
