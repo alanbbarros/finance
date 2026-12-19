@@ -94,7 +94,7 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 ## 8. Operação 🔄
 
 - [x] Sentry no backend, com filtro de valores e dados pessoais (#68)
-- [ ] Sentry no frontend (depois do login, #60)
+- [x] Sentry no frontend (#82)
 - [ ] Projeto no Sentry e SENTRY_DSN no Render
 - [ ] UptimeRobot
 - [x] Aviso ao Healthchecks.io nas rotinas diárias do app (#80)

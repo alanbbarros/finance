@@ -41,6 +41,19 @@ class SpaRoutingIT extends PostgresIntegrationTest {
     }
 
     @Test
+    void clientConfigOpensWithoutLoginAndCreatesNoSession() throws Exception {
+        // O Angular lê a cada abertura, logado ou não: uma sessão por acesso
+        // anônimo seria uma linha no banco e acordaria o Neon (ADR 0018). Por
+        // HTTP de verdade: o MockMvc com o suporte de teste do Spring Security
+        // cria sessão sozinho.
+        HttpResponse<String> response = get("/api/client-config");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo("{\"sentry\":null}");
+        assertThat(response.headers().allValues("Set-Cookie")).noneMatch(cookie -> cookie.startsWith("SESSION="));
+    }
+
+    @Test
     void angularRoutesFallBackToIndexWithoutCache() throws Exception {
         for (String route : new String[] {"/", "/cartoes", "/lancamentos/2026-06", "/relatorio/v1.2"}) {
             HttpResponse<String> response = get(route);
