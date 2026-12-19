@@ -177,6 +177,14 @@ O que o script faz (idempotente; `DRY_RUN=1` mostra sem chamar a API):
   na criação, antes do grupo estar ligado: se esse primeiro falhar por falta
   de variável, é esperado; o seguinte sobe com o grupo.
 
+Variáveis cadastradas à mão no grupo `finance-prod` (*Environment Groups* >
+`finance-prod` > *Edit*), fora do script. Rodar o script de novo não as
+apaga: ele grava uma variável por vez. Valem a partir do próximo deploy.
+
+| Variável | O que é | Detalhes |
+| --- | --- | --- |
+| `HEALTHCHECKS_PING_KEY` | Ping key do projeto no Healthchecks.io (segredo). Vazia = rotinas diárias sem aviso | [runbook.md](runbook.md#rotinas-diárias-e-healthchecksio) |
+
 Conferir no painel do Render:
 
 - o serviço mostra **Free** e **Virginia (US East)**;

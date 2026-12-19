@@ -8,7 +8,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.finance.api.monitoring.HealthchecksPinger;
 import com.finance.api.support.TestClocks;
+import com.finance.api.support.TestHealthchecks;
 import com.finance.api.transaction.Transaction;
 import com.finance.api.transaction.TransactionRepository;
 import java.math.BigDecimal;
@@ -21,8 +23,9 @@ class RecurringMaterializationServiceTest {
 
     private final RecurringTransactionRepository recurringRepository = mock(RecurringTransactionRepository.class);
     private final TransactionRepository transactionRepository = mock(TransactionRepository.class);
+    private final HealthchecksPinger healthchecks = TestHealthchecks.mockPinger();
     private final RecurringMaterializationService service = new RecurringMaterializationService(
-            recurringRepository, transactionRepository, TestClocks.saoPaulo("2026-06-15T12:00"));
+            recurringRepository, transactionRepository, TestClocks.saoPaulo("2026-06-15T12:00"), healthchecks);
 
     @Test
     void materializeRangeCreatesScheduledTransactionsWithinEffectiveRange() {
@@ -129,9 +132,19 @@ class RecurringMaterializationServiceTest {
         firstMaterializedDate("2026-07-01T00:01", LocalDate.of(2026, 7, 30));
     }
 
+    @Test
+    void dailyRunReportsToItsHealthcheck() {
+        when(recurringRepository.findByActiveTrue()).thenReturn(java.util.List.of());
+
+        service.materializeDaily();
+
+        verify(healthchecks).run(eq("finance-recorrencias"), any());
+        verify(recurringRepository).findByActiveTrue();
+    }
+
     private void firstMaterializedDate(String saoPauloNow, LocalDate expected) {
         RecurringMaterializationService daily = new RecurringMaterializationService(
-                recurringRepository, transactionRepository, TestClocks.saoPaulo(saoPauloNow));
+                recurringRepository, transactionRepository, TestClocks.saoPaulo(saoPauloNow), healthchecks);
         RecurringTransaction rule = rule(30, LocalDate.of(2026, 1, 1), null);
         when(recurringRepository.findByActiveTrue()).thenReturn(java.util.List.of(rule));
         ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
