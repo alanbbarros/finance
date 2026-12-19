@@ -15,8 +15,10 @@ merge do PR do release-please
   -> tag vX.Y.Z + GitHub Release (token do GitHub App)
   -> workflow deploy (.github/workflows/deploy.yml)
        prepare  confere a tag (vX.Y.Z, commit na main)
-       image    build linux/amd64 -> Trivy da imagem -> push no GHCR
-                (tags X.Y.Z e sha-<commit>)
+       image    build linux/amd64 -> Trivy da imagem -> artefato
+       smoke    a mesma imagem no sandbox (seed fictício, 0,1 CPU, 512 MB)
+                -> Playwright
+       publish  push no GHCR (tags X.Y.Z e sha-<commit>)
        deploy   espera SUA aprovação (environment production)
                 -> deploy hook do Render com a imagem pelo digest
                 -> espera /api/actuator/info mostrar X.Y.Z
@@ -34,6 +36,12 @@ merge do PR do release-please
    dias; aprovar depois não tem problema.
 4. O job termina verde quando a versão nova está no ar e passou no smoke. O
    resumo do run mostra a imagem (digest) e cada verificação.
+
+Antes da sua aprovação, a imagem já passou pelo Trivy e pelo **smoke E2E**
+(job `smoke`): o Playwright entra pelo login, abre cada tela e grava e apaga
+um cartão, num Postgres com dados fictícios e com os limites do Render (0,1
+CPU e 512 MB). Se um dos dois falha, a imagem não chega ao GHCR e não há o
+que aprovar.
 
 O smoke (ADR 0026) confere, contra a URL de produção:
 
@@ -97,8 +105,9 @@ recentes, conforme o plano
 *Run workflow* na `main`:
 
 - *tag*: a versão boa (ex.: `v0.3.1`);
-- *build*: **desmarcado** (reusa a imagem do GHCR; sem build nem scan, porque
-  é emergência e essa imagem já passou pelo scan quando saiu);
+- *build*: **desmarcado** (reusa a imagem do GHCR; sem build, scan nem smoke
+  E2E, porque é emergência e essa imagem já passou pelo scan quando saiu; o
+  smoke E2E vale para as releases depois do #81, não para a 0.3.0 e a 0.3.1);
 - *deploy*: marcado.
 
 Aprove o deploy como numa release. O smoke roda igual.
@@ -130,8 +139,12 @@ id, e a instância não responder antes do hook (o job avisa). Nelas, confira em
 | Onde | Sintoma | O que fazer |
 | --- | --- | --- |
 | `prepare` | tag inválida ou fora da `main` | Use a tag de uma release (`vX.Y.Z`); só sai para produção o que passou pela `main` |
+| `prepare` | build só a partir da tag | *Run workflow* com *Use workflow from* = a tag, não a `main` ([ci.md](ci.md#cd-workflow-deploy-githubworkflowsdeployyml)) |
 | `image` / Trivy | CVE HIGH/CRITICAL com correção | *Security* > *Code scanning*, categoria `trivy-image`. Atualize a dependência num PR `fix(deps):` (gera release nova). Risco aceito: `.trivyignore` com ID, motivo e data de revisão (docs/ci.md) |
-| `image` / push | `denied` no GHCR | Pacote > *Package settings* > *Manage Actions access*: repositório `finance` com **Write** |
+| `smoke` | teste do Playwright falhou | Artefato `playwright-report` do run (trace de cada teste). Instável? *Re-run failed jobs* (até 7 dias, mesma imagem). Para reproduzir com a mesma imagem: `git switch --detach vX.Y.Z`, artefato `image` do run, `docker load -i image.tar`, `SANDBOX_IMAGE=ghcr.io/alanbbarros/finance:X.Y.Z npm run sandbox` e `cd frontend && npx playwright test --workers=1`. Bug de verdade: a X.Y.Z fica sem imagem; corrija num PR com o rótulo `e2e`, e a correção sai na próxima release |
+| `smoke` | API não respondeu ou `OOMKilled=true` nos logs | A imagem não sobe ou não cabe em 0,1 CPU / 512 MB: no Render também não subiria. Veja o passo *Logs dos containers* |
+| `smoke` / `publish` | id da imagem diferente | O artefato não é a imagem do job `image`. Não publique: rode o workflow de novo e, se repetir, investigue o run (artefato trocado) |
+| `publish` / push | `denied` no GHCR | Pacote > *Package settings* > *Manage Actions access*: repositório `finance` com **Write**; depois, *Re-run failed jobs* (até 7 dias) |
 | `deploy` / digest | imagem não encontrada | Pacote privado (o Render também não conseguiria puxar): torne público (deploy.md, passo 3) |
 | `deploy` / hook | 400 | `imgURL` com host ou repositório diferente da imagem do serviço no Render |
 | `deploy` / hook | 404 | Hook regenerado no Render: atualize o secret `RENDER_DEPLOY_HOOK_URL` |
@@ -249,3 +262,67 @@ Neon**: só faça se lá não houver nada que você queira guardar.
 3. Rode a migração (seção 1, passo 3).
 4. *Resume Web Service* no Render e faça um deploy (`infra/render/setup.sh`
    ou o workflow com *build* desmarcado).
+
+## Rotinas diárias e Healthchecks.io
+
+O app roda três rotinas por dia (ADR [0022](adr/0022-rotinas-diarias-no-proprio-app.md)),
+no horário de São Paulo e também na subida (recuperação, se o container
+estava fora do ar no horário). Cada uma, ao terminar, avisa o seu check no
+Healthchecks.io (ADR [0023](adr/0023-observabilidade-e-keep-alive.md)); se o
+aviso não chega no prazo, você recebe um e-mail.
+
+| Check | Rotina | Horário | O que faz |
+| --- | --- | --- | --- |
+| `finance-recorrencias` | `RecurringMaterializationService` | 00:05 | Gera os lançamentos previstos das recorrências (hoje até +90 dias) |
+| `finance-consignado` | `PayrollDebtService` | 00:10 | Dá baixa nas parcelas vencidas do consignado |
+| `finance-sessoes` | `SessionCleanupJob` | 00:20 | Apaga as sessões de login expiradas |
+
+Como funciona:
+
+- Sucesso: `POST https://hc-ping.com/<ping key>/<check>?create=1`, só depois
+  do commit da rotina. O `create=1` cria o check no primeiro aviso, com
+  *Period* 1 dia e *Grace* 1 hora (o padrão serve).
+- Falha: o mesmo endereço com `/fail`, e o corpo traz só o tipo da exceção.
+  A rotina falha como antes; o aviso nunca a derruba nem a trava (timeout de
+  5 s, erro do aviso vira só log `Healthchecks.io: aviso ...`).
+- `HEALTHCHECKS_PING_KEY` vazia desliga os avisos (dev, sandbox, testes). Na
+  subida o log diz `Healthchecks.io desligado`.
+- Reinício e deploy também mandam aviso (a recuperação roda na subida): aviso
+  fora da meia-noite é normal.
+
+### Ligar (uma vez)
+
+1. Conta no <https://healthchecks.io> (plano Hobbyist, sem cartão: ADR 0016).
+   O projeto padrão serve; o e-mail da conta já vem como integração.
+2. *Settings* do projeto > seção **Ping key**: gere a chave e copie. Ela é
+   segredo (vai na URL de todo aviso). Não confunda com as *API keys*, que
+   o app não usa.
+3. Render > *Environment Groups* > `finance-prod`: variável
+   `HEALTHCHECKS_PING_KEY` com a chave ([deploy.md](deploy.md), passo 5).
+4. Faça um **deploy** (o *Restart* reaproveita a configuração antiga, ADR
+   0021). Na subida, os três checks aparecem verdes no painel.
+
+Antes do keep-alive (UptimeRobot) o Render Free hiberna o app após 15 min sem
+acesso: a rotina da meia-noite não roda e só roda quando alguém abre o app.
+Até lá, espere alertas nos dias sem acesso.
+
+### Chegou o e-mail de alerta
+
+O e-mail diz qual check está **down**. No painel do Healthchecks.io, o
+histórico do check mostra se chegou um `/fail` ou se o aviso simplesmente
+não veio.
+
+| Sintoma | Causa provável | O que fazer |
+| --- | --- | --- |
+| Chegou `/fail` | A rotina deu exceção (o corpo do aviso traz o tipo) | Sentry e *Logs* do Render na hora do aviso. Corrigida a causa, um deploy ou *Restart* roda a rotina de novo na subida; ou espere a próxima madrugada |
+| Aviso não veio, app fora do ar | Serviço suspenso (cota do mês) ou hibernando | *Events* do Render. Hibernando: abrir o app roda a recuperação; confira o UptimeRobot |
+| Aviso não veio, app no ar | O aviso não saiu ou a rotina não rodou | *Logs* do Render: `Healthchecks.io: aviso ... não saiu` = rede; `recusado (HTTP ...)` = chave errada (404) ou excesso de avisos (429); `Healthchecks.io desligado` = variável faltando no deploy. Sem log nenhum da rotina: faça um *Restart* (roda a recuperação) e abra um issue |
+
+Atrasar alguns dias não perde dado: a baixa do consignado pega todas as
+parcelas vencidas, e as recorrências geram até 90 dias à frente (ADR 0022). A limpeza de sessões só evita que a tabela
+cresça. Quando a rotina volta a avisar, o check fica verde e chega um e-mail
+**up**.
+
+Trocar a ping key (vazou): *Settings* do projeto no Healthchecks.io > revogue
+e gere outra, atualize `HEALTHCHECKS_PING_KEY` no Render e faça deploy. Os
+checks continuam os mesmos (o slug não muda).

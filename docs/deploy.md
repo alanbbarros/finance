@@ -116,8 +116,10 @@ direto para o script do Render (passo 5).
 
 A imagem é publicada pelo workflow de deploy (Fase 6, [runbook.md](runbook.md))
 quando uma release é criada. Para a primeira vez, antes de existir serviço no
-Render: *Actions* > *deploy* > *Run workflow* na `main`, com a tag da release
-(ex.: `v0.3.0`), **build marcado** e **deploy desmarcado** (só publica).
+Render: *Actions* > *deploy* > *Run workflow* com *Use workflow from* = a tag
+da release (ex.: `v0.3.0`; build só roda a partir da própria tag, ver
+[ci.md](ci.md#cd-workflow-deploy-githubworkflowsdeployyml)), a mesma tag no
+campo *tag*, **build marcado** e **deploy desmarcado** (só publica).
 
 Pacote novo no GHCR nasce **privado**. Depois da primeira publicação:
 
@@ -176,6 +178,14 @@ O que o script faz (idempotente; `DRY_RUN=1` mostra sem chamar a API):
 - liga o grupo ao serviço e dispara um deploy. O Render já tenta um deploy
   na criação, antes do grupo estar ligado: se esse primeiro falhar por falta
   de variável, é esperado; o seguinte sobe com o grupo.
+
+Variáveis cadastradas à mão no grupo `finance-prod` (*Environment Groups* >
+`finance-prod` > *Edit*), fora do script. Rodar o script de novo não as
+apaga: ele grava uma variável por vez. Valem a partir do próximo deploy.
+
+| Variável | O que é | Detalhes |
+| --- | --- | --- |
+| `HEALTHCHECKS_PING_KEY` | Ping key do projeto no Healthchecks.io (segredo). Vazia = rotinas diárias sem aviso | [runbook.md](runbook.md#rotinas-diárias-e-healthchecksio) |
 
 Conferir no painel do Render:
 
