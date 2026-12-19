@@ -10,7 +10,7 @@
 #   1. espera a base virar "main" (PR empilhado é redirecionado sozinho quando a
 #      base entra, porque o repo apaga a branch depois do merge);
 #   2. atualiza a branch (Dependabot: comenta "@dependabot rebase");
-#   3. agenda o merge por squash com --auto: só acontece com os checks
+#   3. faz o merge por squash quando o GitHub liberar, com os checks
 #      obrigatórios verdes;
 #   4. espera o merge. Check obrigatório vermelho, conflito ou PR fechado: para
 #      e diz qual foi. Rodar de novo continua de onde parou (pula os já mergeados).
@@ -34,14 +34,6 @@ field() { gh pr view "$1" --repo "$REPO" --json "$2" --jq ".$2"; }
 command -v gh >/dev/null || die "gh não encontrado."
 gh auth status >/dev/null 2>&1 || die "rode 'gh auth login' antes."
 
-if [ "$(gh api "repos/$REPO" --jq .allow_auto_merge)" != true ]; then
-  log "O auto-merge está desligado no repositório. Ele só agenda o merge para"
-  log "quando os checks obrigatórios passarem; não pula nenhuma regra da main."
-  read -rp "Ligar agora (gh repo edit --enable-auto-merge)? [s/N] " ok </dev/tty
-  [ "$ok" = s ] || die "auto-merge desligado."
-  gh repo edit "$REPO" --enable-auto-merge
-fi
-
 log "Fila: ${QUEUE[*]}"
 for pr in "${QUEUE[@]}"; do
   state=$(field "$pr" state)
@@ -59,7 +51,10 @@ for pr in "${QUEUE[@]}"; do
   done
 
   # 2. Atualizar a branch, se estiver para trás.
-  until merge_state=$(field "$pr" mergeStateStatus) && [ "$merge_state" != UNKNOWN ]; do sleep 5; done
+  until merge_state=$(field "$pr" mergeStateStatus) && [ "$merge_state" != UNKNOWN ]; do
+    [ "$SECONDS" -lt "$deadline" ] || die "Tempo esgotado consultando a situação de #$pr."
+    sleep 5
+  done
   if [ "$merge_state" = DIRTY ]; then
     die "#$pr tem conflito com a main: resolva (ou peça para mim) e rode de novo."
   fi
@@ -88,19 +83,21 @@ for pr in "${QUEUE[@]}"; do
   [ "$open_threads" = 0 ] \
     || die "#$pr tem $open_threads conversa(s) aberta(s): resolva no PR e rode de novo."
 
-  # 3. Agendar o merge. Título explícito: com squash ele vira o commit na main,
-  #    que o release-please lê para decidir a versão.
-  gh pr merge "$pr" --repo "$REPO" --squash --auto --subject "$title (#$pr)" >/dev/null \
-    || die "o GitHub recusou agendar o merge de #$pr."
-  log "    merge agendado; esperando o CI"
-
-  # 4. Esperar o merge (ou um check obrigatório falhar).
+  # 3. Aguardar os checks sem depender de auto-merge habilitado.
+  head=$(field "$pr" headRefOid)
+  log "    esperando o CI"
   while [ "$(field "$pr" state)" != MERGED ]; do
     [ "$SECONDS" -lt "$deadline" ] || die "#$pr não entrou em $((TIMEOUT / 60)) min."
     [ "$(field "$pr" state)" = OPEN ] || die "#$pr foi fechado sem merge."
     failed=$(gh pr checks "$pr" --repo "$REPO" --required --json name,bucket \
       --jq '[.[] | select(.bucket == "fail") | .name] | join(", ")' 2>/dev/null || true)
     [ -z "$failed" ] || die "#$pr: check obrigatório falhou ($failed). Veja: gh pr checks $pr"
+    case "$(field "$pr" mergeStateStatus)" in
+      CLEAN)
+        gh pr merge "$pr" --repo "$REPO" --squash --match-head-commit "$head" --subject "$title (#$pr)" || die "Merge de #$pr recusado."
+        break ;;
+      BEHIND|DIRTY) die "A base mudou. Confira #$pr antes de continuar." ;;
+    esac
     sleep "$POLL"
   done
   log "    #$pr mergeado."
