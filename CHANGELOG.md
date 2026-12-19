@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.0](https://github.com/alanbbarros/finance/compare/v0.3.1...v0.4.0) (2026-12-19)
+
+
+### Novidades
+
+* **backend:** ping Healthchecks.io when the daily jobs finish ([#80](https://github.com/alanbbarros/finance/issues/80)) ([c956c72](https://github.com/alanbbarros/finance/commit/c956c722a3f5382f5e09a1f8913d3c74722dabf9))
+* **frontend:** report errors to Sentry without financial or personal data ([#82](https://github.com/alanbbarros/finance/issues/82)) ([f8d94cf](https://github.com/alanbbarros/finance/commit/f8d94cfc7a5a0b678dbdcb22c6696d0ddbbf3b88))
+* **projection:** count overdue unconfirmed income as receivable and ask to confirm it ([#83](https://github.com/alanbbarros/finance/issues/83)) ([77f690d](https://github.com/alanbbarros/finance/commit/77f690de4b813672d62c09ab15d26b282e210da1))
+* **projection:** move free-until-income and the 30/60/90-day projection to the backend ([#78](https://github.com/alanbbarros/finance/issues/78)) ([b876438](https://github.com/alanbbarros/finance/commit/b87643819dcfc5defd4ff7f75be4c89efb5af426))
+
+
+### Correções
+
+* **backend:** honor the purchase date on POST /cards/{id}/purchases ([#77](https://github.com/alanbbarros/finance/issues/77)) ([58ab4f6](https://github.com/alanbbarros/finance/commit/58ab4f6a889b8e136844dcb6e2f68c673c6b17eb))
+
 ## [0.3.1](https://github.com/alanbbarros/finance/compare/v0.3.0...v0.3.1) (2026-12-10)
 
 
