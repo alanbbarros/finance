@@ -1,15 +1,18 @@
-# CD: release publicada -> imagem no GHCR -> scan -> aprovação -> deploy no
-# Render -> espera a versão nova responder (ADRs 0013, 0019, 0020 e 0026).
+# CD: release publicada -> build da imagem -> scan -> smoke E2E da imagem ->
+# push no GHCR -> aprovação -> deploy no Render -> espera a versão nova
+# responder (ADRs 0013, 0019, 0020 e 0026).
 #
 # Gatilhos:
 #   - release publicada pelo release-please (token do GitHub App: o que o
 #     GITHUB_TOKEN cria não dispararia este workflow);
 #   - Actions > deploy > Run workflow, para:
 #       * publicar a imagem de uma tag sem deploy (primeira vez, antes de
-#         existir o serviço no Render): build = sim, deploy = não;
+#         existir o serviço no Render): build = sim, deploy = não, rodando
+#         o workflow A PARTIR DA TAG ("Use workflow from"), não da main;
 #       * voltar para uma versão anterior já publicada (rollback) ou repetir
-#         um deploy: build = não, deploy = sim. Sem build nem scan: rollback
-#         é emergência, e a imagem anterior já passou pelo scan quando saiu.
+#         um deploy: build = não, deploy = sim, a partir da main. Sem build,
+#         scan nem smoke: rollback é emergência, e a imagem já passou pelo
+#         scan (e, depois do #81, pelo smoke) quando saiu.
 #
 # Passo a passo, aprovação e rollback: docs/runbook.md. Infra: docs/deploy.md.
 name: deploy
@@ -96,6 +99,14 @@ jobs:
           if [ "$build" != true ] && [ "$deploy" != true ]; then
             echo "::error::Nada a fazer: marque build, deploy ou os dois."; exit 1
           fi
+          # Build só no run da própria tag (a release, ou Run workflow com
+          # "Use workflow from" = a tag): os jobs da imagem fazem o checkout
+          # padrão (github.sha), e o smoke, que roda npm e Playwright, só
+          # alcança o cache do Actions da tag, nunca o da main, que todos os
+          # workflows leem (cache poisoning).
+          if [ "$build" = true ] && { [ "$GITHUB_REF" != "refs/tags/$tag" ] || [ "$GITHUB_SHA" != "$sha" ]; }; then
+            echo "::error::Build só a partir da tag: Run workflow com \"Use workflow from\" = $tag (agora: $GITHUB_REF)."; exit 1
+          fi
           {
             echo "tag=$tag"
             echo "version=${tag#v}"
@@ -105,6 +116,9 @@ jobs:
           } >>"$GITHUB_OUTPUT"
           echo "Release $tag ($sha): build=$build deploy=$deploy" >>"$GITHUB_STEP_SUMMARY"
 
+  # Build e scan, sem publicar. Nenhum código de dependência roda no runner
+  # (o npm e o Maven rodam dentro do build da imagem). A imagem segue para o
+  # smoke e para o push como artefato: cada job roda numa máquina.
   image:
     name: image
     needs: prepare
@@ -113,26 +127,24 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      packages: write # publicar no GHCR (só este job)
       security-events: write # SARIF do scan da imagem
+    outputs:
+      id: ${{ steps.save.outputs.id }}
     steps:
+      # Commit da tag: o prepare garante que github.sha é ele.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       # Build carregado no Docker do runner, sem publicar: a imagem só sobe
-      # para o GHCR depois do scan. linux/amd64 é o que o Render roda.
-      # Tags: a versão (o que o deploy usa) e o SHA do commit (imutável,
+      # para o GHCR depois do scan e do smoke. linux/amd64 é o que o Render
+      # roda. Tags: a versão (o que o deploy usa) e o SHA do commit (imutável,
       # rastreável até o código). O label "source" liga o pacote ao repo.
+      # Sem cache do Actions: num re-run, o cache da tag pode ter sido escrito
+      # pelo smoke (código de dependências), e o apk upgrade do Dockerfile
+      # precisa rodar de novo a cada release.
       - name: Build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -149,8 +161,6 @@ jobs:
             org.opencontainers.image.revision=${{ needs.prepare.outputs.sha }}
             org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
             org.opencontainers.image.licenses=NOASSERTION
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       # Scan da imagem final (pacotes do Alpine, JRE e jars): mesma política
       # do trivy.yml, falha em HIGH/CRITICAL com correção disponível. Falhou,
@@ -168,6 +178,7 @@ jobs:
           format: sarif
           output: trivy-image.sarif
           exit-code: "1"
+          cache: "false" # binário e banco baixados agora, não do cache (ver Build)
 
       - name: Publicar SARIF
         if: ${{ !cancelled() && hashFiles('trivy-image.sarif') != '' }}
@@ -175,6 +186,93 @@ jobs:
         with:
           sarif_file: trivy-image.sarif
           category: trivy-image
+
+      # O id da imagem é o hash do conteúdo: o smoke e o push conferem que
+      # carregaram exatamente a imagem que saiu daqui.
+      - name: Exportar a imagem
+        id: save
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          docker save -o "$RUNNER_TEMP/image.tar" "$IMAGE:$VERSION" "$IMAGE:sha-$SHA"
+          echo "id=$(docker image inspect --format '{{.Id}}' "$IMAGE:$VERSION")" >>"$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar
+          if-no-files-found: error
+          retention-days: 7 # "Re-run failed jobs" do smoke ou do publish
+
+  # Smoke E2E da imagem exata que vai ser publicada (ADR 0019, no lugar do
+  # staging): sandbox com o seed fictício e o OIDC de mentira, com 0,1 CPU e
+  # 512 MB como no Render. Falhou, nada vai para o GHCR. Roda npm e
+  # Playwright, por isso fica num job sem permissão de escrita, longe do push.
+  smoke:
+    name: smoke
+    needs: [prepare, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Commit da tag (prepare): os testes e o sandbox dessa versão.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}/image
+
+      - name: Carregar a imagem
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          EXPECTED: ${{ needs.image.outputs.id }}
+        run: |
+          docker load -i "$RUNNER_TEMP/image/image.tar"
+          for ref in "$IMAGE:$VERSION" "$IMAGE:sha-$SHA"; do
+            id=$(docker image inspect --format '{{.Id}}' "$ref")
+            [ "$id" = "$EXPECTED" ] || { echo "::error::$ref ($id) não é a imagem do job image ($EXPECTED)."; exit 1; }
+          done
+
+      - uses: ./.github/actions/e2e-smoke
+        with:
+          image: ${{ env.IMAGE }}:${{ needs.prepare.outputs.version }}
+
+  # Só este job publica, e nele não roda código de dependência: confere que
+  # o artefato é a imagem que passou no scan e no smoke e faz o push.
+  publish:
+    name: publish
+    needs: [prepare, image, smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      packages: write # publicar no GHCR (só este job)
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}/image
+
+      - name: Carregar a imagem
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          EXPECTED: ${{ needs.image.outputs.id }}
+        run: |
+          docker load -i "$RUNNER_TEMP/image/image.tar"
+          for ref in "$IMAGE:$VERSION" "$IMAGE:sha-$SHA"; do
+            id=$(docker image inspect --format '{{.Id}}' "$ref")
+            [ "$id" = "$EXPECTED" ] || { echo "::error::$ref ($id) não é a imagem do job image ($EXPECTED)."; exit 1; }
+          done
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publicar no GHCR
         env:
@@ -188,12 +286,14 @@ jobs:
 
   deploy:
     name: deploy
-    needs: [prepare, image]
-    # Roda sem o job image quando build = não (rollback); nunca se ele falhou.
+    needs: [prepare, publish]
+    # Com build = sim, só depois do push (que exige scan e smoke verdes); com
+    # build = não (rollback), sem os jobs da imagem. Não basta aceitar o
+    # publish "skipped": ele também fica assim quando o image ou o smoke falha.
     if: >-
       !cancelled() && needs.prepare.result == 'success' &&
       needs.prepare.outputs.deploy == 'true' &&
-      (needs.image.result == 'success' || needs.image.result == 'skipped')
+      (needs.prepare.outputs.build != 'true' || needs.publish.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # Aprovação manual (você é o revisor obrigatório) e os valores do deploy:

@@ -1,6 +1,8 @@
-# Smoke E2E (Playwright) contra o sandbox: Postgres + API + Web em Docker,
-# com o seed fictício. NÃO é check obrigatório: sobe a stack inteira com build
-# das imagens e leva bem mais que o resto do CI (ver docs/ci.md).
+# Smoke E2E (Playwright) contra o sandbox: a imagem de produção (Dockerfile
+# na raiz) com 0,1 CPU e 512 MB, Postgres com o seed fictício e o OIDC de
+# mentira. É o mesmo smoke que a release roda antes de publicar a imagem
+# (.github/actions/e2e-smoke). NÃO é check obrigatório: builda a imagem e leva
+# bem mais que o resto do CI (ver docs/ci.md).
 #
 # Como rodar:
 #   - num PR: adicionar o rótulo "e2e" (roda de novo a cada push enquanto o
@@ -39,36 +41,22 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Mesmo Dockerfile e plataforma da release (deploy.yml, job image),
+      # carregado no runner e sem publicar. O cache do buildx (escopo do PR)
+      # acelera os pushes seguintes.
+      - name: Build da imagem
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: finance:e2e
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-      # Mesmo comando do dev local: docker compose isolado + seed fictício.
-      - run: npm run sandbox
-
-      - name: Playwright
-        working-directory: frontend
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-          npm run e2e
-
-      - name: Relatório do Playwright
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: ./.github/actions/e2e-smoke
         with:
-          name: playwright-report
-          path: |
-            frontend/playwright-report/
-            frontend/test-results/
-          retention-days: 7
-
-      - name: Logs dos containers
-        if: failure()
-        run: docker compose -p finance-sandbox --env-file .env.example -f docker-compose.yml -f docker-compose.sandbox.yml logs --no-color --tail 200
-
-      - name: Derrubar o sandbox
-        if: always()
-        run: npm run sandbox:down
+          image: finance:e2e

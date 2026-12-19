@@ -1,0 +1,14 @@
+# Só com SANDBOX_IMAGE (scripts/sandbox.mjs), por cima do sandbox: roda uma
+# imagem já construída, sem build, nas condições do Render Free (ADR 0017).
+# É o smoke E2E da imagem (.github/actions/e2e-smoke): no rótulo "e2e" dos PRs
+# e na release, antes do push para o GHCR (ADR 0019, sem staging).
+services:
+  app:
+    image: ${SANDBOX_IMAGE:?defina SANDBOX_IMAGE}
+    # Só a imagem que está no Docker local: nunca baixa outra com o mesmo nome.
+    pull_policy: never
+    # Render Free: 0,1 CPU e 512 MB, sem swap. A JVM dimensiona o heap pelo
+    # limite do container (Dockerfile): falta de memória aparece aqui.
+    cpus: 0.1
+    mem_limit: 512m
+    memswap_limit: 512m
