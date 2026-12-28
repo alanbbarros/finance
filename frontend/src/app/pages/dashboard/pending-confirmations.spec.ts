@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { computed, signal } from '@angular/core';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import type { PendingConfirmation } from '../../services/api/projection-api.service';
-import { confirmPending, confirmationNotices, incomeTipFor } from './pending-confirmations';
+import { confirmPending, confirmationNotices, incomeTipFor, withSignOf } from './pending-confirmations';
 
 // Valores e nomes inventados.
 const salary: PendingConfirmation = {
@@ -23,8 +23,20 @@ const internet: PendingConfirmation = {
 describe('confirmationNotices', () => {
   it('pergunta "Recebeu?" para entrada e "Pagou?" para conta, um aviso por item', () => {
     expect(confirmationNotices([internet, salary])).toEqual([
-      { id: 'tx-internet', text: 'Internet de 08/12 (R$ 99,90) ainda não marcado. Pagou?', action: 'Paguei' },
-      { id: 'tx-salario', text: 'Salário de 15/12 (R$ 3.000,00) ainda não marcado. Recebeu?', action: 'Recebi' },
+      {
+        id: 'tx-internet',
+        text: 'Internet de 08/12 (R$ 99,90) ainda não marcado. Pagou?',
+        action: 'Paguei',
+        question: 'Quanto você pagou?',
+        amount: -99.9,
+      },
+      {
+        id: 'tx-salario',
+        text: 'Salário de 15/12 (R$ 3.000,00) ainda não marcado. Recebeu?',
+        action: 'Recebi',
+        question: 'Quanto você recebeu?',
+        amount: 3000,
+      },
     ]);
   });
 
@@ -47,10 +59,20 @@ describe('confirmPending', () => {
 
     confirmPending('tx-salario', { markDone, reload });
 
-    expect(markDone).toHaveBeenCalledWith('tx-salario');
+    expect(markDone).toHaveBeenCalledWith('tx-salario', undefined);
     expect(reload).not.toHaveBeenCalled();
     answer.next();
     answer.complete();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('com outro valor, marca com o valor real e recarrega', () => {
+    const markDone = vi.fn(() => of(undefined));
+    const reload = vi.fn();
+
+    confirmPending('tx-salario', { markDone, reload }, 2875.4);
+
+    expect(markDone).toHaveBeenCalledWith('tx-salario', 2875.4);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -78,6 +100,13 @@ describe('confirmPending', () => {
     });
 
     expect(notices()).toEqual([]);
+  });
+});
+
+describe('withSignOf', () => {
+  it('mantém o sinal do lançamento no valor digitado', () => {
+    expect(withSignOf(3000, 2875.4)).toBe(2875.4);
+    expect(withSignOf(-99.9, 110)).toBe(-110);
   });
 });
 

@@ -34,9 +34,44 @@
     @for (notice of confirmations(); track notice.id) {
       <div class="cm-panel cash-notice" role="status">
         <span>{{ notice.text }}</span>
-        <button type="button" class="gf-btn" [disabled]="isConfirming(notice.id)" (click)="markConfirmed(notice.id)">
-          {{ notice.action }}
-        </button>
+        @let edit = amountEdit();
+        @if (edit?.id === notice.id) {
+          <form class="cash-notice-form" (ngSubmit)="confirmAmount(notice)" (keydown.escape)="amountEdit.set(null)">
+            <input
+              #amountInput
+              class="gf-input"
+              appCurrencyInput
+              inputmode="numeric"
+              name="amount"
+              [attr.aria-label]="notice.question"
+              [ngModel]="edit?.value"
+              (ngModelChange)="amountEdit.set({ id: notice.id, value: $event })"
+            />
+            <button type="submit" class="gf-btn gf-btn--primary" [disabled]="!edit?.value || isConfirming(notice.id)">
+              Confirmar
+            </button>
+            <button type="button" class="gf-btn gf-btn--ghost" (click)="amountEdit.set(null)">Cancelar</button>
+          </form>
+        } @else {
+          <div class="cash-notice-actions">
+            <button
+              type="button"
+              class="gf-btn gf-btn--ghost"
+              [disabled]="isConfirming(notice.id)"
+              (click)="editAmount(notice)"
+            >
+              {{ notice.action }} outro valor
+            </button>
+            <button
+              type="button"
+              class="gf-btn"
+              [disabled]="isConfirming(notice.id)"
+              (click)="markConfirmed(notice.id)"
+            >
+              {{ notice.action }}
+            </button>
+          </div>
+        }
       </div>
     }
 

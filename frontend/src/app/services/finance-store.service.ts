@@ -239,8 +239,9 @@ export class FinanceStoreService {
     });
   }
 
-  markDone(id: string): Observable<void> {
-    const request = this.txApi.markDone(id).pipe(switchMap(() => this.refreshTransactionsAndCards()));
+  /** `amount` (com sinal) é o valor real, quando foi diferente do previsto. */
+  markDone(id: string, amount?: number): Observable<void> {
+    const request = this.txApi.markDone(id, amount).pipe(switchMap(() => this.refreshTransactionsAndCards()));
     return this.feedback.track(`transaction:done:${id}`, request, {
       success: 'Lançamento marcado como realizado.',
       error: 'Não foi possível marcar o lançamento.',
