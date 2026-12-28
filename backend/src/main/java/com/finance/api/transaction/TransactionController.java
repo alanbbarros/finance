@@ -5,9 +5,11 @@ import com.finance.api.card.CardBillingService;
 import com.finance.api.card.CardRepository;
 import com.finance.api.common.NotFoundException;
 import com.finance.api.settlement.SettlementItemRepository;
+import com.finance.api.transaction.dto.MarkDoneRequest;
 import com.finance.api.transaction.dto.TransactionDto;
 import com.finance.api.transaction.dto.TransactionRequest;
 import jakarta.validation.Valid;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -102,9 +104,13 @@ public class TransactionController {
 
     @PostMapping("/{id}/mark-done")
     @Transactional
-    public TransactionDto markDone(@PathVariable UUID id) {
+    public TransactionDto markDone(@PathVariable UUID id, @Valid @RequestBody(required = false) MarkDoneRequest body) {
         Transaction tx = findForMutation(id);
         ensureEditable(tx, tx.getCard() == null ? null : lockCard(tx.getCard().getId()));
+        if (body != null && body.amount() != null) {
+            ensureSameDirection(tx, body.amount());
+            tx.setAmount(body.amount());
+        }
         tx.setStatus("done");
         return TransactionDto.from(repository.save(tx));
     }
@@ -134,6 +140,13 @@ public class TransactionController {
             throw new IllegalArgumentException("Este lançamento está vinculado a uma baixa ou a um acerto.");
         }
         ensureInvoiceOpen(card, tx.getDate());
+    }
+
+    /** Confirmar com outro valor não pode transformar entrada em saída (nem zerar o lançamento). */
+    private void ensureSameDirection(Transaction tx, BigDecimal amount) {
+        if (amount.signum() == 0 || amount.signum() != tx.getAmount().signum()) {
+            throw new IllegalArgumentException("O valor confirmado precisa ter o mesmo sinal do lançamento.");
+        }
     }
 
     private void ensureInvoiceOpen(Card card, LocalDate date) {

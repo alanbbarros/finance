@@ -52,7 +52,8 @@ export class TransactionsApiService {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
 
-  markDone(id: string): Observable<ApiTransaction> {
-    return this.http.post<ApiTransaction>(`${this.base}/${id}/mark-done`, {});
+  /** `amount` (com sinal) é o valor real, quando foi diferente do previsto. */
+  markDone(id: string, amount?: number): Observable<ApiTransaction> {
+    return this.http.post<ApiTransaction>(`${this.base}/${id}/mark-done`, { amount });
   }
 }

@@ -1,4 +1,15 @@
-import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { CalendarService } from '../../services/calendar.service';
@@ -10,6 +21,7 @@ import { ThemeService } from '../../services/theme.service';
 import { TopbarComponent } from '../../shared/topbar/topbar.component';
 import { TransactionModalComponent } from '../../shared/transaction-modal/transaction-modal.component';
 import { TipDirective } from '../../shared/directives/tip.directive';
+import { CurrencyInputDirective } from '../../shared/directives/currency-input.directive';
 import { ScrollFadeDirective } from '../../shared/directives/scroll-fade.directive';
 import {
   CashBalanceReference,
@@ -48,7 +60,13 @@ import { ddmm } from './timeline/timeline-frame';
 import { CategoryKey, buildCalendarCells, categoryDotKind, fmtBRL, fmtBRLshort } from '../../data/finance.data';
 import { projectedInvoiceTransactions } from '../../data/projections';
 import { INITIAL_PROJECTION_STATE, horizonFor, trackProjection } from './projection-state';
-import { confirmPending, confirmationNotices, incomeTipFor } from './pending-confirmations';
+import {
+  ConfirmationNotice,
+  confirmPending,
+  confirmationNotices,
+  incomeTipFor,
+  withSignOf,
+} from './pending-confirmations';
 import { UiFeedbackService } from '../../services/ui-feedback.service';
 
 type View = 'timeline' | 'calendar';
@@ -133,6 +151,8 @@ const MONTH_NAME = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
   selector: 'app-dashboard',
   standalone: true,
   imports: [
+    FormsModule,
+    CurrencyInputDirective,
     TopbarComponent,
     TransactionModalComponent,
     CountUpDirective,
@@ -351,6 +371,10 @@ export class DashboardComponent {
     );
     return confirmationNotices(this.projectionData()?.pendingConfirmations, done);
   });
+
+  /** Aviso em que se está informando outro valor (sempre positivo; o sinal vem do lançamento). */
+  readonly amountEdit = signal<{ id: string; value: number } | null>(null);
+  private readonly amountInput = viewChild<ElementRef<HTMLInputElement>>('amountInput');
 
   /** Detalhe do gasto previsto, mês a mês, para o tooltip. */
   readonly spendingTip = computed(() =>
@@ -869,6 +893,7 @@ export class DashboardComponent {
 
   constructor() {
     this.loadReference();
+    effect(() => this.amountInput()?.nativeElement.focus());
   }
 
   retryProjection(): void {
@@ -876,9 +901,30 @@ export class DashboardComponent {
   }
 
   /** "Recebi"/"Paguei" do aviso "A confirmar": marca como feito e recarrega a projeção. */
-  markConfirmed(id: string): void {
+  markConfirmed(id: string, amount?: number): void {
     if (this.isConfirming(id)) return;
-    confirmPending(id, { markDone: (txId) => this.store.markDone(txId), reload: () => this.retryProjection() });
+    confirmPending(
+      id,
+      {
+        markDone: (txId, value) => this.store.markDone(txId, value),
+        reload: () => {
+          if (this.amountEdit()?.id === id) this.amountEdit.set(null);
+          this.retryProjection();
+        },
+      },
+      amount,
+    );
+  }
+
+  /** "Outro valor": abre o campo já com o valor previsto. */
+  editAmount(notice: ConfirmationNotice): void {
+    this.amountEdit.set({ id: notice.id, value: Math.abs(notice.amount) });
+  }
+
+  confirmAmount(notice: ConfirmationNotice): void {
+    const edit = this.amountEdit();
+    if (edit?.id !== notice.id || !edit.value) return;
+    this.markConfirmed(notice.id, withSignOf(notice.amount, edit.value));
   }
 
   isConfirming(id: string): boolean {

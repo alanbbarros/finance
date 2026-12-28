@@ -14,6 +14,10 @@ export interface ConfirmationNotice {
   text: string;
   /** "Recebi" ou "Paguei". */
   action: string;
+  /** "Quanto você recebeu?" ou "Quanto você pagou?", ao informar outro valor. */
+  question: string;
+  /** Valor previsto, com sinal. */
+  amount: number;
 }
 
 /**
@@ -34,21 +38,30 @@ export function confirmationNotices(
         id: item.id,
         text: `${what} ainda não marcado. ${income ? 'Recebeu?' : 'Pagou?'}`,
         action: income ? 'Recebi' : 'Paguei',
+        question: income ? 'Quanto você recebeu?' : 'Quanto você pagou?',
+        amount: item.amount,
       };
     });
+}
+
+/** O valor digitado (sempre positivo) com o sinal do lançamento: conta continua saída. */
+export function withSignOf(expected: number, typed: number): number {
+  return expected < 0 ? -Math.abs(typed) : Math.abs(typed);
 }
 
 /**
  * "Recebi"/"Paguei": marca o lançamento como feito pelo fluxo de sempre
  * (`store.markDone` → POST /transactions/{id}/mark-done, que já recarrega
  * lançamentos e cartões) e, com o sim do servidor, pede a projeção de novo.
- * Se falhar, o store já avisa o erro e o aviso continua na tela.
+ * Se falhar, o store já avisa o erro e o aviso continua na tela. `amount` é o
+ * valor real, com sinal, quando foi diferente do previsto.
  */
 export function confirmPending(
   id: string,
-  deps: { markDone: (id: string) => Observable<unknown>; reload: () => void },
+  deps: { markDone: (id: string, amount?: number) => Observable<unknown>; reload: () => void },
+  amount?: number,
 ): Subscription {
-  return deps.markDone(id).subscribe({ next: () => deps.reload(), error: () => {} });
+  return deps.markDone(id, amount).subscribe({ next: () => deps.reload(), error: () => {} });
 }
 
 /** Dica do termo "Salários" da projeção, explicando a parte atrasada quando há. */
