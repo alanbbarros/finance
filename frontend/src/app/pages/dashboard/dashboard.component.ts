@@ -1124,13 +1124,13 @@ export class DashboardComponent {
   catLabel(category: CategoryKey | null): string {
     if (!category) return '';
     if (category === 'cartao') return 'Cartão';
-    return this.store.categoryMap()[category]?.label || category.trim() || 'Sem categoria';
+    return this.store.allCategoryMap()[category]?.label || category.trim() || 'Sem categoria';
   }
 
   catTone(category: CategoryKey | null): string {
     if (!category?.trim()) return 'misc';
     if (category === 'cartao') return 'card';
-    const known = this.store.categoryMap()[category];
+    const known = this.store.allCategoryMap()[category];
     if (known) return known.tone;
     // Unregistered category: a stable colour, so stacked bars stay tellable apart.
     let hash = 0;

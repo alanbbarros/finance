@@ -470,6 +470,15 @@
               name="label"
             />
           </div>
+          <div class="gf-form-group">
+            <label class="gf-form-label" for="purchase-date">
+              Data da compra
+              <app-help-tip
+                text="Decide em qual fatura cai a primeira parcela: até o fechamento, a do mês; depois, a seguinte."
+              />
+            </label>
+            <input id="purchase-date" class="gf-input" type="date" [(ngModel)]="addForm.date" name="date" />
+          </div>
           <div class="gf-form-row gf-form-row--2">
             <div class="gf-form-group">
               <label class="gf-form-label">Valor total</label>

@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Observable, forkJoin, of, switchMap, map, finalize } from 'rxjs';
 import { CurrencyInputDirective } from '../../../shared/directives/currency-input.directive';
@@ -90,6 +91,8 @@ export class SalaryModalComponent {
   readonly deductionKinds: SalaryDeductionKind[] = ['consignado', 'beneficio', 'outro'];
 
   readonly loading = signal(true);
+  /** Sem o perfil salvo na mão, editar gravaria um em branco por cima dele. */
+  readonly loadFailed = signal(false);
   readonly saving = signal(false);
   readonly syncing = signal(false);
   readonly view = signal<View>('resumo');
@@ -175,6 +178,7 @@ export class SalaryModalComponent {
     return { advance: pos(p.advance.day), final: pos(p.finalDay) };
   });
 
+  private readonly destroyRef = inject(DestroyRef);
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
 
   constructor() {
@@ -185,21 +189,28 @@ export class SalaryModalComponent {
       if (el) el.scrollTop = 0;
     });
 
-    const sub = this.api.get().subscribe({
-      next: (raw) => {
-        const p = raw ? normalizeSalaryProfile(raw) : null;
-        this.saved.set(p);
-        this.draft.set(structuredClone(p ?? emptySalaryProfile()));
-        this.view.set(p && p.gross > 0 ? 'resumo' : 'editar');
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.view.set('editar');
-        this.feedback.error('Não foi possível carregar o salário.');
-      },
-    });
-    inject(DestroyRef).onDestroy(() => sub.unsubscribe());
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.api
+      .get()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (raw) => {
+          const p = raw ? normalizeSalaryProfile(raw) : null;
+          this.saved.set(p);
+          this.draft.set(structuredClone(p ?? emptySalaryProfile()));
+          this.view.set(p && p.gross > 0 ? 'resumo' : 'editar');
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.loadFailed.set(true);
+        },
+      });
   }
 
   @HostListener('document:keydown.escape')
@@ -351,6 +362,7 @@ export class SalaryModalComponent {
       this.feedback.error('Informe o salário base.', 'É o valor de "Salário" na coluna de proventos do contracheque.');
       return;
     }
+    if (!this.storeReady()) return;
     this.saving.set(true);
     const wasSynced = this.syncState() !== 'none';
     // Os ids das recorrências pertencem ao perfil salvo, não ao rascunho.
@@ -386,7 +398,7 @@ export class SalaryModalComponent {
   /** Cria ou atualiza as duas recorrências (dia 15 e fim do mês). */
   syncAgenda(): void {
     const current = this.saved();
-    if (!current) return;
+    if (!current || !this.storeReady()) return;
     this.syncing.set(true);
     const request = this.syncRecurring(structuredClone(current)).pipe(
       switchMap((p) => this.api.save(p)),
@@ -415,6 +427,16 @@ export class SalaryModalComponent {
         },
         error: () => {},
       });
+  }
+
+  /** Sem as recorrências carregadas, a sincronia não acharia as do salário e criaria outras. */
+  private storeReady(): boolean {
+    if (!this.store.loading() && !this.store.loadFailed()) return true;
+    this.feedback.warning(
+      'Os lançamentos ainda não carregaram.',
+      'Espere a tela terminar de carregar e tente de novo.',
+    );
+    return false;
   }
 
   private syncRecurring(profile: SalaryProfile): Observable<SalaryProfile> {

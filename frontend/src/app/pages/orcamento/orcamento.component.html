@@ -1,4 +1,4 @@
-<div class="bp-root">
+<div class="bp-root" [attr.data-unsaved]="dirty() ? '' : null">
   <app-topbar [monthLabel]="monthLabel()" [showMonthStepper]="false">
     <button type="button" class="gf-btn gf-btn--primary" [disabled]="!canSave()" (click)="save()">
       {{ saving() ? 'Salvando…' : 'Salvar orçamento' }}

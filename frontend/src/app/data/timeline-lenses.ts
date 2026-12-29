@@ -1,4 +1,4 @@
-import { CreditCard, Debt, isCashTransaction } from './finance.data';
+import { CreditCard, Debt, DebtInstallment, isCashTransaction } from './finance.data';
 import { CashEvent, TimelineRange, addDays, daysBetween, isInvoiceDue } from './cash-timeline';
 import { debtTransactionIds } from './budget-plan';
 
@@ -258,6 +258,16 @@ function eventStatus(event: CashEvent, today: string): CommitmentStatus {
 }
 
 /**
+ * Day an instalment weighs on. One paid in advance left on the day it was paid,
+ * not on its due date; the advance is recorded whole on the first instalment of
+ * the batch, so the others (paid 0) weigh on no day at all.
+ */
+function installmentDate(inst: DebtInstallment): string | null {
+  if (inst.status !== 'advanced') return inst.dueDate;
+  return inst.paidAmount ? (inst.paidAt ?? inst.dueDate) : null;
+}
+
+/**
  * Dated obligations and incomes: card invoices, recurring bills, scheduled
  * one-offs, loan instalments and the acerto. Card subscriptions are left to
  * the invoice they end up in, so nothing is counted twice.
@@ -287,7 +297,7 @@ export function commitments(
     };
 
     if (isInvoiceDue(event) || event.type === 'invoice_payment') {
-      const name = event.cardName ?? event.label.replace(/^Fatura\s+/i, '');
+      const name = event.cardName ?? event.label.replace(/^(Pagamento\s+)?Fatura\s+/i, '');
       out.push({
         ...base,
         kind: 'invoice',
@@ -323,7 +333,8 @@ export function commitments(
           ? 'cartao'
           : 'conta';
     for (const inst of debt.installments) {
-      if (!within(inst.dueDate)) continue;
+      const date = installmentDate(inst);
+      if (!date || !within(date)) continue;
       const paid = inst.status !== 'pending';
       const status: CommitmentStatus = paid
         ? 'paid'
@@ -334,7 +345,7 @@ export function commitments(
             : 'pending';
       out.push({
         id: `debt:${inst.id}`,
-        date: inst.dueDate,
+        date,
         label: `${debt.label} · ${inst.sequenceNo}/${debt.totalInstallments}`,
         amount: -(paid ? (inst.paidAmount ?? inst.plannedAmount) : inst.plannedAmount),
         kind: 'debt',

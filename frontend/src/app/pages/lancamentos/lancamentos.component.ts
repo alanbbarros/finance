@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { TopbarComponent } from '../../shared/topbar/topbar.component';
 import { TransactionModalComponent } from '../../shared/transaction-modal/transaction-modal.component';
 import { TipDirective } from '../../shared/directives/tip.directive';
+import { HelpTipComponent } from '../../shared/help-tip/help-tip.component';
 import { SalaryModalComponent } from './salario/salary-modal.component';
 import { FinanceStoreService, StoredTransaction } from '../../services/finance-store.service';
 import { CalendarService } from '../../services/calendar.service';
@@ -15,6 +16,7 @@ import {
   fmtBRLshort,
   weekdayName,
 } from '../../data/finance.data';
+import { ledgerTotals, mixesPurchasesAndInvoices } from '../../data/ledger-totals';
 
 interface AccountChip {
   id: string;
@@ -28,7 +30,7 @@ interface AccountChip {
 @Component({
   selector: 'app-lancamentos',
   standalone: true,
-  imports: [TopbarComponent, TransactionModalComponent, TipDirective, SalaryModalComponent],
+  imports: [TopbarComponent, TransactionModalComponent, TipDirective, HelpTipComponent, SalaryModalComponent],
   templateUrl: './lancamentos.component.html',
   styleUrl: './lancamentos.component.css',
 })
@@ -48,7 +50,6 @@ export class LancamentosComponent {
   });
   readonly fmtBRL = fmtBRL;
 
-  readonly categoryMap = this.store.categoryMap;
   readonly categoryEntries = this.store.categoryEntries;
 
   readonly cards = this.store.cards;
@@ -124,7 +125,11 @@ export class LancamentosComponent {
     });
   });
 
+  /** Lista com compras no cartão: elas já contam no dia da compra, e a fatura fica fora da soma. */
+  readonly invoicePaymentsSkipped = computed(() => mixesPurchasesAndInvoices(this.filtered()));
+
   readonly groups = computed(() => {
+    const skipInvoicePayments = this.invoicePaymentsSkipped();
     const map = new Map<string, StoredTransaction[]>();
     for (const t of this.filtered()) {
       const key = t.date ?? this.calendar.dateForDay(t.day);
@@ -135,8 +140,7 @@ export class LancamentosComponent {
     return [...map.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, txs]) => {
-        const income = txs.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-        const expense = txs.filter((t) => t.amount < 0).reduce((s, t) => s + t.amount, 0);
+        const { income, expense } = ledgerTotals(txs, skipInvoicePayments);
         return {
           date,
           day: Number(date.slice(8, 10)),
@@ -151,8 +155,7 @@ export class LancamentosComponent {
 
   readonly summary = computed(() => {
     const txs = this.filtered();
-    const income = txs.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-    const expense = txs.filter((t) => t.amount < 0).reduce((s, t) => s + t.amount, 0);
+    const { income, expense } = ledgerTotals(txs, this.invoicePaymentsSkipped());
     return { income, expense, balance: income + expense, count: txs.length };
   });
 
@@ -251,11 +254,11 @@ export class LancamentosComponent {
   }
 
   catLabel(cat: CategoryKey): string {
-    return this.categoryMap()[cat]?.label ?? cat;
+    return this.store.allCategoryMap()[cat]?.label ?? cat;
   }
 
   catTone(cat: CategoryKey): string {
-    return this.categoryMap()[cat]?.tone ?? 'misc';
+    return this.store.allCategoryMap()[cat]?.tone ?? 'misc';
   }
 
   dayDateLabel(date: string): string {
@@ -295,8 +298,7 @@ export class LancamentosComponent {
 
   defaultDateForSelectedMonth(): string {
     const selectedMonth = this.calendar.selectedMonth();
-    const currentMonth = this.calendar.today().slice(0, 7);
-    const day = selectedMonth === currentMonth ? new Date().getDate() : 1;
-    return this.calendar.dateForDay(day);
+    const today = this.calendar.today();
+    return today.startsWith(selectedMonth) ? today : this.calendar.dateForDay(1);
   }
 }

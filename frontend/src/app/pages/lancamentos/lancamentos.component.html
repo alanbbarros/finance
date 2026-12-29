@@ -25,7 +25,14 @@
       <div class="pg-summary-val cm-val-pos num">{{ fmtBRL(summary().income) }}</div>
     </div>
     <div class="pg-summary-cell">
-      <div class="pg-summary-label">Despesas</div>
+      <div class="pg-summary-label">
+        Despesas
+        @if (invoicePaymentsSkipped()) {
+          <app-help-tip
+            text="As compras no cartão já contam no dia da compra. Por isso o pagamento da fatura aparece na lista, mas não entra na soma."
+          />
+        }
+      </div>
       <div class="pg-summary-val cm-val-neg num">{{ fmtBRL(summary().expense) }}</div>
     </div>
     <div class="pg-summary-cell">
