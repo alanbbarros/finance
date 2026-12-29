@@ -73,8 +73,10 @@ public class RecurringTransactionController {
     @Transactional
     public RecurringTransactionDto update(@PathVariable UUID id, @Valid @RequestBody RecurringTransactionRequest body) {
         RecurringTransaction recurring = find(id);
+        int previousDay = recurring.getDayOfMonth();
         apply(recurring, body);
         RecurringTransaction saved = repository.save(recurring);
+        materializationService.followNewDay(saved, previousDay);
         materializationService.refreshFuture(saved);
         return RecurringTransactionDto.from(saved);
     }

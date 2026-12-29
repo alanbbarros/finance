@@ -80,6 +80,28 @@ public class RecurringMaterializationService {
     }
 
     /**
+     * O dia da regra mudou: a ocorrência ajustada só em outro campo (o valor das
+     * férias, por exemplo) acompanha o dia novo. A que o dono mudou de data fica.
+     */
+    @Transactional
+    public void followNewDay(RecurringTransaction rule, int previousDay) {
+        if (rule.getDayOfMonth() == previousDay) return;
+        LocalDate today = LocalDate.now(clock);
+        transactionRepository
+                .findByRecurring_IdAndStatusAndRecurringCustomizedTrueAndDateGreaterThanEqual(
+                        rule.getId(), SCHEDULED, today)
+                .stream()
+                .filter(tx -> tx.getRecurringCompetence() != null)
+                .forEach(tx -> {
+                    YearMonth month = YearMonth.parse(tx.getRecurringCompetence());
+                    LocalDate date = occurrenceDate(month, rule.getDayOfMonth());
+                    if (tx.getDate().equals(occurrenceDate(month, previousDay)) && !date.isBefore(today)) {
+                        tx.setDate(date);
+                    }
+                });
+    }
+
+    /**
      * Gera uma ocorrência por mês da regra no intervalo. O mês (competência) é a
      * identidade dela: se já tem lançamento, mesmo movido de data, ou foi
      * excluído pelo dono, não gera outro (ADR 0025).

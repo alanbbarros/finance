@@ -114,6 +114,21 @@ class RecurringOccurrenceIT extends PostgresIntegrationTest {
         assertThat(occurrence(nextMonth.plusMonths(1)).getAmount()).isEqualByComparingTo("-110.00");
     }
 
+    /** Mês de férias: só o valor é diferente, então o dia novo da regra vale para ele também. */
+    @Test
+    void changingTheDayMovesTheMonthThatOnlyHasAnotherAmount() throws Exception {
+        YearMonth moved = nextMonth.plusMonths(1);
+        update(occurrence(nextMonth), nextMonth.atDay(10), "-135.50", "scheduled")
+                .andExpect(status().isOk());
+        update(occurrence(moved), moved.atDay(12), "-100.00", "scheduled").andExpect(status().isOk());
+
+        editRule("-100.00", 20, true);
+
+        assertThat(occurrence(nextMonth).getDate()).isEqualTo(nextMonth.atDay(20));
+        assertThat(occurrence(nextMonth).getAmount()).isEqualByComparingTo("-135.50");
+        assertThat(occurrence(moved).getDate()).isEqualTo(moved.atDay(12));
+    }
+
     @Test
     void changingTheDayDoesNotChargeAMonthAlreadyPaid() throws Exception {
         markDone(occurrence(nextMonth)).andExpect(status().isOk());

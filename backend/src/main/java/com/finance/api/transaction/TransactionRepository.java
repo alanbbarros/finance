@@ -39,6 +39,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
     void deleteByRecurring_IdAndStatusAndDateGreaterThanEqual(UUID recurringId, String status, LocalDate date);
 
+    List<Transaction> findByRecurring_IdAndStatusAndRecurringCustomizedTrueAndDateGreaterThanEqual(
+            UUID recurringId, String status, LocalDate date);
+
     void deleteByRecurring_IdAndStatusAndRecurringCustomizedFalseAndDateGreaterThanEqual(
             UUID recurringId, String status, LocalDate date);
 
