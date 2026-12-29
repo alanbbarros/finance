@@ -8,6 +8,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.finance.api.card.Card;
+import com.finance.api.card.CardBillingService;
 import com.finance.api.card.CardRepository;
 import com.finance.api.debt.dto.DebtAdvanceRequest;
 import com.finance.api.debt.dto.DebtDto;
@@ -34,6 +36,7 @@ class DebtControllerTest {
             installmentRepository,
             cardRepository,
             transactionRepository,
+            new CardBillingService(transactionRepository),
             TestClocks.saoPaulo("2026-06-15T12:00"));
 
     private Debt debt(UUID id, int pendingInstallments) {
@@ -148,6 +151,64 @@ class DebtControllerTest {
         assertThat(dto.remainingAmount()).isEqualByComparingTo("700.00");
         assertThat(dto.projectedTotalAmount()).isEqualByComparingTo("2000.00");
         assertThat(dto.savedAmount()).isEqualByComparingTo("100.00");
+    }
+
+    /** Fecha dia 8 e vence dia 16: em 15/06 a fatura aberta é a que fecha em 08/07. */
+    private Card card(Debt debt) {
+        Card card = new Card();
+        card.setId(UUID.randomUUID());
+        card.setCloseDay(8);
+        card.setInvoiceDue(16);
+        debt.setCard(card);
+        when(cardRepository.findForUpdate(card.getId())).thenReturn(Optional.of(card));
+        return card;
+    }
+
+    @Test
+    void payNextOnCardDebtGoesToTheOpenInvoice() {
+        Debt debt = debt(UUID.randomUUID(), 2);
+        Card card = card(debt);
+        card.getPaidInvoices().put(LocalDate.of(2026, 6, 8), new BigDecimal("300.00"));
+        stubFindAndSave(debt);
+
+        controller.payNext(debt.getId());
+
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+        verify(transactionRepository).save(captor.capture());
+        assertThat(captor.getValue().getCard()).isSameAs(card);
+    }
+
+    @Test
+    void advanceOnCardDebtRejectsDateInsidePaidInvoice() {
+        Debt debt = debt(UUID.randomUUID(), 2);
+        card(debt).getPaidInvoices().put(LocalDate.of(2026, 6, 8), new BigDecimal("300.00"));
+        stubFindAndSave(debt);
+        DebtInstallment last = debt.getInstallments().get(1);
+        when(installmentRepository.findById(last.getId())).thenReturn(Optional.of(last));
+
+        assertThatThrownBy(() -> controller.advance(
+                        debt.getId(),
+                        new DebtAdvanceRequest(
+                                List.of(last.getId()), new BigDecimal("650.00"), LocalDate.of(2026, 6, 5))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("fatura já paga");
+
+        verify(transactionRepository, never()).save(any(Transaction.class));
+        assertThat(last.getStatus()).isEqualTo("pending");
+    }
+
+    @Test
+    void advanceRejectsFutureDate() {
+        Debt debt = debt(UUID.randomUUID(), 2);
+        stubFindAndSave(debt);
+        DebtInstallment last = debt.getInstallments().get(1);
+
+        assertThatThrownBy(() -> controller.advance(
+                        debt.getId(),
+                        new DebtAdvanceRequest(
+                                List.of(last.getId()), new BigDecimal("650.00"), LocalDate.of(2026, 6, 16))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("futura");
     }
 
     @Test
