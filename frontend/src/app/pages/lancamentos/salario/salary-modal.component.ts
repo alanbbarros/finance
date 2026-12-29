@@ -20,7 +20,11 @@ import { CountUpDirective } from '../../../shared/directives/count-up.directive'
 import { FinanceStoreService } from '../../../services/finance-store.service';
 import { UiFeedbackService } from '../../../services/ui-feedback.service';
 import { SalaryApiService } from '../../../services/api/salary-api.service';
-import { RecurringApiService, RecurringPayload } from '../../../services/api/recurring-api.service';
+import {
+  ApiRecurringTransaction,
+  RecurringApiService,
+  RecurringPayload,
+} from '../../../services/api/recurring-api.service';
 import { fmtBRL } from '../../../data/finance.data';
 import {
   DEDUCTION_KIND_LABEL,
@@ -439,11 +443,23 @@ export class SalaryModalComponent {
     return false;
   }
 
+  /**
+   * Compara com o que está no servidor, e não com a lista da tela: se uma
+   * recarga anterior falhou, a lista não tem as recorrências do salário e
+   * tentar de novo criaria outras.
+   */
   private syncRecurring(profile: SalaryProfile): Observable<SalaryProfile> {
+    return this.recurringApi.list().pipe(
+      switchMap((recurring) => this.upsertRecurring(profile, recurring)),
+      switchMap((synced) => this.applyMonthAdjustments(synced).pipe(map(() => synced))),
+      switchMap((synced) => this.store.refreshRecurringAndTransactions().pipe(map(() => synced))),
+    );
+  }
+
+  private upsertRecurring(profile: SalaryProfile, recurring: ApiRecurringTransaction[]): Observable<SalaryProfile> {
     const b = salaryBreakdown(profile);
     const today = new Date();
     const startDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    const existing = new Set(this.store.recurring().map((r) => r.id));
     const payload = (label: string, amount: number, day: number): RecurringPayload => ({
       label,
       amount,
@@ -459,27 +475,18 @@ export class SalaryModalComponent {
 
     const upsert = (id: string | null, body: RecurringPayload) => {
       // Rede de segurança: reaproveita uma recorrência de salário com o mesmo nome em vez de duplicar.
-      if (!id || !existing.has(id)) {
-        id = this.store.recurring().find((r) => r.category === SALARY_CATEGORY && r.label === body.label)?.id ?? null;
-      }
-      if (id) {
-        const prev = this.store.recurring().find((r) => r.id === id)!;
-        return this.recurringApi.update(id, { ...body, startDate: prev.startDate });
-      }
-      return this.recurringApi.create(body);
+      const prev =
+        recurring.find((r) => r.id === id) ??
+        recurring.find((r) => r.category === SALARY_CATEGORY && r.label === body.label);
+      return prev
+        ? this.recurringApi.update(prev.id, { ...body, startDate: prev.startDate })
+        : this.recurringApi.create(body);
     };
 
     return forkJoin({
       adv: upsert(profile.advanceRecurringId, payload(SALARY_ADVANCE_LABEL, b.advance, profile.advance.day)),
       fin: upsert(profile.finalRecurringId, payload(SALARY_FINAL_LABEL, b.final, profile.finalDay)),
-    }).pipe(
-      switchMap(({ adv, fin }) =>
-        this.store
-          .refreshRecurringAndTransactions()
-          .pipe(map(() => ({ ...profile, advanceRecurringId: adv.id, finalRecurringId: fin.id }))),
-      ),
-      switchMap((synced) => this.applyMonthAdjustments(synced).pipe(map(() => synced))),
-    );
+    }).pipe(map(({ adv, fin }) => ({ ...profile, advanceRecurringId: adv.id, finalRecurringId: fin.id })));
   }
 
   /**
@@ -489,33 +496,35 @@ export class SalaryModalComponent {
   private applyMonthAdjustments(p: SalaryProfile): Observable<void> {
     const b = salaryBreakdown(p);
     const today = todayIso();
-    const updates = this.store
-      .transactions()
-      .filter(
-        (t) =>
-          t.status === 'scheduled' &&
-          t.date >= today &&
-          (t.recurringId === p.advanceRecurringId || t.recurringId === p.finalRecurringId),
-      )
-      .map((t) => {
-        const mp = monthPayments(p, t.date.slice(0, 7), b);
-        const amount = t.recurringId === p.advanceRecurringId ? mp.advance : mp.final;
-        return { t, amount };
-      })
-      .filter(({ t, amount }) => Math.abs(t.amount - amount) >= 0.009)
-      .map(({ t, amount }) =>
-        this.txApi.update(t.id, {
-          date: t.date,
-          amount,
-          category: t.category,
-          label: t.label,
-          status: t.status,
-          cardId: null,
-          thirdParty: false,
-        }),
-      );
-    if (!updates.length) return of(undefined);
-    return forkJoin(updates).pipe(switchMap(() => this.store.refreshRecurringAndTransactions()));
+    return this.txApi.list().pipe(
+      switchMap((transactions) => {
+        const updates = transactions
+          .filter(
+            (t) =>
+              t.status === 'scheduled' &&
+              t.date >= today &&
+              (t.recurringId === p.advanceRecurringId || t.recurringId === p.finalRecurringId),
+          )
+          .map((t) => {
+            const mp = monthPayments(p, t.date.slice(0, 7), b);
+            const amount = t.recurringId === p.advanceRecurringId ? mp.advance : mp.final;
+            return { t, amount };
+          })
+          .filter(({ t, amount }) => Math.abs(t.amount - amount) >= 0.009)
+          .map(({ t, amount }) =>
+            this.txApi.update(t.id, {
+              date: t.date,
+              amount,
+              category: t.category,
+              label: t.label,
+              status: 'scheduled',
+              cardId: null,
+              thirdParty: false,
+            }),
+          );
+        return updates.length ? forkJoin(updates).pipe(map(() => undefined)) : of(undefined);
+      }),
+    );
   }
 
   // ─── Helpers de template ───────────────────────────────────────────────────
