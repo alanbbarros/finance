@@ -30,8 +30,22 @@
                 />
               </div>
               <div class="gf-form-group">
-                <label class="gf-form-label">Slug</label>
-                <input class="gf-input" type="text" placeholder="pets" [(ngModel)]="form.slug" name="cm-slug" />
+                <label class="gf-form-label">
+                  Slug
+                  @if (editingId()) {
+                    <app-help-tip
+                      text="Fixo depois de criado: é por ele que os lançamentos acham a categoria. Para renomear, troque o nome."
+                    />
+                  }
+                </label>
+                <input
+                  class="gf-input"
+                  type="text"
+                  placeholder="pets"
+                  [(ngModel)]="form.slug"
+                  name="cm-slug"
+                  [readonly]="editingId() !== null"
+                />
               </div>
             </div>
 

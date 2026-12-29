@@ -27,6 +27,8 @@ public class SentryScrubber implements SentryOptions.BeforeSendCallback {
             Map.entry(Pattern.compile("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+"), "[email]"),
             // Detalhe de constraint do Postgres: "Key (description)=(Mercado X)".
             Map.entry(Pattern.compile("\\)=\\([^)]*\\)"), ")=([dado])"),
+            // Outro detalhe de constraint do Postgres, com a linha inteira: "Failing row contains (1, Mercado X, ...)".
+            Map.entry(Pattern.compile("(?s)(Failing row contains )\\(.*\\)"), "$1([dado])"),
             // 1.234,56 · 1234,56 · 1234.56 · -10.00, sem pegar pedaço de data
             // (15.12.2026) nem de IP (192.168.10.20).
             Map.entry(

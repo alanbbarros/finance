@@ -4,8 +4,6 @@ import com.finance.api.config.TimeConfig;
 import com.finance.api.monitoring.HealthchecksPinger;
 import java.time.Clock;
 import java.time.LocalDate;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +30,7 @@ public class PayrollDebtService {
         this.healthchecks = healthchecks;
     }
 
-    @EventListener(ApplicationReadyEvent.class)
+    // Também roda na subida (StartupJobs).
     @Scheduled(cron = "0 10 0 * * *", zone = TimeConfig.ZONE_ID)
     @Transactional
     public void settleDueInstallments() {

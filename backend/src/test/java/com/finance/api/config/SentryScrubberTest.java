@@ -81,5 +81,9 @@ class SentryScrubberTest {
     void masksPostgresConstraintDetails() {
         assertThat(SentryScrubber.mask("Detail: Key (description, amount)=(Mercado X, 10.50) already exists."))
                 .isEqualTo("Detail: Key (description, amount)=([dado]) already exists.");
+        assertThat(SentryScrubber.mask("ERROR: new row violates check constraint \"amount_positive\"\n"
+                        + "  Detail: Failing row contains (7, Mercado X (centro), 1050, null)."))
+                .isEqualTo("ERROR: new row violates check constraint \"amount_positive\"\n"
+                        + "  Detail: Failing row contains ([dado]).");
     }
 }

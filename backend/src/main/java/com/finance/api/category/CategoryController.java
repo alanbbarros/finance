@@ -49,8 +49,9 @@ public class CategoryController {
     @PutMapping("/{id}")
     public CategoryDto update(@PathVariable UUID id, @Valid @RequestBody CategoryRequest body) {
         Category c = find(id);
-        if (!c.getSlug().equals(body.slug()) && repository.existsBySlug(body.slug())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Slug já existe: " + body.slug());
+        // Lançamentos, orçamento e dívidas guardam o slug como texto: trocar deixaria todos sem categoria.
+        if (!c.getSlug().equals(body.slug())) {
+            throw new IllegalArgumentException("O slug não muda depois de criado. Para renomear, troque só o nome.");
         }
         apply(c, body);
         return CategoryDto.from(repository.save(c));
