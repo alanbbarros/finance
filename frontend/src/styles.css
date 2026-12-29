@@ -279,7 +279,7 @@ app-root {
 /* ─── Topbar (shared by all pages) ─────────────────────────────────────── */
 .cm-topbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   gap: 18px;
   padding: 10px 16px;
@@ -397,19 +397,17 @@ app-root {
   color: var(--ink);
   font-weight: 500;
 }
-:is(app-dashboard, app-orcamento) .cm-topbar {
-  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
-}
-app-dashboard .cm-month-stepper {
+.cm-topbar-right,
+.cm-month-stepper {
   white-space: nowrap;
 }
 
 @media (max-width: 1100px) {
-  :is(app-dashboard, app-orcamento) .cm-topbar {
+  .cm-topbar {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 10px;
   }
-  :is(app-dashboard, app-orcamento) .cm-topbar-tabs {
+  .cm-topbar-tabs {
     grid-row: 2;
     grid-column: 1 / -1;
     overflow-x: auto;
@@ -418,20 +416,20 @@ app-dashboard .cm-month-stepper {
 }
 
 @media (max-width: 620px) {
-  :is(app-dashboard, app-orcamento) .cm-topbar {
+  .cm-topbar {
     padding: 10px;
   }
-  :is(app-dashboard, app-orcamento) .cm-topbar-left {
+  .cm-topbar-left {
     gap: 6px;
   }
-  :is(app-dashboard, app-orcamento) .cm-brand-stack {
+  .cm-brand-stack {
     display: none;
   }
-  :is(app-dashboard, app-orcamento) .cm-topbar-right {
+  .cm-topbar-right {
     gap: 5px;
     flex-wrap: wrap;
   }
-  app-dashboard .cm-step-label {
+  .cm-step-label {
     padding: 0 3px;
     font-size: 11px;
   }
