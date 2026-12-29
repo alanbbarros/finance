@@ -49,7 +49,10 @@ Nunca cole segredo no chat nem em arquivo do repositório. Os comandos
      bucket**, tipo **Write Only**. Anote o *keyID* e a *applicationKey* (a
      chave só aparece uma vez).
 4. **Healthchecks.io**: *Add Check* com nome `finance-backup`, *Period* 1 dia,
-   *Grace* 2 horas, e-mail como integração. Copie a *ping URL*.
+   *Grace* **12 horas**, e-mail como integração. Copie a *ping URL*. O cron do
+   GitHub atrasa: agendado para 03:15, o backup tem rodado entre 9h e 14h de
+   Brasília, e um dia pode cair 27 horas depois do anterior. Com 2 horas de
+   folga o alerta dispararia à toa.
 5. **Environment `backup` no GitHub** (*Settings → Environments → New
    environment*), com *Deployment branches* = **Selected branches → `main`**.
    Depois, na raiz do repo:

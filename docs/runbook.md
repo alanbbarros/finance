@@ -101,6 +101,11 @@ mesma imagem (pelo digest) daquele deploy. Ele guarda só alguns deploys
 recentes, conforme o plano
 ([render.com/docs/rollbacks](https://render.com/docs/rollbacks)).
 
+Antes da opção 2, veja em *Actions* > *deploy* se há um run parado em
+*Waiting*. Só um deploy roda por vez: enquanto ele espera aprovação, o
+rollback fica na fila atrás dele. *Review deployments* > **Reject** (ou
+*Cancel workflow*) libera a fila.
+
 **Opção 2, pelo GitHub (qualquer versão publicada):** *Actions* > *deploy* >
 *Run workflow* na `main`:
 

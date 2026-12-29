@@ -100,7 +100,8 @@ Legenda: ✅ feita · 🔄 em andamento · ⬜ não iniciada
 - [x] Aviso ao Healthchecks.io nas rotinas diárias do app (#80)
 - [ ] Healthchecks.io: ping key no Render (você)
 - [x] Workflow de backup diário criptografado e script de teste de restauração (#66)
-- [ ] Backup ligado no Backblaze B2 e primeiro teste de restauração ([backup.md](backup.md))
+- [x] Backup ligado no Backblaze B2, diário desde 19/12/2026 (você)
+- [ ] Primeiro teste de restauração ([backup.md](backup.md))
 
 ## 9. Playbook para o SaaS ⬜
 
@@ -128,7 +129,7 @@ nos ADRs 0028–0032 (propostos).
   recebimentos e pagamentos pelo WhatsApp
   - [x] Projeção da Visão no backend: "Livre até o próximo salário" e a
     projeção de 30/60/90 dias em `GET /api/projection` (#78)
-  - [ ] Entrada atrasada não marcada conta como "a receber" na projeção,
+  - [x] Entrada atrasada não marcada conta como "a receber" na projeção,
     com "A confirmar" (Recebi/Paguei) na Visão (#83)
 - [ ] E. IA (com ADR de custo)
 - [ ] F. Conciliação com a fatura (opcional)
