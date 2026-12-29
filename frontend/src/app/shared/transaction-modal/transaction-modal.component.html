@@ -26,7 +26,14 @@
         <div class="gf-form-row gf-form-row--2">
           <div class="gf-form-group">
             <label class="gf-form-label" for="launch-date">{{ form.recurring ? 'Início' : 'Data' }}</label>
-            <input class="gf-input" type="date" id="launch-date" [(ngModel)]="form.date" name="date" />
+            <input
+              class="gf-input"
+              type="date"
+              id="launch-date"
+              [ngModel]="form.date"
+              (ngModelChange)="changeDate($event)"
+              name="date"
+            />
           </div>
           <div class="gf-form-group">
             <label class="gf-form-label">Tipo</label>
@@ -201,7 +208,7 @@
                 <button
                   class="filter-btn"
                   [class.filter-btn--active]="form.status === s.v"
-                  (click)="form.status = $any(s.v)"
+                  (click)="chooseStatus($any(s.v))"
                 >
                   {{ s.l }}
                 </button>

@@ -148,6 +148,7 @@ de verdade com as migrations do Flyway, entao precisam do Docker rodando.
 | `debt-insights.spec.ts` | Saldo devedor, economia, custo projetado e selecao das ultimas parcelas |
 | `CardInvoiceCashIT` | Fatura x caixa no Postgres real: um unico evento de caixa por fatura paga |
 | `RecurringMaterializationIT` | Recorrencias no Postgres real: idempotencia, fim de mes, parcelas |
+| `RecurringOccurrenceIT` | Excluir, mover, ajustar ou pagar antes uma ocorrencia nao gera outra no lugar |
 | `PayrollDebtIT` | Consignado no Postgres real: baixa sem evento de caixa |
 | `SettlementIT` | Acerto no Postgres real: Pix liquido, sem confirmar duas vezes, desfazer |
 | `e2e/smoke.spec.ts` | Todas as telas abrem sem erro de JS nem chamada de API falhando |
@@ -220,8 +221,13 @@ O residuo de centavos e aceito: R$ 1.000 em 3x vira 3 parcelas de R$ 333,33
 - Dia de vencimento >= 28 que cai em fim de semana **antecipa para sexta**;
   dia maior que o mes e ajustado para o ultimo dia.
 - Recorrencias com contador geram rotulos "Parcela k/n" e param na ultima.
-- Nao ha duplicacao: cada (regra, data) gera no maximo um lancamento. Editar
-  uma regra apaga os agendados futuros e regenera.
+- Cada regra gera no maximo um lancamento por mes (ADR 0025). Mover a data de
+  uma ocorrencia nao cria outra, e excluir uma ocorrencia pula aquele mes.
+- Editar uma regra refaz os agendados futuros, menos os que foram ajustados a
+  mao. Pausar ou remover a regra apaga todos os agendados futuros.
+- Confirmar uma conta (fora do cartao) antes do vencimento traz a data para
+  hoje: e quando o dinheiro se move. Um lancamento da conta nao pode ser
+  `done` com data futura.
 
 ### Dividas
 

@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface TransactionRepository extends JpaRepository<Transaction, UUID> {
 
@@ -20,13 +21,26 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     @EntityGraph(attributePaths = {"card", "recurring"})
     Optional<Transaction> findWithRelationsById(UUID id);
 
-    boolean existsByRecurringAndDate(RecurringTransaction recurring, LocalDate date);
+    /**
+     * A regra já tem lançamento neste mês? Vale a competência; lançamento sem
+     * competência (gravado por uma versão anterior do app) vale pela data.
+     */
+    @Query("""
+            select count(t) > 0 from Transaction t
+            where t.recurring = :rule
+              and (t.recurringCompetence = :competence
+                   or (t.recurringCompetence is null and t.date between :monthStart and :monthEnd))
+            """)
+    boolean existsOccurrence(RecurringTransaction rule, String competence, LocalDate monthStart, LocalDate monthEnd);
 
     boolean existsByCard(Card card);
 
     List<Transaction> findByCardAndDateLessThanEqualOrderByDateAscIdAsc(Card card, LocalDate date);
 
     void deleteByRecurring_IdAndStatusAndDateGreaterThanEqual(UUID recurringId, String status, LocalDate date);
+
+    void deleteByRecurring_IdAndStatusAndRecurringCustomizedFalseAndDateGreaterThanEqual(
+            UUID recurringId, String status, LocalDate date);
 
     @EntityGraph(attributePaths = {"card", "recurring"})
     List<Transaction> findByCardAndDateBetweenOrderByDateAscIdAsc(Card card, LocalDate start, LocalDate end);

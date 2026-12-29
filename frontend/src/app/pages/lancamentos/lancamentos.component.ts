@@ -176,7 +176,9 @@ export class LancamentosComponent {
     if (this.feedback.isPending(`transaction:remove:${tx.id}`)) return;
     const ok = await this.confirm.ask({
       title: 'Remover lançamento?',
-      message: `"${tx.label}" (${fmtBRL(tx.amount, { sign: true })}) será removido do livro-caixa.`,
+      message: tx.recurringId
+        ? `Só este lançamento de "${tx.label}" (${this.dayDateLabel(tx.date)}, ${fmtBRL(tx.amount, { sign: true })}) sai. A recorrência continua nos outros meses.`
+        : `"${tx.label}" (${fmtBRL(tx.amount, { sign: true })}) será removido do livro-caixa.`,
       confirmLabel: 'Remover',
       tone: 'danger',
     });

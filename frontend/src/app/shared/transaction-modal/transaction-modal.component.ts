@@ -28,6 +28,8 @@ export class TransactionModalComponent {
   readonly editingId = signal<string | null>(null);
   readonly formError = signal<string | null>(null);
   form = this.blankForm();
+  /** O usuário escolheu o status (ou está editando): mudar a data não troca mais. */
+  private statusChosen = false;
 
   private blankForm() {
     return {
@@ -57,7 +59,9 @@ export class TransactionModalComponent {
       date,
       dayOfMonth: Number(date.slice(8, 10)),
       category: firstCat,
+      status: this.statusFor(date),
     };
+    this.statusChosen = false;
     this.editingId.set(null);
     this.formError.set(null);
     this.drawerOpen.set(true);
@@ -77,6 +81,7 @@ export class TransactionModalComponent {
       thirdParty: !!tx.thirdParty,
       dayOfMonth: tx.day,
     };
+    this.statusChosen = true;
     this.editingId.set(tx.id);
     this.formError.set(null);
     this.drawerOpen.set(true);
@@ -101,9 +106,25 @@ export class TransactionModalComponent {
       totalInstallments: rule.totalInstallments ?? 12,
       active: rule.active,
     };
+    this.statusChosen = true;
     this.editingId.set(rule.id);
     this.formError.set(null);
     this.drawerOpen.set(true);
+  }
+
+  changeDate(date: string) {
+    this.form.date = date;
+    if (date && !this.statusChosen) this.form.status = this.statusFor(date);
+  }
+
+  chooseStatus(status: TransactionStatus) {
+    this.form.status = status;
+    this.statusChosen = true;
+  }
+
+  /** Data futura ainda não aconteceu: "realizado" sumiria dos previstos sem entrar no saldo. */
+  private statusFor(date: string): TransactionStatus {
+    return date > this.calendar.today() ? 'scheduled' : 'done';
   }
 
   openCategories() {
