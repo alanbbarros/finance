@@ -359,9 +359,16 @@ export class DashboardComponent {
       debts: this.store.debts(),
       months: data.horizon.spendingMonths,
       overdueIncomes: data.pendingConfirmations.filter((item) => item.kind === 'income' && !done.has(item.id)),
-      today: this.today,
+      today: data.today,
     });
   });
+
+  /**
+   * O "hoje" do topo é o da resposta do backend. Com o app aberto na virada do
+   * dia, o do front fica no dia anterior, e um salário que virou atrasado
+   * contaria duas vezes: como entrada de hoje e como entrada em atraso.
+   */
+  readonly projectionToday = computed(() => this.projectionData()?.today ?? this.today);
 
   private readonly doneIds = computed(
     () =>

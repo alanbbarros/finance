@@ -1,8 +1,8 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { addDays, daysBetween } from '../../../data/cash-timeline';
-import { daysInMonth, fmtBRL } from '../../../data/finance.data';
-import { PAYDAYS, PaydayCheckpoint, PaydayFlow, PaydayOutlook } from '../../../data/paydays';
+import { daysBetween } from '../../../data/cash-timeline';
+import { fmtBRL } from '../../../data/finance.data';
+import { PaydayCheckpoint, PaydayFlow, PaydayOutlook, cycleStart } from '../../../data/paydays';
 import { UpcomingGroup } from '../../../data/timeline-lenses';
 import type { FreeUntilIncome } from '../../../services/api/projection-api.service';
 import { CountUpDirective } from '../../../shared/directives/count-up.directive';
@@ -59,15 +59,7 @@ export class PaydayStripComponent {
     const next = this.points()[0];
     if (!next) return null;
     const today = this.today();
-    const day = Number(today.slice(8, 10));
-    const month = today.slice(0, 7);
-    let start: string;
-    if (day > PAYDAYS[0]) {
-      start = `${month}-${String(PAYDAYS[0]).padStart(2, '0')}`;
-    } else {
-      const prev = addDays(`${month}-01`, -1).slice(0, 7);
-      start = `${prev}-${String(Math.min(PAYDAYS[1], daysInMonth(prev))).padStart(2, '0')}`;
-    }
+    const start = cycleStart(today, next.date);
     const length = Math.max(1, daysBetween(start, next.date));
     const elapsed = Math.min(length, Math.max(0, daysBetween(start, today)));
     const progress = elapsed / length;

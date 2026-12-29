@@ -94,7 +94,7 @@
         [upcoming]="upcoming()"
         [cards]="cards()"
         [transactions]="transactions()"
-        [today]="today"
+        [today]="projectionToday()"
         [categoryLabel]="catLabelFn"
         [categoryTone]="catToneFn"
         (edit)="transactionModal.openEdit($event)"
@@ -111,7 +111,7 @@
         [due]="dueUntilIncome()"
         [outlook]="outlook()"
         [loading]="projectionLoading()"
-        [today]="today"
+        [today]="projectionToday()"
         [selectedDate]="selectedDayData().date"
         (openDate)="openPayday($event)"
       />
