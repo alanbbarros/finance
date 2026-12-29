@@ -64,6 +64,41 @@ describe('projectedInvoiceTransactions', () => {
     expect(out[0].date).toBe('2026-03-10');
   });
 
+  it('compra parcelada pesa em todas as faturas ate a ultima parcela, nao so na aberta', () => {
+    // 4x de 200 a partir da fatura de 08/12; fevereiro ja foi pago adiantado.
+    const out = projectedInvoiceTransactions(
+      [
+        card({
+          openInvoice: { closeDate: '2026-12-08', dueDate: '2026-12-16', total: 200 },
+          paidCloseDates: ['2027-02-08'],
+          installments: [
+            { label: 'Notebook', remaining: 4, monthly: 200, firstCloseDate: '2026-12-08', installmentCount: 4 },
+            { label: 'Sem agenda', remaining: 2, monthly: 999 },
+          ],
+        }),
+      ],
+      '2026-12-01',
+      [
+        {
+          id: 'jan',
+          date: '2026-12-20',
+          day: 20,
+          amount: -50,
+          label: 'Mercado',
+          category: '',
+          status: 'done',
+          cardId: 'c1',
+        },
+      ],
+    );
+
+    expect(out.map((o) => [o.date, o.amount])).toEqual([
+      ['2026-12-16', -200],
+      ['2027-01-16', -250],
+      ['2027-03-16', -200],
+    ]);
+  });
+
   it('projeta as faturas seguintes a aberta somando os lancamentos de cada ciclo', () => {
     const tx = (id: string, date: string, amount: number, cardId = 'c1'): Transaction => ({
       id,
