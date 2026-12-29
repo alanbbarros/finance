@@ -326,12 +326,10 @@
   text-transform: uppercase;
 }
 .tl-kpi small {
-  overflow: hidden;
   color: var(--muted);
   font-size: 11px;
   line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 @keyframes tl-label-in {

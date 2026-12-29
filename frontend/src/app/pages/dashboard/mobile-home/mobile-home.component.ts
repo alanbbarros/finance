@@ -1,7 +1,8 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CreditCard, fmtBRL } from '../../../data/finance.data';
-import type { FreeUntilIncome, HorizonProjection } from '../../../services/api/projection-api.service';
+import { PaydayOutlook, PaydayTone } from '../../../data/paydays';
+import type { FreeUntilIncome } from '../../../services/api/projection-api.service';
 import { UpcomingGroup } from '../../../data/timeline-lenses';
 import { StoredTransaction } from '../../../services/finance-store.service';
 import { CountUpDirective } from '../../../shared/directives/count-up.directive';
@@ -44,10 +45,10 @@ export class MobileHomeComponent {
   readonly balance = input<number | null>(null);
   /** null = a primeira resposta do backend ainda não chegou (ou falhou). */
   readonly free = input<MobileFree | null>(null);
-  /** null = a janela escolhida ainda não chegou. */
-  readonly projection = input<HorizonProjection | null>(null);
+  /** null = ainda sem a resposta do backend. */
+  readonly outlook = input<PaydayOutlook | null>(null);
   readonly projectionLoading = input(false);
-  readonly days = input<30 | 60 | 90>(30);
+  readonly days = input(30);
   readonly upcoming = input<UpcomingGroup[]>([]);
   readonly cards = input<CreditCard[]>([]);
   readonly transactions = input<StoredTransaction[]>([]);
@@ -55,14 +56,12 @@ export class MobileHomeComponent {
   readonly categoryLabel = input.required<(category: string) => string>();
   readonly categoryTone = input.required<(category: string) => string>();
 
-  readonly daysChange = output<30 | 60 | 90>();
   readonly edit = output<StoredTransaction>();
   readonly openDate = output<string>();
 
   readonly fmtBRL = fmtBRL;
   readonly ddmm = ddmm;
   readonly invoiceWhen = invoiceWhen;
-  readonly dayOptions = [30, 60, 90] as const;
 
   readonly showAllUpcoming = signal(false);
 
@@ -93,6 +92,22 @@ export class MobileHomeComponent {
 
   monthShort(date: string): string {
     return MONTH_SHORT.format(new Date(date + 'T12:00:00')).replace('.', '');
+  }
+
+  /** Os próximos quatro dias de pagamento. */
+  readonly paydays = computed(() => this.outlook()?.checkpoints.slice(0, 4) ?? []);
+
+  readonly spendingNote = computed(() => {
+    const spending = this.outlook()?.spending;
+    if (!spending || spending.mode === 'none') return null;
+    const daily = fmtBRL(spending.daily ?? 0);
+    return spending.mode === 'budget'
+      ? `Já desconta o dia a dia pelo teto do Orçamento (${daily} por dia).`
+      : `Já desconta o dia a dia no seu ritmo: ${daily} por dia.`;
+  });
+
+  toneText(tone: PaydayTone): string {
+    return tone === 'short' ? 'Fica negativo' : tone === 'tight' ? 'Apertado' : 'Folga';
   }
 
   countdown(days: number | null): string {

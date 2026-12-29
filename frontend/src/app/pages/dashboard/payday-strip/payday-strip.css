@@ -1,0 +1,233 @@
+/* ─── Topo da Visão: hoje + dias 15 e 30 ─────────────────────────────────── */
+:host {
+  display: block;
+}
+.pd {
+  display: grid;
+  grid-template-columns: minmax(250px, 296px) minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 28px);
+  align-items: start;
+}
+.pd-eyebrow {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.is-neg {
+  color: var(--negative);
+}
+
+/* Hoje */
+.pd-now {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding-top: 6px;
+}
+.pd-today {
+  display: grid;
+  gap: 4px;
+}
+.pd-balance {
+  font-size: clamp(30px, 2.6vw, 42px);
+  font-weight: 620;
+  letter-spacing: -0.06em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.pd-due-today {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.pd-due-today b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.pd-cycle {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px 13px;
+  border-radius: var(--r-md);
+  background: var(--positive-bg);
+  --c: var(--positive);
+}
+.pd-cycle.is-short {
+  background: var(--negative-bg);
+  --c: var(--negative);
+}
+.pd-cycle-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pd-cycle-head .pd-eyebrow {
+  color: var(--c);
+}
+.pd-cycle-left {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.pd-cycle-bar {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--c) 18%, var(--surface));
+}
+.pd-cycle-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c);
+  transition: width 600ms cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+.pd-cycle-dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -3px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.pd-free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  cursor: default;
+}
+.pd-free > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c);
+}
+.pd-free strong {
+  font-size: clamp(20px, 1.6vw, 25px);
+  font-weight: 620;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  color: var(--c);
+  white-space: nowrap;
+}
+.pd-free small {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+/* Telas médias: o "hoje" vira uma faixa acima da tabela */
+@media (max-width: 1180px) {
+  .pd {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pd-now {
+    grid-template-columns: auto minmax(240px, 360px) minmax(0, 1fr);
+    align-items: center;
+    gap: 14px 24px;
+    padding-top: 0;
+  }
+}
+@media (max-width: 900px) {
+  .pd-now {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
+/* Contas até o próximo pagamento: saldo − contas = livre */
+.pd-due {
+  display: grid;
+  gap: 1px;
+  margin-top: 2px;
+}
+.pd-due-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.pd-due-head b {
+  font-weight: 650;
+  color: var(--negative);
+}
+.pd-due-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.pd-due-row:hover {
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+}
+.pd-due-date {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.pd-due-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-due-amount {
+  color: var(--ink);
+}
+.pd-due-row.is-late .pd-due-date,
+.pd-due-row.is-late .pd-due-label {
+  color: var(--warning);
+  font-weight: 600;
+}
+.pd-due-more {
+  padding: 1px 0 0 46px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pd-free {
+  padding-top: 8px;
+  border-top: 1px dashed color-mix(in oklab, var(--c) 35%, transparent);
+}
+.pd-free-note {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Antes da primeira resposta do backend: o lugar guardado, para nada pular */
+.pd-skel {
+  border-radius: var(--r-md);
+  background: linear-gradient(100deg, var(--surface) 40%, var(--surface-2) 50%, var(--surface) 60%) 0 0 / 300% 100%;
+  animation: pd-shimmer 1.4s linear infinite;
+}
+.pd-skel--cycle {
+  min-height: 210px;
+}
+.pd-skel--rail {
+  min-height: 360px;
+}
+@keyframes pd-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-skel {
+    animation: none;
+  }
+}

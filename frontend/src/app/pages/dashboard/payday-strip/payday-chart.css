@@ -1,0 +1,128 @@
+/* Gráfico: saldo dia a dia, por trás das colunas */
+.pd-chart {
+  position: absolute;
+  left: var(--lw);
+  right: 0;
+  top: calc(var(--h-date) + 9px);
+  height: calc(var(--h-chart) - 18px);
+  color: var(--accent);
+  pointer-events: none;
+}
+.pd-chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pd-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.pd-zero {
+  stroke: var(--negative);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.pd-dot {
+  --tc: var(--positive);
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--tc);
+  box-shadow: 0 0 0 2px var(--surface);
+  transition: transform 160ms;
+}
+.pd-dot[data-tone='tight'] {
+  --tc: var(--warning);
+}
+.pd-dot[data-tone='short'] {
+  --tc: var(--negative);
+}
+.pd-dot.is-hover {
+  transform: scale(1.4);
+}
+.pd-dot--today {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border: 1.5px solid var(--ink-2);
+  background: var(--surface);
+}
+.pd-dot--low {
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border: 1.5px solid var(--tc);
+  background: var(--surface);
+}
+.pd-hoje {
+  position: absolute;
+  left: -8px;
+  transform: translate(-100%, -50%);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+  font-size: 11px;
+  color: var(--muted);
+}
+.pd-foot a {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.pd-foot .is-warn {
+  color: var(--warning);
+}
+.pd-foot-hint {
+  margin-left: auto;
+}
+
+/* Resumo da saúde no cabeçalho */
+.pd-verdict {
+  --tc: var(--positive);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tc);
+}
+.pd-verdict[data-tone='tight'] {
+  --tc: var(--warning);
+}
+.pd-verdict[data-tone='short'] {
+  --tc: var(--negative);
+}
+.pd-verdict i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tc);
+}
+
+/* Colunas estreitas (≈1280px): a contagem de dias sai do cabeçalho */
+.pd-col {
+  container-type: inline-size;
+}
+@container (max-width: 150px) {
+  .pd-r--date small {
+    display: none;
+  }
+}

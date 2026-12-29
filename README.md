@@ -145,6 +145,7 @@ de verdade com as migrations do Flyway, entao precisam do Docker rodando.
 | `projections.spec.ts` | Vencimentos de faturas em aberto |
 | `cash-timeline.spec.ts` | Saldo-base e movimentos de caixa da Visao |
 | `mobile-home.spec.ts` | Visao no celular: fatura em destaque de cada cartao e ultimas movimentacoes |
+| `paydays.spec.ts` | Dias 15 e 30 na Visao: saldo previsto, menor saldo do ciclo, dia a dia estimado e atrasados |
 | `budget-plan.spec.ts` | Base do mes (renda x compromissos), envelopes por categoria, progresso do mes |
 | `debt-insights.spec.ts` | Saldo devedor, economia, custo projetado e selecao das ultimas parcelas |
 | `CardInvoiceCashIT` | Fatura x caixa no Postgres real: um unico evento de caixa por fatura paga |

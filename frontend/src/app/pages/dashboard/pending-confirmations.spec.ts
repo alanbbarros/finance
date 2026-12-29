@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { computed, signal } from '@angular/core';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import type { PendingConfirmation } from '../../services/api/projection-api.service';
-import { confirmPending, confirmationNotices, incomeTipFor, withSignOf } from './pending-confirmations';
+import { confirmPending, confirmationNotices, withSignOf } from './pending-confirmations';
 
 // Valores e nomes inventados.
 const salary: PendingConfirmation = {
@@ -107,23 +107,5 @@ describe('withSignOf', () => {
   it('mantém o sinal do lançamento no valor digitado', () => {
     expect(withSignOf(3000, 2875.4)).toBe(2875.4);
     expect(withSignOf(-99.9, 110)).toBe(-110);
-  });
-});
-
-describe('incomeTipFor', () => {
-  it('explica a parte atrasada das entradas', () => {
-    expect(incomeTipFor({ end: '2027-01-15', overdueIncomes: 3000, overdueIncomeCount: 1 })).toBe(
-      'Salários e outras entradas agendadas até 15/01, somados ao saldo de hoje. ' +
-        'Inclui R$ 3.000,00 de uma entrada atrasada que ainda não foi marcada como recebida',
-    );
-    expect(incomeTipFor({ end: '2027-01-15', overdueIncomes: 3500, overdueIncomeCount: 2 })).toContain(
-      'Inclui R$ 3.500,00 de 2 entradas atrasadas que ainda não foram marcadas como recebidas',
-    );
-  });
-
-  it('sem atraso, a dica de sempre', () => {
-    expect(incomeTipFor({ end: '2027-01-15', overdueIncomes: 0, overdueIncomeCount: 0 })).toBe(
-      'Salários e outras entradas agendadas até 15/01, somados ao saldo de hoje',
-    );
   });
 });

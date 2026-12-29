@@ -15,16 +15,16 @@ import { filter, map } from 'rxjs';
 import { CalendarService } from '../../services/calendar.service';
 import { CashBalanceApiService } from '../../services/api/cash-balance-api.service';
 import { ProjectionApiService } from '../../services/api/projection-api.service';
-import { RouterLink } from '@angular/router';
 import { FinanceStoreService } from '../../services/finance-store.service';
 import { ThemeService } from '../../services/theme.service';
 import { ViewportService } from '../../services/viewport.service';
 import { MobileHomeComponent } from './mobile-home/mobile-home.component';
+import { PaydayStripComponent } from './payday-strip/payday-strip.component';
+import { PAYDAY_HORIZON_DAYS, paydayOutlook } from '../../data/paydays';
 import { TopbarComponent } from '../../shared/topbar/topbar.component';
 import { TransactionModalComponent } from '../../shared/transaction-modal/transaction-modal.component';
 import { TipDirective } from '../../shared/directives/tip.directive';
 import { CurrencyInputDirective } from '../../shared/directives/currency-input.directive';
-import { ScrollFadeDirective } from '../../shared/directives/scroll-fade.directive';
 import {
   CashBalanceReference,
   CashEvent,
@@ -49,7 +49,6 @@ import {
   spendingItems,
   spendingSeries,
   upcomingPayments,
-  UpcomingGroup,
 } from '../../data/timeline-lenses';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { DayFlowPanelComponent, DayJump, SlideDirection } from './day-flow-panel.component';
@@ -61,14 +60,8 @@ import { CartoesChartComponent } from './timeline/cartoes-chart.component';
 import { ddmm } from './timeline/timeline-frame';
 import { CategoryKey, buildCalendarCells, categoryDotKind, fmtBRL, fmtBRLshort } from '../../data/finance.data';
 import { projectedInvoiceTransactions } from '../../data/projections';
-import { INITIAL_PROJECTION_STATE, horizonFor, trackProjection } from './projection-state';
-import {
-  ConfirmationNotice,
-  confirmPending,
-  confirmationNotices,
-  incomeTipFor,
-  withSignOf,
-} from './pending-confirmations';
+import { INITIAL_PROJECTION_STATE, trackProjection } from './projection-state';
+import { ConfirmationNotice, confirmPending, confirmationNotices, withSignOf } from './pending-confirmations';
 import { UiFeedbackService } from '../../services/ui-feedback.service';
 
 type View = 'timeline' | 'calendar';
@@ -141,13 +134,13 @@ export interface LedgerDay {
   isReference: boolean;
   rows: LedgerRow[];
   net: number;
-  summary: { value: number | null; text?: string; caption: string; neg?: boolean };
+  /** quiet: o saldo não mudou no dia (só compras no cartão, por exemplo). */
+  summary: { value: number | null; text?: string; caption: string; neg?: boolean; quiet?: boolean };
 }
 
 const WEEKDAY = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });
 const LONG_DATE = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 const SHORT_MONTH = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' });
-const MONTH_NAME = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
 
 @Component({
   selector: 'app-dashboard',
@@ -159,8 +152,6 @@ const MONTH_NAME = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
     TransactionModalComponent,
     CountUpDirective,
     TipDirective,
-    ScrollFadeDirective,
-    RouterLink,
     DayFlowPanelComponent,
     DayLensPanelComponent,
     CaixaChartComponent,
@@ -168,12 +159,11 @@ const MONTH_NAME = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
     CompromissosChartComponent,
     CartoesChartComponent,
     MobileHomeComponent,
+    PaydayStripComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrls: [
     './dashboard.component.css',
-    './dashboard-now.css',
-    './dashboard-horizon.css',
     './dashboard-card.css',
     './dashboard-legend.css',
     './dashboard-activity.css',
@@ -204,9 +194,8 @@ export class DashboardComponent {
   readonly calMode = signal<CalMode>('heatmap');
   readonly lens = signal<Lens>('caixa');
   readonly periodMode = signal<PeriodMode>('month');
-  /** How far ahead "comprometido" looks, in days. */
-  readonly committedDays = signal<30 | 60 | 90>(30);
-  readonly COMMITTED_OPTIONS = [30, 60, 90] as const;
+  /** Janela da lista "A pagar" do celular, em dias. */
+  readonly UPCOMING_DAYS = 30;
   private readonly selectedDate = signal<string | null>(null);
   readonly hoveredDay = signal<number | null>(null);
   private readonly direction = signal<{ dir: SlideDirection; key: string }>({ dir: 'none', key: '' });
@@ -268,46 +257,25 @@ export class DashboardComponent {
 
   readonly cardLanes = computed(() => cardLanes(this.store.cards(), this.events(), this.range(), this.today));
 
-  /** Every date with something to pay within the chosen "comprometido" horizon. */
+  /** Every date with something to pay in the next days, overdue items first. */
   readonly upcoming = computed(() =>
-    upcomingPayments(this.events(), this.store.debts(), this.today, this.committedDays(), Infinity),
+    upcomingPayments(this.events(), this.store.debts(), this.today, this.UPCOMING_DAYS, Infinity),
   );
 
-  /** "Agora": balance today and what is due in the chosen horizon, independent of the period on screen. */
-  readonly now = computed(() => {
-    const days = this.committedDays();
-    const window = buildCashTimeline(this.events(), rollingRange(this.today, days), this.today, this.reference());
-    const first = window.days[0];
-    const last = window.days[window.days.length - 1];
-    const groups = this.upcoming();
-    const round = (value: number) => Math.round(value * 100) / 100;
-    const committed = round(-groups.reduce((sum, group) => sum + group.total, 0));
-    const balance = first.balance;
-    // Today's money already spoken for: what is due from the account in the window.
-    const free = balance === null ? null : round(balance - committed);
-    const share = balance === null ? null : balance > 0 ? Math.min(1, committed / balance) : committed > 0 ? 1 : 0;
-    const endBalance = last.balanceWithScheduled;
-    return {
-      balance,
-      endBalance,
-      endDate: last.date,
-      committed,
-      free,
-      share,
-      payments: groups.reduce((sum, group) => sum + group.items.length, 0),
-      dates: groups.length,
-      // Only worth showing when incomes in the window move it away from "livre".
-      showProjected: endBalance !== null && free !== null && Math.abs(endBalance - free) >= 0.01,
-    };
-  });
+  /** Saldo de hoje pelas contas do front, até a primeira resposta do backend. */
+  private readonly storeBalance = computed(
+    () =>
+      buildCashTimeline(this.events(), { start: this.today, end: this.today }, this.today, this.reference()).days[0]
+        .balance,
+  );
 
   /** "Tentar novamente" do aviso: pede a mesma janela de novo. */
   private readonly projectionRetry = signal(0);
 
   /**
-   * Pede a projeção de novo quando a janela muda ou quando os dados do store
-   * mudam (lançamento salvo, fatura paga...). Objeto novo a cada vez, para
-   * recarregar mesmo com a mesma janela. O saldo-base do front fica de fora:
+   * Pede a projeção de novo quando os dados do store mudam (lançamento salvo,
+   * fatura paga...). Objeto novo a cada vez, para recarregar mesmo com a mesma
+   * janela, que cobre todos os dias de pagamento mostrados. O saldo-base do front fica de fora:
    * o backend lê o dele, e esta tela não grava saldo-base (só lê).
    */
   private readonly projectionRequest = computed(() => {
@@ -316,13 +284,13 @@ export class DashboardComponent {
     this.store.cards();
     this.store.debts();
     this.projectionRetry();
-    return { days: this.committedDays() };
+    return { days: PAYDAY_HORIZON_DAYS };
   });
 
   /** Saldo, livre até o próximo dinheiro e projeção da janela, calculados no backend. */
   private readonly projectionState = toSignal(
     toObservable(this.projectionRequest).pipe(
-      filter((request): request is { days: 30 | 60 | 90 } => request !== null),
+      filter((request): request is { days: number } => request !== null),
       map(({ days }) => days),
       trackProjection((days) => this.projectionApi.get(days)),
     ),
@@ -345,7 +313,7 @@ export class DashboardComponent {
    */
   readonly balanceToday = computed(() => {
     const data = this.projectionData();
-    return data ? data.balance : this.now().balance;
+    return data ? data.balance : this.storeBalance();
   });
 
   /** "Posso gastar agora?": saldo de hoje menos o que vence até o próximo dinheiro entrar. */
@@ -361,25 +329,54 @@ export class DashboardComponent {
     };
   });
 
-  /** "Como vou estar em 30/60/90 dias?": saldo + entradas − contas − gasto previsto pelo orçamento. */
-  readonly projection = computed(() => horizonFor(this.projectionState(), this.committedDays()));
-
-  /** Dica de "Salários": explica a entrada atrasada que a projeção conta como a receber. */
-  readonly incomeTip = computed(() => {
-    const proj = this.projection();
-    return proj ? incomeTipFor(proj) : '';
+  /** As contas que o "livre" desconta: atrasadas e as que vencem até o próximo dinheiro. */
+  readonly dueUntilIncome = computed(() => {
+    const free = this.freeView();
+    if (!free) return [];
+    // 120 dias: a mesma janela do Livre no backend (FREE_UNTIL_INCOME_HORIZON_DAYS).
+    return upcomingPayments(this.events(), this.store.debts(), this.today, 120, Infinity).filter(
+      (group) => group.late || free.incomeDate === null || group.date <= free.incomeDate,
+    );
   });
+
+  /** O que vence hoje e ainda não foi pago (negativo). */
+  readonly dueToday = computed(
+    () => this.upcoming().find((group) => !group.late && group.date === this.today)?.total ?? 0,
+  );
+
+  /**
+   * Dias 15 e 30: saldo, saúde e andamento em cada dia de pagamento. Saldo,
+   * teto do orçamento e entradas atrasadas vêm do backend (null até chegarem).
+   */
+  readonly outlook = computed(() => {
+    const data = this.projectionData();
+    if (!data) return null;
+    const done = this.doneIds();
+    return paydayOutlook({
+      balance: data.balance,
+      events: this.events(),
+      transactions: this.store.transactions(),
+      debts: this.store.debts(),
+      months: data.horizon.spendingMonths,
+      overdueIncomes: data.pendingConfirmations.filter((item) => item.kind === 'income' && !done.has(item.id)),
+      today: this.today,
+    });
+  });
+
+  private readonly doneIds = computed(
+    () =>
+      new Set(
+        this.store
+          .transactions()
+          .filter((tx) => tx.status === 'done')
+          .map((tx) => tx.id),
+      ),
+  );
 
   /** "A confirmar": atrasados ainda não marcados como feitos, um aviso por lançamento. */
-  readonly confirmations = computed(() => {
-    const done = new Set(
-      this.store
-        .transactions()
-        .filter((tx) => tx.status === 'done')
-        .map((tx) => tx.id),
-    );
-    return confirmationNotices(this.projectionData()?.pendingConfirmations, done);
-  });
+  readonly confirmations = computed(() =>
+    confirmationNotices(this.projectionData()?.pendingConfirmations, this.doneIds()),
+  );
 
   /** Celular: um aviso por vez, para o saldo continuar na primeira tela. */
   readonly allConfirmations = signal(false);
@@ -390,19 +387,6 @@ export class DashboardComponent {
   /** Aviso em que se está informando outro valor (sempre positivo; o sinal vem do lançamento). */
   readonly amountEdit = signal<{ id: string; value: number } | null>(null);
   private readonly amountInput = viewChild<ElementRef<HTMLInputElement>>('amountInput');
-
-  /** Detalhe do gasto previsto, mês a mês, para o tooltip. */
-  readonly spendingTip = computed(() =>
-    (this.projection()?.spendingMonths ?? [])
-      .map((m) => {
-        const name = MONTH_NAME.format(new Date(m.month + '-15T12:00:00')).replace('.', '');
-        const pct = Math.round(m.share * 100);
-        const spent = m.spent > 0 ? `, já gastou ${fmtBRL(m.spent)}` : '';
-        const borrowed = m.borrowed ? ' (teto copiado de outro mês)' : '';
-        return `${name}: ${fmtBRL(m.forecast)} — teto ${fmtBRL(m.ceiling)}${spent}, ${pct}% do mês na janela${borrowed}`;
-      })
-      .join(' · '),
-  );
 
   // ─── Selection ──────────────────────────────────────────────────────────
 
@@ -530,7 +514,7 @@ export class DashboardComponent {
             id: 'end',
             label: `Saldo no fim do ${word}`,
             value: last.balanceWithScheduled,
-            hint: `Resultado ${fmtBRL(totals.net, { sign: true })} · inclui agendados`,
+            hint: `Resultado ${fmtBRL(totals.net, { sign: true })}`,
           },
         ];
         if (cardTotal) {
@@ -539,7 +523,7 @@ export class DashboardComponent {
             label: 'Compras no cartão',
             value: -cardTotal,
             tone: 'card',
-            hint: `${this.purchases().length} ${this.purchases().length === 1 ? 'compra' : 'compras'} · vão para as faturas`,
+            hint: `${this.purchases().length} ${this.purchases().length === 1 ? 'compra' : 'compras'}, vão para as faturas`,
           });
         }
         return kpis;
@@ -1027,6 +1011,13 @@ export class DashboardComponent {
     this.selectedDate.set(date);
   }
 
+  /** Dia de pagamento clicado no topo: abre o dia na lente Caixa. */
+  openPayday(date: string): void {
+    this.view.set('timeline');
+    this.lens.set('caixa');
+    this.goToDate(date);
+  }
+
   /** Celular: abre o dia na linha do tempo e rola até ele na lista do período. */
   openDateOnPhone(date: string): void {
     this.goToDate(date);
@@ -1106,15 +1097,22 @@ export class DashboardComponent {
       case 'caixa':
         return day.balanceWithScheduled === null
           ? { value: null, caption: 'antes do saldo-base' }
-          : {
-              value: day.balanceWithScheduled,
-              neg: day.balanceWithScheduled < 0,
-              caption: day.isPlanned
-                ? 'previsto'
-                : day.isToday && day.balance !== day.balanceWithScheduled
-                  ? 'com agendados'
-                  : 'no fim do dia',
-            };
+          : day.openingBalance === day.balanceWithScheduled && !day.isReference && !day.isToday
+            ? {
+                value: day.balanceWithScheduled,
+                neg: day.balanceWithScheduled < 0,
+                caption: 'sem mudança',
+                quiet: true,
+              }
+            : {
+                value: day.balanceWithScheduled,
+                neg: day.balanceWithScheduled < 0,
+                caption: day.isPlanned
+                  ? 'previsto'
+                  : day.isToday && day.balance !== day.balanceWithScheduled
+                    ? 'com agendados'
+                    : 'no fim do dia',
+              };
       case 'gastos': {
         const cumulative = this.spend().days[index - 1].cumulative;
         return { value: -cumulative, caption: `no ${this.periodWord()} até aqui` };
@@ -1175,22 +1173,6 @@ export class DashboardComponent {
     if (days === 1) return 'amanhã';
     if (days === -1) return 'ontem';
     return days > 0 ? `em ${days} dias` : `há ${-days} dias`;
-  }
-
-  /** Items listed per "próximos pagamentos" date before collapsing into "+ N outros". */
-  readonly UPCOMING_ITEMS = 4;
-
-  /** The items a "próximos pagamentos" date leaves out, one per line. */
-  upcomingTip(group: UpcomingGroup, skip = 0): string {
-    return group.items
-      .slice(skip)
-      .map((item) => `${item.label} · ${fmtBRL(-item.amount)}`)
-      .join('\n');
-  }
-
-  pct(share: number): string {
-    // Floor: 99.8% must not read as "100%" while there is still money free.
-    return `${Math.floor(share * 100)}%`;
   }
 
   dayLabel(date: string): string {

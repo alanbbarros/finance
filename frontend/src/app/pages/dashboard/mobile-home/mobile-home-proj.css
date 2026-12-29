@@ -1,74 +1,77 @@
-/* ─── Projeção ──────────────────────────────────────────────────────── */
-.mh-seg {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--surface-3);
-}
-.mh-seg button {
-  padding: 4px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 650;
-  cursor: pointer;
-}
-.mh-seg button[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 2px color-mix(in oklab, var(--ink) 12%, transparent);
-}
-.mh-proj {
+/* ─── Dias 15 e 30: saldo e folga em cada dia de pagamento ─────────── */
+.mh-pay {
   display: grid;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.mh-proj > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 0;
+.mh-pay > li + li {
   border-top: 1px solid var(--hairline);
 }
-.mh-proj > div:first-child {
-  border-top: 0;
+.mh-pay-row {
+  --tc: var(--positive);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.mh-proj dt {
-  font-size: 13.5px;
+.mh-pay-row[data-tone='tight'] {
+  --tc: var(--warning);
+}
+.mh-pay-row[data-tone='short'] {
+  --tc: var(--negative);
+}
+.mh-pay-date {
+  font-size: 13px;
   color: var(--ink-2);
 }
-.mh-proj dt small {
-  margin-left: 3px;
-  font-size: 11px;
-  color: var(--muted);
-}
-.mh-proj dd {
-  margin: 0;
+.mh-pay-date b {
+  margin-right: 4px;
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 650;
+  color: var(--ink);
+}
+.mh-pay-bal {
+  font-size: 15.5px;
+  font-weight: 650;
+  text-align: right;
   white-space: nowrap;
 }
-.mh-proj .is-in dd {
-  color: var(--positive);
-}
-.mh-proj > .mh-proj-result {
-  padding: 12px 0 10px;
-  border-top: 1.5px solid var(--ink);
-}
-.mh-proj-result dt {
-  color: var(--ink);
-  font-weight: 600;
-}
-.mh-proj-result dd {
-  font-size: 18px;
-  font-weight: 700;
-}
-.mh-proj-result.is-neg dd {
+.mh-pay-bal.is-neg {
   color: var(--negative);
 }
-.mh-proj-result.is-partial dt {
+.mh-pay-flow {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mh-pay-tone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tc);
+}
+.mh-pay-tone i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tc);
+}
+.mh-pay-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mh-pay-note.is-warn {
   color: var(--warning);
 }
