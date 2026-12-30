@@ -135,7 +135,7 @@ final class ProjectionCalculator {
                 in.transactions().stream().map(ProjectionCalculator::toEvent).toList();
         List<Event> events = new ArrayList<>(transactions);
         events.addAll(projectedInvoices(in.cards(), in.today(), transactions));
-        Set<String> debtTx = debtTransactionIds(in.debts());
+        Set<String> debtTx = debtTransactionIds(in.debts(), in.transactions());
         LocalDate overdueSince = overdueIncomeSince(in.today(), in.reference());
 
         Double balance = balanceToday(events, in.today(), in.reference());
@@ -206,8 +206,15 @@ final class ProjectionCalculator {
         }
     }
 
-    private static Set<String> debtTransactionIds(List<DebtDto> debts) {
+    /**
+     * Lançamentos que pagaram parcela de dívida. A marca no lançamento cobre a dívida excluída, que não tem mais
+     * parcelas para consultar: o que foi pago continua não sendo gasto do dia a dia.
+     */
+    private static Set<String> debtTransactionIds(List<DebtDto> debts, List<TransactionDto> transactions) {
         Set<String> out = new HashSet<>();
+        for (TransactionDto t : transactions) {
+            if (t.debtPayment() && t.id() != null) out.add(t.id().toString());
+        }
         for (DebtDto debt : debts) {
             for (DebtInstallmentDto inst : installments(debt)) {
                 if (inst.transactionId() != null) out.add(inst.transactionId().toString());

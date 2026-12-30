@@ -69,9 +69,15 @@ function txDateKey(t: Transaction, monthKey: string): string {
   return t.date ?? `${monthKey}-${String(t.day).padStart(2, '0')}`;
 }
 
-/** Transacoes geradas por pagamento/adiantamento de parcela de divida. */
-export function debtTransactionIds(debts: Debt[]): Set<string> {
+/**
+ * Transacoes geradas por pagamento/adiantamento de parcela de divida. A marca
+ * no lancamento cobre a divida excluida, que nao tem mais parcelas aqui.
+ */
+export function debtTransactionIds(debts: Debt[], transactions: TxLike[] = []): Set<string> {
   const out = new Set<string>();
+  for (const t of transactions) {
+    if (t.debtPayment && t.id) out.add(t.id);
+  }
   for (const debt of debts) {
     for (const inst of debt.installments) {
       if (inst.transactionId) out.add(inst.transactionId);
@@ -151,7 +157,7 @@ export function deriveMonthBase(transactions: TxLike[], debts: Debt[], monthKey:
  * parcelas de divida, compras do pai, pagamento de fatura e acerto.
  */
 export function envelopeActivity(transactions: TxLike[], debts: Debt[], monthKey: string): TxLike[] {
-  const debtTx = debtTransactionIds(debts);
+  const debtTx = debtTransactionIds(debts, transactions);
   return transactions.filter(
     (t) =>
       txDateKey(t, monthKey).startsWith(monthKey) &&

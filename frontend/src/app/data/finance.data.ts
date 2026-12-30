@@ -18,6 +18,8 @@ export interface Transaction {
   label: string;
   status: TransactionStatus;
   type?: TransactionType;
+  /** Pagamento de parcela de divida: compromisso, nao gasto do dia a dia. */
+  debtPayment?: boolean;
   /** Compra do pai: sai das estatisticas pessoais e abate o acerto mensal. */
   thirdParty?: boolean;
   /** Ja incluida em um acerto confirmado. */

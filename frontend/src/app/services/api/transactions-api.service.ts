@@ -12,6 +12,7 @@ export interface ApiTransaction {
   label: string;
   status: string;
   type: string;
+  debtPayment?: boolean;
   thirdParty: boolean;
   settled: boolean;
   editable: boolean;

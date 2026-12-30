@@ -142,7 +142,7 @@ export interface SpendItem {
  * the same rule the Orçamento uses, so both screens tell the same story.
  */
 export function spendingItems(events: CashEvent[], debts: Debt[], range: TimelineRange): SpendItem[] {
-  const debtTx = debtTransactionIds(debts);
+  const debtTx = debtTransactionIds(debts, events);
   const out: SpendItem[] = [];
   for (const event of events) {
     if (event.amount >= 0 || !inRange(event.date, range)) continue;
@@ -284,7 +284,7 @@ export function commitments(
   range: TimelineRange | null,
   today: string,
 ): Commitment[] {
-  const debtTx = debtTransactionIds(debts);
+  const debtTx = debtTransactionIds(debts, events);
   const out: Commitment[] = [];
   const within = (date: string) => !range || inRange(date, range);
 
