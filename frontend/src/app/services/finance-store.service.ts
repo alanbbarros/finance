@@ -41,6 +41,7 @@ function toStored(t: ApiTransaction): StoredTransaction {
     label: t.label,
     status: t.status as TransactionStatus,
     type: (t.type ?? 'regular') as StoredTransaction['type'],
+    debtPayment: t.debtPayment,
     thirdParty: t.thirdParty,
     settled: t.settled,
     editable: t.editable,
