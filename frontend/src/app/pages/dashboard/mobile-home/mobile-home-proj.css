@@ -1,0 +1,74 @@
+/* ─── Projeção ──────────────────────────────────────────────────────── */
+.mh-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+.mh-seg button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.mh-seg button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--ink) 12%, transparent);
+}
+.mh-proj {
+  display: grid;
+  margin: 0;
+}
+.mh-proj > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--hairline);
+}
+.mh-proj > div:first-child {
+  border-top: 0;
+}
+.mh-proj dt {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.mh-proj dt small {
+  margin-left: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.mh-proj dd {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mh-proj .is-in dd {
+  color: var(--positive);
+}
+.mh-proj > .mh-proj-result {
+  padding: 12px 0 10px;
+  border-top: 1.5px solid var(--ink);
+}
+.mh-proj-result dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+.mh-proj-result dd {
+  font-size: 18px;
+  font-weight: 700;
+}
+.mh-proj-result.is-neg dd {
+  color: var(--negative);
+}
+.mh-proj-result.is-partial dt {
+  color: var(--warning);
+}

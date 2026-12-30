@@ -1,0 +1,241 @@
+@let f = free();
+@let proj = projection();
+
+<!-- ─── Saldo e quanto está livre ───────────────────────────────────── -->
+<section class="mh-hero" aria-label="Saldo de hoje">
+  <span class="mh-eyebrow">Saldo em conta hoje</span>
+  <strong
+    class="mh-balance num"
+    [class.is-neg]="balance() !== null && balance()! < 0"
+    [gfCountUp]="balance()"
+    [gfCountUpDuration]="900"
+  ></strong>
+
+  @if (f && f.free !== null) {
+    <div class="mh-split" role="img" [attr.aria-label]="'Contas ' + fmtBRL(f.dueBefore) + ', livre ' + fmtBRL(f.free)">
+      <span class="mh-split-used" [style.width.%]="f.share * 100"></span>
+    </div>
+    <div class="mh-hero-grid">
+      <div class="mh-hero-cell" [class.is-short]="f.free < 0">
+        <span>{{ f.free < 0 ? 'Faltam' : 'Livre' }} até {{ f.incomeDate ? ddmm(f.incomeDate) : 'o fim' }}</span>
+        <b class="num">{{ fmtBRL(f.free < 0 ? -f.free : f.free) }}</b>
+      </div>
+      <div class="mh-hero-cell mh-hero-cell--due">
+        <span><i aria-hidden="true"></i>Contas até {{ f.incomeDate ? ddmm(f.incomeDate) : 'o fim' }}</span>
+        <b class="num">{{ fmtBRL(f.dueBefore) }}</b>
+      </div>
+    </div>
+    @if (f.daysToIncome !== null) {
+      <p class="mh-income">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4" /></svg>
+        Entra <b class="num">{{ fmtBRL(f.incomeAmount) }}</b> {{ countdown(f.daysToIncome) }}
+        @if (f.incomeLabel) {
+          <span class="mh-income-label">· {{ f.incomeLabel }}</span>
+        }
+      </p>
+    }
+  } @else if (!f && projectionLoading()) {
+    <!-- Guarda o lugar do Livre até a primeira resposta (conteúdo invisível) -->
+    <div class="mh-skel" aria-hidden="true">
+      <div class="mh-split"></div>
+      <div class="mh-hero-grid">
+        <div class="mh-hero-cell"><span>Livre até 00/00</span><b class="num">R$ 0.000,00</b></div>
+        <div class="mh-hero-cell"><span>Contas até 00/00</span><b class="num">R$ 0.000,00</b></div>
+      </div>
+      <p class="mh-income">Entra R$ 0.000,00</p>
+    </div>
+  }
+</section>
+
+<!-- ─── Faturas ──────────────────────────────────────────────────────── -->
+@if (invoices().length) {
+  <section class="mh-section" aria-labelledby="mh-invoices-title">
+    <header class="m-sec-head">
+      <h2 id="mh-invoices-title">Faturas</h2>
+      <a routerLink="/cartoes" class="m-sec-link">
+        @if (unpaidTotal() > 0) {
+          <b class="num">{{ fmtBRL(unpaidTotal()) }}</b> a pagar
+        } @else {
+          <b class="num">{{ fmtBRL(openTotal()) }}</b> em aberto
+        }
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+      </a>
+    </header>
+    <ul class="mh-cards" role="list">
+      @for (inv of invoices(); track inv.cardId) {
+        <li>
+          <a class="mh-card" routerLink="/cartoes" [style.--card]="inv.color" [attr.data-state]="inv.state">
+            <span class="mh-card-top">
+              <span class="mh-card-name">{{ inv.name }}</span>
+              <span class="mh-card-brand">{{ brandLabel(inv.brand) }}</span>
+            </span>
+            <span class="mh-card-kind">
+              {{ inv.state === 'open' ? 'Fatura aberta' : 'Fatura fechada' }}
+              @if (inv.unpaidCount > 1) {
+                · {{ inv.unpaidCount }} pendentes
+              }
+            </span>
+            <strong class="mh-card-amount num">{{ fmtBRL(inv.amount) }}</strong>
+            <span class="mh-card-foot">
+              <span class="mh-card-when">{{ invoiceWhen(inv) }} · {{ ddmm(inv.date) }}</span>
+              <span class="mh-card-last4 num">•• {{ inv.last4 }}</span>
+            </span>
+            @if (inv.openAmount !== null) {
+              <span class="mh-card-next"
+                >Próxima, em aberto: <b class="num">{{ fmtBRL(inv.openAmount) }}</b></span
+              >
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<!-- ─── Próximos pagamentos ──────────────────────────────────────────── -->
+<section class="mh-section mh-panel" aria-labelledby="mh-upcoming-title">
+  <header class="m-sec-head">
+    <h2 id="mh-upcoming-title">A pagar</h2>
+    <span class="m-sec-note">próximos {{ days() }} dias</span>
+  </header>
+  <ol class="mh-up" role="list">
+    @for (group of upcomingShown(); track group.key) {
+      <li>
+        <button
+          type="button"
+          class="mh-up-row"
+          [class.is-late]="group.late"
+          [class.is-soon]="!group.late && group.daysAway <= 3"
+          (click)="openDate.emit(group.date)"
+        >
+          <span class="mh-up-date">
+            @if (group.late) {
+              <b>!</b><small>atraso</small>
+            } @else {
+              <b class="num">{{ group.date.slice(8, 10) }}</b><small>{{ monthShort(group.date) }}</small>
+            }
+          </span>
+          <span class="mh-up-body">
+            <span class="mh-up-label">{{ upcomingLabel(group) }}</span>
+            <span class="mh-up-when">
+              @if (group.late) {
+                em atraso desde {{ ddmm(group.date) }}
+              } @else {
+                {{ countdown(group.daysAway) }}
+              }
+            </span>
+          </span>
+          <strong class="mh-up-total num">{{ fmtBRL(-group.total) }}</strong>
+        </button>
+      </li>
+    } @empty {
+      <li class="mh-empty">Nada a pagar nos próximos {{ days() }} dias.</li>
+    }
+  </ol>
+  @if (upcomingHidden() > 0) {
+    <button type="button" class="mh-more" (click)="showAllUpcoming.set(!showAllUpcoming())">
+      {{ showAllUpcoming() ? 'Mostrar menos' : 'Ver mais ' + upcomingHidden() }}
+    </button>
+  }
+</section>
+
+<!-- ─── Últimas movimentações ────────────────────────────────────────── -->
+<section class="mh-section mh-panel" aria-labelledby="mh-recent-title">
+  <header class="m-sec-head">
+    <h2 id="mh-recent-title">Últimas movimentações</h2>
+    <a routerLink="/lancamentos" class="m-sec-link"
+      >Ver todas <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg
+    ></a>
+  </header>
+  @for (group of recent(); track group.date) {
+    <div class="mh-day">{{ group.label }}</div>
+    <ul class="mh-tx" role="list">
+      @for (tx of group.items; track tx.id) {
+        <li>
+          <button type="button" class="mh-tx-row" [disabled]="!tx.editable" (click)="edit.emit(tx)">
+            <span class="mh-tx-icon" [attr.data-tone]="tx.amount > 0 ? 'positive' : categoryTone()(tx.category)">{{
+              initial(tx.label)
+            }}</span>
+            <span class="mh-tx-body">
+              <span class="mh-tx-label">{{ tx.label }}</span>
+              <span class="mh-tx-meta">
+                @if (tx.cardColor) {
+                  <i [style.background]="tx.cardColor" aria-hidden="true"></i>
+                }
+                {{ txMeta(tx) }}
+              </span>
+            </span>
+            <span class="mh-tx-amt num" [class.is-pos]="tx.amount > 0">{{ fmtBRL(tx.amount, { sign: true }) }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @empty {
+    <p class="mh-empty">Nenhuma movimentação realizada ainda.</p>
+  }
+</section>
+
+<!-- ─── Projeção ─────────────────────────────────────────────────────── -->
+<section class="mh-section mh-panel" aria-labelledby="mh-proj-title">
+  <header class="m-sec-head">
+    <h2 id="mh-proj-title">Projeção{{ proj ? ' até ' + ddmm(proj.end) : '' }}</h2>
+    <span class="mh-seg" role="group" aria-label="Horizonte da projeção">
+      @for (d of dayOptions; track d) {
+        <button type="button" [attr.aria-pressed]="days() === d" (click)="daysChange.emit(d)">{{ d }}d</button>
+      }
+    </span>
+  </header>
+  @if (proj) {
+    <dl class="mh-proj">
+      <div>
+        <dt>Saldo hoje</dt>
+        <dd class="num">{{ balance() === null ? '—' : fmtBRL(balance()!) }}</dd>
+      </div>
+      <div class="is-in">
+        <dt>
+          Salários e entradas <small>{{ proj.incomeCount }}</small>
+          @if (proj.overdueIncomeCount) {
+            <small>· {{ fmtBRL(proj.overdueIncomes) }} em atraso</small>
+          }
+        </dt>
+        <dd class="num">+{{ fmtBRL(proj.incomes) }}</dd>
+      </div>
+      <div class="is-out">
+        <dt>
+          Contas e faturas <small>{{ proj.paymentCount }}</small>
+        </dt>
+        <dd class="num">−{{ fmtBRL(proj.payments) }}</dd>
+      </div>
+      <div class="is-out">
+        <dt>Dia a dia</dt>
+        @if (proj.spending !== null) {
+          <dd class="num">−{{ fmtBRL(proj.spending) }}</dd>
+        } @else {
+          <dd><a routerLink="/orcamento" class="mh-link">definir teto →</a></dd>
+        }
+      </div>
+      @if (proj.leftover !== null) {
+        <div class="mh-proj-result" [class.is-neg]="proj.leftover < 0">
+          <dt>Sobra em {{ ddmm(proj.end) }}</dt>
+          <dd class="num">{{ fmtBRL(proj.leftover) }}</dd>
+        </div>
+      } @else if (proj.leftoverWithoutSpending !== null) {
+        <div class="mh-proj-result is-partial">
+          <dt>Sobra sem o dia a dia</dt>
+          <dd class="num">{{ fmtBRL(proj.leftoverWithoutSpending) }}</dd>
+        </div>
+      }
+    </dl>
+  } @else if (projectionLoading()) {
+    <dl class="mh-proj mh-skel" aria-hidden="true">
+      @for (row of ['Saldo hoje', 'Salários', 'Contas', 'Dia a dia', 'Sobra']; track row) {
+        <div>
+          <dt>{{ row }}</dt>
+          <dd class="num">R$ 0.000,00</dd>
+        </div>
+      }
+    </dl>
+  } @else {
+    <p class="mh-empty">Projeção indisponível no momento.</p>
+  }
+</section>

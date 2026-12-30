@@ -342,6 +342,13 @@
   }
 }
 
+@media (max-width: 720px) {
+  /* A nota da faixa do cartão não cabe ao lado do rótulo no celular. */
+  .cf-lane-note {
+    display: none;
+  }
+}
+
 @media (max-width: 620px) {
   .tl-stage {
     height: max(var(--tl-min-h, 0px), 280px);

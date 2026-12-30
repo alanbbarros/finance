@@ -12,7 +12,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TransactionRepository extends JpaRepository<Transaction, UUID> {
 
-    Sort DEFAULT_SORT = Sort.by(Sort.Order.asc("date"), Sort.Order.asc("id"));
+    /** No mesmo dia, em ordem de cadastro: as telas contam com isso para mostrar o mais recente. */
+    Sort DEFAULT_SORT = Sort.by(Sort.Order.asc("date"), Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
 
     @EntityGraph(attributePaths = {"card", "recurring"})
     List<Transaction> findAllBy(Sort sort);

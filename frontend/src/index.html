@@ -4,8 +4,15 @@
     <meta charset="utf-8" />
     <title>Finance</title>
     <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover: a barra de navegação de baixo respeita a área segura do iPhone. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <!-- Atalho na tela inicial. Abre no navegador (manifest "display": "browser"):
+         em modo app isolado, o login do Google no iPhone pode sair do app e não voltar. -->
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="apple-mobile-web-app-title" content="Finance" />
+    <!-- Cor da barra do navegador; o ThemeService troca no tema escuro. -->
     <meta name="theme-color" content="#F2EFE8" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

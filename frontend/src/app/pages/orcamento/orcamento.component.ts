@@ -33,7 +33,7 @@ const planIncome = (plan: BudgetPlan | null) => sum(plan?.receitas.map((income) 
   standalone: true,
   imports: [TopbarComponent, FormsModule, RouterLink, CategoryManagerComponent],
   templateUrl: './orcamento.component.html',
-  styleUrls: ['./orcamento.component.css', './orcamento-tracking.css'],
+  styleUrls: ['./orcamento.component.css', './orcamento-tracking.css', './orcamento-mobile.css'],
 })
 export class OrcamentoComponent {
   private readonly budgetApi = inject(BudgetPlansApiService);

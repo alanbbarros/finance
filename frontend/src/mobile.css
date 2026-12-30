@@ -1,0 +1,428 @@
+/*
+ * Celular (≤ 720px): a casca do app — cabeçalho compacto, barra de navegação
+ * embaixo, ação principal flutuando no alcance do polegar e formulários em
+ * folha que sobe da base. O ajuste de cada tela fica no CSS do componente
+ * (arquivos *-mobile.css). A largura é a mesma de PHONE_QUERY (viewport.service).
+ */
+
+.cm-m-title,
+.mnav,
+.mnav-sheet-backdrop {
+  display: none;
+}
+
+/* Cabeçalho de seção das telas de celular (título + atalho à direita). */
+.m-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 2px 10px;
+}
+.m-sec-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.m-sec-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.m-sec-link b {
+  color: var(--ink);
+  font-weight: 650;
+}
+.m-sec-link svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.m-sec-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --m-gutter: 14px;
+    --m-nav-h: 62px;
+    /* Espaço livre no fim da página: barra de baixo + botão flutuante. */
+    --m-bottom-space: calc(var(--m-nav-h) + 84px + env(safe-area-inset-bottom));
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Moldura das páginas (o !important vence o padding de cada componente). */
+  .cm-root,
+  .bp-root {
+    padding: 0 var(--m-gutter) var(--m-bottom-space) !important;
+    gap: 14px !important;
+    min-height: 100dvh;
+  }
+
+  /* iOS dá zoom em campos com fonte < 16px. */
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* ─── Cabeçalho ─────────────────────────────────────────────────────── */
+  app-topbar {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    margin: 0 calc(-1 * var(--m-gutter));
+  }
+  app-topbar .cm-topbar {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    min-height: 60px;
+    padding: calc(9px + env(safe-area-inset-top)) var(--m-gutter) 9px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  /* Vidro fosco num pseudo-elemento: backdrop-filter no próprio cabeçalho
+     prenderia o botão flutuante (position: fixed) dentro dele. */
+  app-topbar .cm-topbar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in oklab, var(--bg) 84%, transparent);
+    -webkit-backdrop-filter: saturate(1.6) blur(16px);
+    backdrop-filter: saturate(1.6) blur(16px);
+    border-bottom: 1px solid color-mix(in oklab, var(--hairline) 70%, transparent);
+  }
+  app-topbar .cm-topbar-left {
+    flex: 1;
+    min-width: 0;
+    gap: 10px;
+  }
+  app-topbar .cm-brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  app-topbar .cm-brand-stack,
+  app-topbar .cm-topbar-tabs,
+  app-topbar .cm-theme-btn,
+  app-topbar .cm-logout-btn {
+    display: none;
+  }
+  app-topbar .cm-m-title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.15;
+  }
+  .cm-m-title strong {
+    font-size: 18px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cm-m-title span {
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .cm-m-title span::first-letter {
+    text-transform: uppercase;
+  }
+  app-topbar .cm-topbar-right {
+    display: contents;
+  }
+  app-topbar .cm-topbar .gf-btn {
+    padding: 8px 13px;
+    font-size: 13px;
+    flex: none;
+  }
+  /* Seletor de mês: segunda linha, largura toda. */
+  app-topbar .cm-month-stepper {
+    order: 10;
+    flex-basis: 100%;
+    justify-content: space-between;
+    padding: 3px;
+  }
+  app-topbar .cm-step {
+    width: 36px;
+    height: 32px;
+    font-size: 18px;
+  }
+  app-topbar .cm-step-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 0;
+    text-transform: none;
+  }
+  app-topbar .cm-step-label::first-letter {
+    text-transform: uppercase;
+  }
+  .cm-m-title span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Orçamento: a barra "Alterações não salvas" já traz o salvar. */
+  app-orcamento app-topbar .gf-btn--primary {
+    display: none;
+  }
+
+  /* Resumo em 3 colunas (Acerto): uma linha por número, o resultado por último. */
+  .pg-summary--3 {
+    grid-template-columns: 1fr;
+    border-radius: 20px;
+  }
+  .pg-summary--3 .pg-summary-cell {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .pg-summary--3 .pg-summary-cell:last-child {
+    border-bottom: 0;
+    background: var(--surface-2);
+  }
+  .pg-summary--3 .pg-summary-label {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .pg-summary--3 .pg-summary-val {
+    font-size: 17px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pg-summary--3 .pg-summary-cell:last-child .pg-summary-val {
+    font-size: 20px;
+  }
+
+  /* Ação mais frequente (novo lançamento) vira botão flutuante. */
+  app-topbar .cm-topbar :is(.cash-add, .la-new-btn) {
+    position: fixed;
+    right: 16px;
+    bottom: calc(var(--m-nav-h) + 16px + env(safe-area-inset-bottom));
+    z-index: 55;
+    height: 52px;
+    padding: 0 22px 0 18px;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow:
+      0 12px 28px color-mix(in oklab, var(--ink) 26%, transparent),
+      0 2px 6px color-mix(in oklab, var(--ink) 14%, transparent);
+  }
+
+  /* ─── Barra de navegação ────────────────────────────────────────────── */
+  .mnav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in oklab, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: saturate(1.6) blur(18px);
+    backdrop-filter: saturate(1.6) blur(18px);
+    border-top: 1px solid var(--hairline);
+  }
+  .mnav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 4px 0 2px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .mnav-item span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mnav-item svg {
+    width: 56px;
+    height: 30px;
+    padding: 3px 16px;
+    border-radius: 999px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition:
+      background 180ms,
+      color 180ms;
+  }
+  .mnav-item svg .dot {
+    fill: currentColor;
+    stroke: none;
+  }
+  .mnav-item.is-active {
+    color: var(--ink);
+  }
+  .mnav-item.is-active svg {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  /* ─── Folha "Mais" ──────────────────────────────────────────────────── */
+  .mnav-sheet-backdrop {
+    display: flex;
+    align-items: flex-end;
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: color-mix(in oklab, var(--ink) 40%, transparent);
+    animation: modal-backdrop-in 140ms ease-out;
+  }
+  .mnav-sheet-scrim {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: transparent;
+    cursor: default;
+  }
+  .mnav-sheet {
+    position: relative;
+    width: 100%;
+    display: grid;
+    gap: 2px;
+    padding: 6px 10px calc(14px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -12px 40px color-mix(in oklab, var(--ink) 18%, transparent);
+    animation: m-sheet-up 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .mnav-sheet-grip {
+    justify-self: center;
+    width: 40px;
+    height: 4px;
+    margin: 4px 0 10px;
+    border-radius: 4px;
+    background: var(--border);
+  }
+  .mnav-sheet-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .mnav-sheet-item:active {
+    background: var(--surface-2);
+  }
+  .mnav-sheet-item svg {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    padding: 10px;
+    border-radius: 13px;
+    background: var(--surface-2);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mnav-sheet-item b {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .mnav-sheet-item small {
+    display: block;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .mnav-sheet-item.is-active svg {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .mnav-sheet-item--danger {
+    color: var(--negative);
+  }
+  .mnav-sheet-item--danger svg {
+    background: var(--negative-bg);
+  }
+
+  /* ─── Formulários: folha que sobe da base ───────────────────────────── */
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal-backdrop .modal-panel {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 28px - env(safe-area-inset-top));
+    margin: 0;
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: m-sheet-up 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .confirm-dialog {
+    width: calc(100% - 28px);
+  }
+}
+
+@keyframes m-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mnav-sheet,
+  .mnav-sheet-backdrop,
+  .modal-backdrop .modal-panel {
+    animation: none;
+  }
+}

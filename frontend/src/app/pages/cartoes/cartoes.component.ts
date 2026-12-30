@@ -94,7 +94,7 @@ interface CardForm {
   standalone: true,
   imports: [TopbarComponent, FormsModule, CurrencyInputDirective, HelpTipComponent, TipDirective],
   templateUrl: './cartoes.component.html',
-  styleUrl: './cartoes.component.css',
+  styleUrls: ['./cartoes.component.css', './cartoes-mobile.css'],
 })
 export class CartoesComponent {
   private store = inject(FinanceStoreService);

@@ -1,0 +1,218 @@
+.la-filter-toggle {
+  display: none;
+}
+
+/* Celular (≤ 720px): resumo compacto, filtros sob demanda e linhas em duas alturas. */
+@media (max-width: 720px) {
+  /* Resumo do mês num cartão só: saldo em destaque, entradas e saídas ao lado.
+     A contagem já aparece na barra da lista. */
+  .la-summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'saldo in'
+      'saldo out';
+    gap: 4px 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--hairline);
+    border-radius: 18px;
+    background: var(--surface);
+  }
+  .la-summary .pg-summary-cell {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .la-summary .pg-summary-cell:nth-child(1) {
+    grid-area: in;
+  }
+  .la-summary .pg-summary-cell:nth-child(2) {
+    grid-area: out;
+  }
+  .la-summary .pg-summary-cell:nth-child(-n + 2) {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .la-summary .pg-summary-cell:nth-child(3) {
+    grid-area: saldo;
+    justify-content: center;
+  }
+  .la-summary .pg-summary-cell:nth-child(4) {
+    display: none;
+  }
+  .la-summary .pg-summary-label {
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+  }
+  .la-summary .pg-summary-val {
+    font-size: 13.5px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .la-summary .pg-summary-cell:nth-child(3) .pg-summary-val {
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .la-main {
+    gap: 12px;
+    padding: 12px;
+    border-radius: 20px;
+  }
+  .la-panel-top {
+    gap: 10px;
+  }
+  .la-month-nav {
+    justify-content: space-between;
+  }
+  .la-month-nav h1 {
+    font-size: 18px;
+  }
+  .la-mode-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .la-account-strip {
+    margin-inline: -12px;
+    padding: 0 12px 4px;
+    scrollbar-width: none;
+  }
+  .la-account-chip {
+    min-width: 132px;
+    padding: 8px 10px;
+  }
+
+  /* Busca + botão "Filtros"; status, tipo e categoria abrem embaixo. */
+  .la-filter-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 8px;
+  }
+  .la-search-wrap {
+    grid-column: 1;
+  }
+  .la-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .la-filter-toggle.is-active,
+  .la-filter-toggle[aria-expanded='true'] {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+  .la-filter-toggle b {
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 11px;
+  }
+  .la-filter-block,
+  .la-filter-block--select {
+    grid-column: 1 / -1;
+  }
+  .la-filter-row:not(.is-open) .la-filter-block {
+    display: none;
+  }
+  .la-filter-block .filter-group {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  /* Dias */
+  .la-day-list {
+    gap: 8px;
+  }
+  .la-day-card {
+    border-radius: 18px;
+  }
+  .la-day-header {
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+  .la-day-title {
+    min-width: 0;
+    gap: 6px;
+  }
+  .la-day-count {
+    display: none;
+  }
+  .la-day-net {
+    margin-left: auto;
+    font-size: 13px;
+  }
+  .la-day-add {
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    font-size: 12px;
+  }
+
+  /* Lançamento: descrição e valor na 1ª linha, detalhes e ações na 2ª. */
+  .la-tx-row {
+    grid-template-columns: 4px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 4px 10px;
+    min-height: 0;
+    padding: 10px 8px 8px 12px;
+  }
+  .la-tx-row .cm-tx-cat-bar {
+    grid-row: 1 / 3;
+  }
+  .la-tx-body {
+    grid-row: 1 / 3;
+    justify-content: center;
+  }
+  .la-tx-row .cm-tx-label {
+    font-size: 14.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .la-tx-row .cm-tx-amt {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    padding-right: 4px;
+    font-size: 14.5px;
+    font-weight: 700;
+  }
+  .la-tx-actions {
+    grid-column: 3;
+    grid-row: 2;
+    justify-content: flex-end;
+    gap: 0;
+    opacity: 1;
+  }
+  .la-tx-actions .gf-btn--icon {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+  }
+  /* "realizado" é o normal: no celular só aparecem as exceções. */
+  .la-tx-row .gf-chip--pos {
+    display: none;
+  }
+}

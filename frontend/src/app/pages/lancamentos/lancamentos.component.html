@@ -88,7 +88,7 @@
       }
     </div>
 
-    <div class="la-filter-row">
+    <div class="la-filter-row" [class.is-open]="filtersOpen()">
       <label class="la-search-wrap">
         <svg class="la-search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" />
@@ -102,6 +102,23 @@
           (input)="searchText.set($any($event.target).value)"
         />
       </label>
+
+      <!-- Celular: status, tipo e categoria ficam atrás deste botão. -->
+      <button
+        type="button"
+        class="la-filter-toggle"
+        [class.is-active]="activeFilterCount() > 0"
+        [attr.aria-expanded]="filtersOpen()"
+        (click)="filtersOpen.set(!filtersOpen())"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M2.5 4h11M4.5 8h7M6.5 12h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        Filtros
+        @if (activeFilterCount() > 0) {
+          <b class="num">{{ activeFilterCount() }}</b>
+        }
+      </button>
 
       <div class="la-filter-block">
         <span class="la-filter-label">Status</span>
