@@ -151,6 +151,25 @@ class RecurringOccurrenceIT extends PostgresIntegrationTest {
         assertThat(all()).isEmpty();
     }
 
+    /** Parcela 3 ajustada à mão; a compra passou de 3x para 2x. */
+    @Test
+    void reducingTheInstallmentsRemovesTheAdjustedOnesLeftOut() throws Exception {
+        rule = rule(null, 1, 3);
+        YearMonth second = nextMonth.plusMonths(1);
+        YearMonth third = nextMonth.plusMonths(2);
+        // A terceira parcela pode cair fora da janela de 90 dias da rotina.
+        service.materializeRange(rule, today, third.atEndOfMonth());
+        update(occurrence(second), second.atDay(12), "-90.00", "scheduled").andExpect(status().isOk());
+        // Movida para o mês da segunda: o que vale é a competência, não a data.
+        update(occurrence(third), second.atDay(25), "-80.00", "scheduled").andExpect(status().isOk());
+
+        editInstallments(1, 2);
+
+        assertThat(occurrencesOf(third)).isEmpty();
+        assertThat(occurrence(second).getAmount()).isEqualByComparingTo("-90.00");
+        assertThat(all()).hasSize(2);
+    }
+
     @Test
     void payingBeforeTheDueDateMovesTheMoneyToday() throws Exception {
         markDone(occurrence(nextMonth))
@@ -189,6 +208,16 @@ class RecurringOccurrenceIT extends PostgresIntegrationTest {
                  "startDate": "%s", "active": %s}
                 """.formatted(
                                 amount, day, rule.getStartDate(), active))
+                .andExpect(status().isOk());
+    }
+
+    private void editInstallments(int current, int total) throws Exception {
+        flushAndClear();
+        perform(put("/api/recurring-transactions/{id}", rule.getId()), """
+                {"label": "Internet", "amount": -100.00, "category": "contas", "dayOfMonth": 10,
+                 "startDate": "%s", "currentInstallment": %d, "totalInstallments": %d, "active": true}
+                """.formatted(
+                                rule.getStartDate(), current, total))
                 .andExpect(status().isOk());
     }
 
@@ -237,6 +266,10 @@ class RecurringOccurrenceIT extends PostgresIntegrationTest {
     }
 
     private RecurringTransaction rule(Card card) {
+        return rule(card, null, null);
+    }
+
+    private RecurringTransaction rule(Card card, Integer currentInstallment, Integer totalInstallments) {
         RecurringTransaction created = new RecurringTransaction();
         created.setLabel("Internet");
         created.setAmount(new BigDecimal("-100.00"));
@@ -245,6 +278,8 @@ class RecurringOccurrenceIT extends PostgresIntegrationTest {
         // Começa no mês que vem: nenhum teste depende do dia em que roda.
         created.setStartDate(nextMonth.atDay(1));
         created.setCard(card);
+        created.setCurrentInstallment(currentInstallment);
+        created.setTotalInstallments(totalInstallments);
         rules.saveAndFlush(created);
         service.refreshFuture(created);
         return created;

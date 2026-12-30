@@ -60,7 +60,7 @@ public class RecurringMaterializationService {
     /**
      * Refaz os agendados de hoje em diante depois que a regra mudou. O que o
      * dono editou à mão fica como está; regra pausada não deixa nenhum, e regra
-     * encerrada não deixa nenhum depois do fim.
+     * encerrada não deixa nenhum depois do fim nem além da última parcela.
      */
     @Transactional
     public void refreshFuture(RecurringTransaction rule) {
@@ -76,7 +76,26 @@ public class RecurringMaterializationService {
             transactionRepository.deleteByRecurring_IdAndStatusAndDateGreaterThanEqual(
                     rule.getId(), SCHEDULED, afterEnd.isAfter(from) ? afterEnd : from);
         }
+        removeBeyondLastInstallment(rule, from);
         materializeRange(rule, from, from.plusDays(90));
+    }
+
+    /** O total de parcelas diminuiu: a parcela editada à mão que ficou de fora também sai. */
+    private void removeBeyondLastInstallment(RecurringTransaction rule, LocalDate from) {
+        if (rule.getTotalInstallments() == null) return;
+        YearMonth first = firstOccurrenceMonth(rule);
+        transactionRepository.deleteAll(transactionRepository
+                .findByRecurring_IdAndStatusAndRecurringCustomizedTrueAndDateGreaterThanEqual(
+                        rule.getId(), SCHEDULED, from)
+                .stream()
+                .filter(tx -> installmentNumber(rule, first, competenceOf(tx)) > rule.getTotalInstallments())
+                .toList());
+    }
+
+    private static YearMonth competenceOf(Transaction tx) {
+        return tx.getRecurringCompetence() == null
+                ? YearMonth.from(tx.getDate())
+                : YearMonth.parse(tx.getRecurringCompetence());
     }
 
     /**
