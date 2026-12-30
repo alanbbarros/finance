@@ -42,6 +42,7 @@ class CardInvoiceCashIT extends PostgresIntegrationTest {
         List<Transaction> cash = cashEvents();
         assertThat(cash).singleElement().satisfies(payment -> {
             assertThat(payment.getAmount()).isEqualByComparingTo("-130.00"); // 100 + parcela de 30
+            assertThat(payment.getInvoiceInstallments()).isEqualByComparingTo("30.00");
             assertThat(payment.getType()).isEqualTo(Transaction.TYPE_INVOICE_PAYMENT);
             assertThat(payment.getDate()).isEqualTo(TODAY);
         });

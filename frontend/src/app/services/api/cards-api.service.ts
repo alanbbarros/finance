@@ -9,6 +9,8 @@ export interface AddPurchasePayload {
   label: string;
   total: number;
   installments: number;
+  /** Data da compra (YYYY-MM-DD): decide a fatura da primeira parcela. Sem ela, vale hoje. */
+  date?: string | null;
 }
 
 export type CardBrand = 'VISA' | 'MASTER' | 'ELO' | 'AMEX' | 'HIPER' | 'OUTRO';

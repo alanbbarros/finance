@@ -14,10 +14,14 @@ export interface Transaction {
   day: number;
   date?: string;
   amount: number;
+  /** Pagamento de fatura: a parte que eram parcelas, sem lancamento proprio. */
+  invoiceInstallments?: number | null;
   category: CategoryKey;
   label: string;
   status: TransactionStatus;
   type?: TransactionType;
+  /** Pagamento de parcela de divida: compromisso, nao gasto do dia a dia. */
+  debtPayment?: boolean;
   /** Compra do pai: sai das estatisticas pessoais e abate o acerto mensal. */
   thirdParty?: boolean;
   /** Ja incluida em um acerto confirmado. */

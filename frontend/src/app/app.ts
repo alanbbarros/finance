@@ -4,6 +4,7 @@ import { UiFeedbackHostComponent } from './shared/ui-feedback-host/ui-feedback-h
 import { ConfirmHostComponent } from './shared/confirm-host/confirm-host.component';
 import { LoginComponent } from './shared/login/login.component';
 import { AuthService } from './services/auth/auth.service';
+import { DayChangeService } from './services/day-change.service';
 
 @Component({
   selector: 'app-root',
@@ -24,4 +25,8 @@ import { AuthService } from './services/auth/auth.service';
 })
 export class App {
   readonly auth = inject(AuthService);
+
+  constructor() {
+    inject(DayChangeService).watch();
+  }
 }

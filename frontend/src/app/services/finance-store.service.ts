@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { forkJoin, Observable } from 'rxjs';
-import { finalize, map, switchMap, tap } from 'rxjs/operators';
+import { forkJoin, Observable, of, OperatorFunction } from 'rxjs';
+import { catchError, finalize, map, switchMap, tap } from 'rxjs/operators';
 import {
   Transaction,
   CreditCard,
@@ -11,7 +11,7 @@ import {
   TransactionStatus,
   RecurringTransaction,
 } from '../data/finance.data';
-import { CardsApiService, CardPayload } from './api/cards-api.service';
+import { AddPurchasePayload, CardsApiService, CardPayload } from './api/cards-api.service';
 import { TransactionsApiService, ApiTransaction } from './api/transactions-api.service';
 import { DebtsApiService, DebtPayload } from './api/debts-api.service';
 import { CategoriesApiService, ApiCategory, CategoryPayload } from './api/categories-api.service';
@@ -37,10 +37,12 @@ function toStored(t: ApiTransaction): StoredTransaction {
     date: t.date,
     day: Number(t.date.slice(8, 10)),
     amount: t.amount,
+    invoiceInstallments: t.invoiceInstallments,
     category: t.category as CategoryKey,
     label: t.label,
     status: t.status as TransactionStatus,
     type: (t.type ?? 'regular') as StoredTransaction['type'],
+    debtPayment: t.debtPayment,
     thirdParty: t.thirdParty,
     settled: t.settled,
     editable: t.editable,
@@ -104,15 +106,10 @@ export class FinanceStoreService {
   readonly recurring = this._recurring.asReadonly();
 
   /** Active (non-archived) categories indexed by slug. */
-  readonly categoryMap = computed<Record<string, Category>>(() => {
-    const live = this._categories();
-    const out: Record<string, Category> = {};
-    for (const c of live) {
-      if (c.archived) continue;
-      out[c.slug] = { label: c.label, kind: c.kind, tone: c.tone };
-    }
-    return out;
-  });
+  readonly categoryMap = computed(() => this.indexCategories(this._categories().filter((c) => !c.archived)));
+
+  /** Every category, archived ones included: old transactions still show their name and color. */
+  readonly allCategoryMap = computed(() => this.indexCategories(this._categories()));
 
   readonly categoryEntries = computed(() => {
     const map = this.categoryMap();
@@ -123,6 +120,17 @@ export class FinanceStoreService {
 
   constructor() {
     this.loadAll();
+  }
+
+  /** Tenta de novo depois de uma carga que falhou. */
+  reload(): void {
+    if (!this.loading()) this.loadAll();
+  }
+
+  private indexCategories(categories: StoredCategory[]): Record<string, Category> {
+    const out: Record<string, Category> = {};
+    for (const c of categories) out[c.slug] = { label: c.label, kind: c.kind, tone: c.tone };
+    return out;
   }
 
   private loadAll(): void {
@@ -160,7 +168,21 @@ export class FinanceStoreService {
     }).pipe(
       tap(({ recurring }) => this._recurring.set(recurring.map(toStoredRecurring))),
       map(() => undefined),
+      catchError(() => this.savedButStale()),
     );
+  }
+
+  /**
+   * Recarga depois de gravar. Se só ela falhar, a ação já valeu: dizer que não
+   * foi possível faria a pessoa repetir, e pagar a mesma parcela duas vezes.
+   */
+  private thenRefresh<T>(refresh: () => Observable<void>): OperatorFunction<T, void> {
+    return switchMap(() => refresh().pipe(catchError(() => this.savedButStale())));
+  }
+
+  private savedButStale(): Observable<void> {
+    this.feedback.warning('Foi salvo, mas a tela não atualizou.', 'Recarregue a página antes de repetir a ação.');
+    return of(undefined);
   }
 
   private refreshTransactionsAndCards(): Observable<void> {
@@ -204,7 +226,7 @@ export class FinanceStoreService {
         cardId: tx.cardId ?? null,
         thirdParty: tx.thirdParty ?? false,
       })
-      .pipe(switchMap(() => this.refreshTransactionsAndCards()));
+      .pipe(this.thenRefresh(() => this.refreshTransactionsAndCards()));
 
     return this.feedback.track('transaction:create', request, {
       success: 'Lançamento salvo.',
@@ -223,7 +245,7 @@ export class FinanceStoreService {
         cardId: updated.cardId ?? null,
         thirdParty: updated.thirdParty ?? false,
       })
-      .pipe(switchMap(() => this.refreshTransactionsAndCards()));
+      .pipe(this.thenRefresh(() => this.refreshTransactionsAndCards()));
 
     return this.feedback.track(`transaction:update:${updated.id}`, request, {
       success: 'Lançamento atualizado.',
@@ -232,7 +254,7 @@ export class FinanceStoreService {
   }
 
   removeTransaction(id: string): Observable<void> {
-    const request = this.txApi.remove(id).pipe(switchMap(() => this.refreshTransactionsAndCards()));
+    const request = this.txApi.remove(id).pipe(this.thenRefresh(() => this.refreshTransactionsAndCards()));
     return this.feedback.track(`transaction:remove:${id}`, request, {
       success: 'Lançamento removido.',
       error: 'Não foi possível remover o lançamento.',
@@ -241,7 +263,7 @@ export class FinanceStoreService {
 
   /** `amount` (com sinal) é o valor real, quando foi diferente do previsto. */
   markDone(id: string, amount?: number): Observable<void> {
-    const request = this.txApi.markDone(id, amount).pipe(switchMap(() => this.refreshTransactionsAndCards()));
+    const request = this.txApi.markDone(id, amount).pipe(this.thenRefresh(() => this.refreshTransactionsAndCards()));
     return this.feedback.track(`transaction:done:${id}`, request, {
       success: 'Lançamento marcado como realizado.',
       error: 'Não foi possível marcar o lançamento.',
@@ -266,6 +288,9 @@ export class FinanceStoreService {
     const request = this.cardsApi.update(id, payload).pipe(
       tap((saved) => {
         this._cards.update((list) => list.map((c) => (c.id === id ? saved : c)));
+        this._transactions.update((list) =>
+          list.map((t) => (t.cardId === id ? { ...t, cardName: saved.name, cardColor: saved.color } : t)),
+        );
       }),
     );
     return this.feedback.track(`card:update:${id}`, request, {
@@ -288,12 +313,11 @@ export class FinanceStoreService {
 
   markCardPaid(cardId: string, closeDate: string): Observable<CreditCard> {
     const request = this.cardsApi.markPaid(cardId, closeDate).pipe(
+      tap((saved) => this._cards.update((list) => list.map((c) => (c.id === cardId ? saved : c)))),
       switchMap((saved) =>
         this.txApi.list().pipe(
-          tap((transactions) => {
-            this._transactions.set(transactions.map(toStored));
-            this._cards.update((list) => list.map((c) => (c.id === cardId ? saved : c)));
-          }),
+          map((transactions) => this._transactions.set(transactions.map(toStored))),
+          catchError(() => this.savedButStale()),
           map(() => saved),
         ),
       ),
@@ -304,8 +328,8 @@ export class FinanceStoreService {
     });
   }
 
-  addCardPurchase(cardId: string, label: string, total: number, numInstallments: number): Observable<CreditCard> {
-    const request = this.cardsApi.addPurchase(cardId, { label, total, installments: numInstallments }).pipe(
+  addCardPurchase(cardId: string, purchase: AddPurchasePayload): Observable<CreditCard> {
+    const request = this.cardsApi.addPurchase(cardId, purchase).pipe(
       tap((saved) => {
         this._cards.update((list) => list.map((c) => (c.id === cardId ? saved : c)));
       }),
@@ -358,13 +382,13 @@ export class FinanceStoreService {
 
   /** Recarrega dividas, lançamentos e cartoes (usado apos confirmar/desfazer acerto). */
   refreshAfterSettlement(): Observable<void> {
-    return this.refreshDebtsTransactionsCards();
+    return this.refreshDebtsTransactionsCards().pipe(catchError(() => this.savedButStale()));
   }
 
   // ─── Debt actions ──────────────────────────────────────────────────────────
 
   payDebtNext(debtId: string): Observable<void> {
-    const request = this.debtsApi.payNext(debtId).pipe(switchMap(() => this.refreshDebtsTransactionsCards()));
+    const request = this.debtsApi.payNext(debtId).pipe(this.thenRefresh(() => this.refreshDebtsTransactionsCards()));
     return this.feedback.track(`debt:pay:${debtId}`, request, {
       success: 'Parcela registrada como paga.',
       error: 'Não foi possível pagar a parcela.',
@@ -383,7 +407,7 @@ export class FinanceStoreService {
   ): Observable<void> {
     const request = this.debtsApi
       .advance(debtId, { installmentIds, paidAmount, date })
-      .pipe(switchMap(() => this.refreshDebtsTransactionsCards()));
+      .pipe(this.thenRefresh(() => this.refreshDebtsTransactionsCards()));
     return this.feedback.track(`debt:advance:${debtId}`, request, {
       success: 'Parcelas adiantadas.',
       error: 'Não foi possível adiantar as parcelas.',
@@ -403,7 +427,7 @@ export class FinanceStoreService {
   }
 
   removeDebt(debtId: string): Observable<void> {
-    const request = this.debtsApi.remove(debtId).pipe(switchMap(() => this.refreshDebtsTransactionsCards()));
+    const request = this.debtsApi.remove(debtId).pipe(this.thenRefresh(() => this.refreshDebtsTransactionsCards()));
     return this.feedback.track(`debt:remove:${debtId}`, request, {
       success: 'Dívida excluída.',
       error: 'Não foi possível excluir a dívida.',
@@ -415,7 +439,7 @@ export class FinanceStoreService {
       tap((saved) => {
         this._recurring.update((list) => [...list, toStoredRecurring(saved)]);
       }),
-      switchMap(() => this.refreshTransactionsAndCards()),
+      this.thenRefresh(() => this.refreshTransactionsAndCards()),
     );
     return this.feedback.track('recurring:create', request, {
       success: 'Recorrência criada.',
@@ -428,7 +452,7 @@ export class FinanceStoreService {
       tap((saved) => {
         this._recurring.update((list) => list.map((r) => (r.id === id ? toStoredRecurring(saved) : r)));
       }),
-      switchMap(() => this.refreshTransactionsAndCards()),
+      this.thenRefresh(() => this.refreshTransactionsAndCards()),
     );
     return this.feedback.track(`recurring:update:${id}`, request, {
       success: 'Recorrência atualizada.',
@@ -441,7 +465,7 @@ export class FinanceStoreService {
       tap(() => {
         this._recurring.update((list) => list.filter((r) => r.id !== id));
       }),
-      switchMap(() => this.refreshTransactionsAndCards()),
+      this.thenRefresh(() => this.refreshTransactionsAndCards()),
     );
     return this.feedback.track(`recurring:remove:${id}`, request, {
       success: 'Recorrência removida.',

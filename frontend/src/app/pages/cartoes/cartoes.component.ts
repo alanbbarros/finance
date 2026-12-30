@@ -343,21 +343,26 @@ export class CartoesComponent {
 
   limitAVista(card: CreditCard): number {
     const startDate = this.limitUsageStartDate(card);
+    const today = this.toISO(this.todayDate());
     const unpaid = new Set(card.unpaidInvoices?.map((invoice) => invoice.closeDate));
-    return this.store
-      .transactions()
-      .filter((tx) => tx.cardId === card.id)
-      .filter((tx) => tx.amount < 0)
-      .filter((tx) => {
-        const date = this.parseISODate(tx.date);
-        if (date >= startDate) return true;
-        const month = date.getMonth();
-        const sameMonthClose = this.dateInMonth(date.getFullYear(), month, card.closeDay);
-        const close =
-          date <= sameMonthClose ? sameMonthClose : this.dateInMonth(date.getFullYear(), month + 1, card.closeDay);
-        return unpaid.has(this.toISO(close));
-      })
-      .reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
+    return (
+      this.store
+        .transactions()
+        .filter((tx) => tx.cardId === card.id)
+        .filter((tx) => tx.amount < 0)
+        // Assinatura dos próximos meses ainda não foi cobrada: não ocupa limite.
+        .filter((tx) => tx.status !== 'scheduled' || tx.date <= today)
+        .filter((tx) => {
+          const date = this.parseISODate(tx.date);
+          if (date >= startDate) return true;
+          const month = date.getMonth();
+          const sameMonthClose = this.dateInMonth(date.getFullYear(), month, card.closeDay);
+          const close =
+            date <= sameMonthClose ? sameMonthClose : this.dateInMonth(date.getFullYear(), month + 1, card.closeDay);
+          return unpaid.has(this.toISO(close));
+        })
+        .reduce((sum, tx) => sum + Math.abs(tx.amount), 0)
+    );
   }
 
   private limitUsageStartDate(card: CreditCard): Date {
@@ -442,7 +447,7 @@ export class CartoesComponent {
   readonly purchaseOpen = signal(false);
   readonly selectedCardId = signal<string | null>(null);
   readonly purchaseFormError = signal<string | null>(null);
-  addForm = { label: '', total: 0, installments: 1 };
+  addForm = { label: '', total: 0, installments: 1, date: '' };
 
   readonly selectedCard = computed(() => {
     const id = this.selectedCardId();
@@ -451,7 +456,7 @@ export class CartoesComponent {
 
   openAddPurchase(cardId: string): void {
     this.selectedCardId.set(cardId);
-    this.addForm = { label: '', total: 0, installments: 1 };
+    this.addForm = { label: '', total: 0, installments: 1, date: this.toISO(this.todayDate()) };
     this.purchaseFormError.set(null);
     this.purchaseOpen.set(true);
   }
@@ -466,15 +471,24 @@ export class CartoesComponent {
     const id = this.selectedCardId();
     this.purchaseFormError.set(null);
     if (!id || !this.addForm.label.trim() || this.addForm.total <= 0 || this.addForm.installments < 1) {
-      const message = 'Informe descricao, valor e quantidade de parcelas.';
+      const message = 'Informe descrição, valor e quantidade de parcelas.';
       this.purchaseFormError.set(message);
       this.feedback.warning('Revise a compra.', message);
       return;
     }
-    this.store.addCardPurchase(id, this.addForm.label.trim(), this.addForm.total, this.addForm.installments).subscribe({
-      next: () => this.purchaseOpen.set(false),
-      error: (err) => this.purchaseFormError.set(this.feedback.errorMessage(err)),
-    });
+    const { label, total, installments, date } = this.addForm;
+    const today = this.toISO(this.todayDate());
+    if (date > today) {
+      this.purchaseFormError.set('A data da compra não pode ser futura.');
+      return;
+    }
+    this.store
+      // Compra de hoje vai sem data: se a fatura de hoje já foi paga, o servidor passa para a próxima.
+      .addCardPurchase(id, { label: label.trim(), total, installments, date: date && date !== today ? date : null })
+      .subscribe({
+        next: () => this.purchaseOpen.set(false),
+        error: (err) => this.purchaseFormError.set(this.feedback.errorMessage(err)),
+      });
   }
 
   isPurchaseSaving(): boolean {

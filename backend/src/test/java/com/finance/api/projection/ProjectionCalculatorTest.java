@@ -129,6 +129,24 @@ class ProjectionCalculatorTest {
         assertThat(result.horizon().spending()).isNull();
     }
 
+    @Test
+    void paymentOfADeletedDebtDoesNotEatTheBudget() {
+        TransactionDto groceries = tx(1, "2026-12-05", "-100.00", "Mercado", "done");
+        TransactionDto debtPayment = asDebtPayment(tx(2, "2026-12-06", "-400.00", "Parcela 1/3 - Empréstimo", "done"));
+
+        ProjectionDto result = ProjectionCalculator.compute(
+                new Inputs(
+                        TODAY,
+                        BASE,
+                        List.of(groceries, debtPayment),
+                        List.of(),
+                        List.of(),
+                        List.of(plan("2026-12", "600.00"))),
+                30);
+
+        assertThat(result.horizon().spendingMonths().getFirst().spent()).isEqualTo(100.0);
+    }
+
     private static Inputs inputs(LocalDate today, List<BudgetPlanDto> plans) {
         return new Inputs(today, null, List.of(), List.of(), List.of(), plans);
     }
@@ -324,13 +342,35 @@ class ProjectionCalculatorTest {
                 id(n),
                 LocalDate.parse(date),
                 new BigDecimal(amount),
+                null,
                 "outros",
                 label,
                 status,
                 "regular",
                 false,
                 false,
+                false,
                 true,
+                null,
+                null,
+                null,
+                null);
+    }
+
+    private static TransactionDto asDebtPayment(TransactionDto t) {
+        return new TransactionDto(
+                t.id(),
+                t.date(),
+                t.amount(),
+                t.invoiceInstallments(),
+                t.category(),
+                t.label(),
+                t.status(),
+                t.type(),
+                true,
+                false,
+                false,
+                false,
                 null,
                 null,
                 null,
@@ -342,10 +382,12 @@ class ProjectionCalculatorTest {
                 t.id(),
                 t.date(),
                 t.amount(),
+                t.invoiceInstallments(),
                 t.category(),
                 t.label(),
                 t.status(),
                 t.type(),
+                false,
                 true,
                 false,
                 true,
@@ -360,10 +402,12 @@ class ProjectionCalculatorTest {
                 t.id(),
                 t.date(),
                 t.amount(),
+                t.invoiceInstallments(),
                 t.category(),
                 t.label(),
                 t.status(),
                 t.type(),
+                false,
                 false,
                 false,
                 true,
@@ -378,10 +422,12 @@ class ProjectionCalculatorTest {
                 t.id(),
                 t.date(),
                 t.amount(),
+                t.invoiceInstallments(),
                 t.category(),
                 t.label(),
                 t.status(),
                 type,
+                false,
                 false,
                 false,
                 false,

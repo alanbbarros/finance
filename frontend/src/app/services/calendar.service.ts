@@ -23,8 +23,9 @@ export class CalendarService {
     return selected < current ? this.daysInMonth() : 0;
   });
 
+  /** Lido na hora: com o app aberto de um dia para o outro, os formulários já abrem com a data certa. */
   today(): string {
-    return this.toDateKey(this.now);
+    return this.toDateKey(new Date());
   }
 
   dateForDay(day: number): string {

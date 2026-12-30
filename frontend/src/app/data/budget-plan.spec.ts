@@ -169,6 +169,12 @@ describe('envelopeSpentByCategory', () => {
 
     expect(spent).toEqual({});
   });
+
+  it('parcela paga de uma divida excluida continua fora do gasto livre', () => {
+    const paid = tx('2026-06-05', -700, { id: 't-debt', category: 'emprestimo', debtPayment: true });
+
+    expect(envelopeSpentByCategory([paid], [], '2026-06')).toEqual({});
+  });
 });
 
 describe('pendingCashInstallments', () => {

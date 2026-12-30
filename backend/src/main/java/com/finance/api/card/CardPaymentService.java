@@ -72,6 +72,7 @@ public class CardPaymentService {
             payment.setLabel("Pagamento fatura " + card.getName());
             payment.setStatus("done");
             payment.setType(Transaction.TYPE_INVOICE_PAYMENT);
+            payment.setInvoiceInstallments(billingService.installmentsTotal(card, closed));
             transactionRepository.save(payment);
         }
 

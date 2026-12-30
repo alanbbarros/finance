@@ -4,6 +4,13 @@
   </div>
 }
 
+@if (store.loadFailed()) {
+  <div class="uf-retry" role="alert">
+    <span>Não foi possível carregar seus dados. O que aparece na tela está incompleto.</span>
+    <button type="button" class="gf-btn gf-btn--primary" (click)="store.reload()">Tentar novamente</button>
+  </div>
+}
+
 <section class="uf-stack" aria-live="polite" aria-atomic="true">
   @for (message of feedback.messages(); track message.id) {
     <article class="uf-toast" [class]="'uf-toast--' + message.kind">

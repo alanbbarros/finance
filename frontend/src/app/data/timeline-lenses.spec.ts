@@ -175,6 +175,48 @@ describe('commitments and upcoming payments', () => {
     ]);
   });
 
+  it('puts instalments paid in advance on the day they were paid, once', () => {
+    const advanced: Debt = {
+      ...debt,
+      installments: [
+        {
+          ...debt.installments[0],
+          id: 'i11',
+          dueDate: '2027-10-20',
+          status: 'advanced',
+          paidAt: '2026-12-03',
+          paidAmount: 180,
+        },
+        {
+          ...debt.installments[0],
+          id: 'i12',
+          dueDate: '2027-11-20',
+          status: 'advanced',
+          paidAt: '2026-12-03',
+          paidAmount: 0,
+        },
+      ],
+    };
+
+    const december = commitments([], [advanced], monthRange('2026-12'), today);
+    expect(december.map((item) => [item.id, item.date, item.amount, item.status])).toEqual([
+      ['debt:i11', '2026-12-03', -180, 'paid'],
+    ]);
+    expect(commitments([], [advanced], monthRange('2027-10'), today)).toEqual([]);
+  });
+
+  it('keeps a paid invoice in the same row as the upcoming ones', () => {
+    const paid = event('2026-12-01', -600, {
+      id: 'payment',
+      type: 'invoice_payment',
+      status: 'done',
+      label: 'Pagamento fatura Nubank',
+    });
+
+    const list = commitments([paid, events[1]], [], monthRange('2026-12'), today);
+    expect(new Set(list.map((item) => item.groupLabel))).toEqual(new Set(['Fatura Nubank']));
+  });
+
   it('groups payments by due date, overdue first, across months', () => {
     const groups = upcomingPayments(events, [debt], today);
     expect(groups.map((group) => [group.key, group.daysAway, group.total, group.items.length])).toEqual([

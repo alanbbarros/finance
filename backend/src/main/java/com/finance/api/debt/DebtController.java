@@ -1,6 +1,7 @@
 package com.finance.api.debt;
 
 import com.finance.api.card.Card;
+import com.finance.api.card.CardBillingService;
 import com.finance.api.card.CardRepository;
 import com.finance.api.common.NotFoundException;
 import com.finance.api.debt.dto.DebtAdvanceRequest;
@@ -38,6 +39,7 @@ public class DebtController {
     private final DebtInstallmentRepository installmentRepository;
     private final CardRepository cardRepository;
     private final TransactionRepository transactionRepository;
+    private final CardBillingService billingService;
     private final Clock clock;
 
     public DebtController(
@@ -45,11 +47,13 @@ public class DebtController {
             DebtInstallmentRepository installmentRepository,
             CardRepository cardRepository,
             TransactionRepository transactionRepository,
+            CardBillingService billingService,
             Clock clock) {
         this.repository = repository;
         this.installmentRepository = installmentRepository;
         this.cardRepository = cardRepository;
         this.transactionRepository = transactionRepository;
+        this.billingService = billingService;
         this.clock = clock;
     }
 
@@ -150,6 +154,9 @@ public class DebtController {
         if (body.paidAmount().signum() <= 0) {
             throw new IllegalArgumentException("paidAmount must be positive");
         }
+        if (body.date().isAfter(LocalDate.now(clock))) {
+            throw new IllegalArgumentException("A data do adiantamento não pode ser futura.");
+        }
         List<DebtInstallment> selected = body.installmentIds().stream()
                 .map(installmentId -> installmentRepository
                         .findById(installmentId)
@@ -190,7 +197,7 @@ public class DebtController {
         int lastSequence = selected.get(selected.size() - 1).getSequenceNo();
         tx.setLabel("Adiantamento parcelas " + firstSequence + "-" + lastSequence + " - " + debt.getLabel());
         tx.setStatus("done");
-        tx.setCard(debt.getCard());
+        tx.setCard(openCard(debt, body.date()));
         Transaction savedTx = transactionRepository.save(tx);
 
         for (int i = 0; i < selected.size(); i++) {
@@ -322,9 +329,28 @@ public class DebtController {
             tx.setLabel("Parcela " + installment.getSequenceNo() + "/" + debt.getTotalInstallments() + " - "
                     + debt.getLabel());
             tx.setStatus("done");
-            tx.setCard(debt.getCard());
+            tx.setCard(openCard(debt, today));
             installment.setTransaction(transactionRepository.save(tx));
         }
+    }
+
+    /**
+     * Cartão em que a parcela entra, travado como nos lançamentos. Fatura já paga ou histórica não recebe nada: a
+     * parcela sumiria da conta, porque o valor daquela fatura não muda mais.
+     */
+    private Card openCard(Debt debt, LocalDate date) {
+        if (debt.getCard() == null) {
+            return null;
+        }
+        UUID cardId = debt.getCard().getId();
+        Card card = cardRepository
+                .findForUpdate(cardId)
+                .orElseThrow(() -> new NotFoundException("Card not found: " + cardId));
+        if (billingService.isProtected(card, billingService.currentCycle(card, date))) {
+            throw new IllegalArgumentException(
+                    "Nesta data a parcela entraria em uma fatura já paga. Escolha uma data da fatura aberta.");
+        }
+        return card;
     }
 
     private void refreshAggregates(Debt debt) {

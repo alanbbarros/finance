@@ -65,6 +65,11 @@
           <span class="sl-skel"></span>
           <span class="sl-skel sl-skel--short"></span>
         </div>
+      } @else if (loadFailed()) {
+        <div class="sl-load-failed" role="alert">
+          <p>Não foi possível carregar o seu salário. O que está salvo continua guardado.</p>
+          <button class="gf-btn gf-btn--primary" type="button" (click)="load()">Tentar novamente</button>
+        </div>
       } @else if (view() === 'resumo') {
         @let b = breakdown();
         @let p = draft();
@@ -671,7 +676,9 @@
     </div>
 
     <footer class="sl-foot">
-      @if (view() === 'editar') {
+      @if (loadFailed()) {
+        <button class="gf-btn" type="button" (click)="closed.emit()">Fechar</button>
+      } @else if (view() === 'editar') {
         <div class="sl-foot-preview num">
           <span><small>Líquido</small>{{ fmtBRL(breakdown().net) }}</span>
           <span

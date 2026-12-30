@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Observable, forkJoin, of, switchMap, map, finalize } from 'rxjs';
 import { CurrencyInputDirective } from '../../../shared/directives/currency-input.directive';
@@ -19,7 +20,11 @@ import { CountUpDirective } from '../../../shared/directives/count-up.directive'
 import { FinanceStoreService } from '../../../services/finance-store.service';
 import { UiFeedbackService } from '../../../services/ui-feedback.service';
 import { SalaryApiService } from '../../../services/api/salary-api.service';
-import { RecurringApiService, RecurringPayload } from '../../../services/api/recurring-api.service';
+import {
+  ApiRecurringTransaction,
+  RecurringApiService,
+  RecurringPayload,
+} from '../../../services/api/recurring-api.service';
 import { fmtBRL } from '../../../data/finance.data';
 import {
   DEDUCTION_KIND_LABEL,
@@ -90,6 +95,8 @@ export class SalaryModalComponent {
   readonly deductionKinds: SalaryDeductionKind[] = ['consignado', 'beneficio', 'outro'];
 
   readonly loading = signal(true);
+  /** Sem o perfil salvo na mão, editar gravaria um em branco por cima dele. */
+  readonly loadFailed = signal(false);
   readonly saving = signal(false);
   readonly syncing = signal(false);
   readonly view = signal<View>('resumo');
@@ -175,6 +182,7 @@ export class SalaryModalComponent {
     return { advance: pos(p.advance.day), final: pos(p.finalDay) };
   });
 
+  private readonly destroyRef = inject(DestroyRef);
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
 
   constructor() {
@@ -185,21 +193,28 @@ export class SalaryModalComponent {
       if (el) el.scrollTop = 0;
     });
 
-    const sub = this.api.get().subscribe({
-      next: (raw) => {
-        const p = raw ? normalizeSalaryProfile(raw) : null;
-        this.saved.set(p);
-        this.draft.set(structuredClone(p ?? emptySalaryProfile()));
-        this.view.set(p && p.gross > 0 ? 'resumo' : 'editar');
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.view.set('editar');
-        this.feedback.error('Não foi possível carregar o salário.');
-      },
-    });
-    inject(DestroyRef).onDestroy(() => sub.unsubscribe());
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.api
+      .get()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (raw) => {
+          const p = raw ? normalizeSalaryProfile(raw) : null;
+          this.saved.set(p);
+          this.draft.set(structuredClone(p ?? emptySalaryProfile()));
+          this.view.set(p && p.gross > 0 ? 'resumo' : 'editar');
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.loadFailed.set(true);
+        },
+      });
   }
 
   @HostListener('document:keydown.escape')
@@ -351,6 +366,7 @@ export class SalaryModalComponent {
       this.feedback.error('Informe o salário base.', 'É o valor de "Salário" na coluna de proventos do contracheque.');
       return;
     }
+    if (!this.storeReady()) return;
     this.saving.set(true);
     const wasSynced = this.syncState() !== 'none';
     // Os ids das recorrências pertencem ao perfil salvo, não ao rascunho.
@@ -386,7 +402,7 @@ export class SalaryModalComponent {
   /** Cria ou atualiza as duas recorrências (dia 15 e fim do mês). */
   syncAgenda(): void {
     const current = this.saved();
-    if (!current) return;
+    if (!current || !this.storeReady()) return;
     this.syncing.set(true);
     const request = this.syncRecurring(structuredClone(current)).pipe(
       switchMap((p) => this.api.save(p)),
@@ -417,11 +433,33 @@ export class SalaryModalComponent {
       });
   }
 
+  /** Sem as recorrências carregadas, a sincronia não acharia as do salário e criaria outras. */
+  private storeReady(): boolean {
+    if (!this.store.loading() && !this.store.loadFailed()) return true;
+    this.feedback.warning(
+      'Os lançamentos ainda não carregaram.',
+      'Espere a tela terminar de carregar e tente de novo.',
+    );
+    return false;
+  }
+
+  /**
+   * Compara com o que está no servidor, e não com a lista da tela: se uma
+   * recarga anterior falhou, a lista não tem as recorrências do salário e
+   * tentar de novo criaria outras.
+   */
   private syncRecurring(profile: SalaryProfile): Observable<SalaryProfile> {
+    return this.recurringApi.list().pipe(
+      switchMap((recurring) => this.upsertRecurring(profile, recurring)),
+      switchMap((synced) => this.applyMonthAdjustments(synced).pipe(map(() => synced))),
+      switchMap((synced) => this.store.refreshRecurringAndTransactions().pipe(map(() => synced))),
+    );
+  }
+
+  private upsertRecurring(profile: SalaryProfile, recurring: ApiRecurringTransaction[]): Observable<SalaryProfile> {
     const b = salaryBreakdown(profile);
     const today = new Date();
     const startDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    const existing = new Set(this.store.recurring().map((r) => r.id));
     const payload = (label: string, amount: number, day: number): RecurringPayload => ({
       label,
       amount,
@@ -437,27 +475,18 @@ export class SalaryModalComponent {
 
     const upsert = (id: string | null, body: RecurringPayload) => {
       // Rede de segurança: reaproveita uma recorrência de salário com o mesmo nome em vez de duplicar.
-      if (!id || !existing.has(id)) {
-        id = this.store.recurring().find((r) => r.category === SALARY_CATEGORY && r.label === body.label)?.id ?? null;
-      }
-      if (id) {
-        const prev = this.store.recurring().find((r) => r.id === id)!;
-        return this.recurringApi.update(id, { ...body, startDate: prev.startDate });
-      }
-      return this.recurringApi.create(body);
+      const prev =
+        recurring.find((r) => r.id === id) ??
+        recurring.find((r) => r.category === SALARY_CATEGORY && r.label === body.label);
+      return prev
+        ? this.recurringApi.update(prev.id, { ...body, startDate: prev.startDate })
+        : this.recurringApi.create(body);
     };
 
     return forkJoin({
       adv: upsert(profile.advanceRecurringId, payload(SALARY_ADVANCE_LABEL, b.advance, profile.advance.day)),
       fin: upsert(profile.finalRecurringId, payload(SALARY_FINAL_LABEL, b.final, profile.finalDay)),
-    }).pipe(
-      switchMap(({ adv, fin }) =>
-        this.store
-          .refreshRecurringAndTransactions()
-          .pipe(map(() => ({ ...profile, advanceRecurringId: adv.id, finalRecurringId: fin.id }))),
-      ),
-      switchMap((synced) => this.applyMonthAdjustments(synced).pipe(map(() => synced))),
-    );
+    }).pipe(map(({ adv, fin }) => ({ ...profile, advanceRecurringId: adv.id, finalRecurringId: fin.id })));
   }
 
   /**
@@ -467,33 +496,35 @@ export class SalaryModalComponent {
   private applyMonthAdjustments(p: SalaryProfile): Observable<void> {
     const b = salaryBreakdown(p);
     const today = todayIso();
-    const updates = this.store
-      .transactions()
-      .filter(
-        (t) =>
-          t.status === 'scheduled' &&
-          t.date >= today &&
-          (t.recurringId === p.advanceRecurringId || t.recurringId === p.finalRecurringId),
-      )
-      .map((t) => {
-        const mp = monthPayments(p, t.date.slice(0, 7), b);
-        const amount = t.recurringId === p.advanceRecurringId ? mp.advance : mp.final;
-        return { t, amount };
-      })
-      .filter(({ t, amount }) => Math.abs(t.amount - amount) >= 0.009)
-      .map(({ t, amount }) =>
-        this.txApi.update(t.id, {
-          date: t.date,
-          amount,
-          category: t.category,
-          label: t.label,
-          status: t.status,
-          cardId: null,
-          thirdParty: false,
-        }),
-      );
-    if (!updates.length) return of(undefined);
-    return forkJoin(updates).pipe(switchMap(() => this.store.refreshRecurringAndTransactions()));
+    return this.txApi.list().pipe(
+      switchMap((transactions) => {
+        const updates = transactions
+          .filter(
+            (t) =>
+              t.status === 'scheduled' &&
+              t.date >= today &&
+              (t.recurringId === p.advanceRecurringId || t.recurringId === p.finalRecurringId),
+          )
+          .map((t) => {
+            const mp = monthPayments(p, t.date.slice(0, 7), b);
+            const amount = t.recurringId === p.advanceRecurringId ? mp.advance : mp.final;
+            return { t, amount };
+          })
+          .filter(({ t, amount }) => Math.abs(t.amount - amount) >= 0.009)
+          .map(({ t, amount }) =>
+            this.txApi.update(t.id, {
+              date: t.date,
+              amount,
+              category: t.category,
+              label: t.label,
+              status: 'scheduled',
+              cardId: null,
+              thirdParty: false,
+            }),
+          );
+        return updates.length ? forkJoin(updates).pipe(map(() => undefined)) : of(undefined);
+      }),
+    );
   }
 
   // ─── Helpers de template ───────────────────────────────────────────────────
