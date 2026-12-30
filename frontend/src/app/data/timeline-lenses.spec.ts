@@ -209,4 +209,23 @@ describe('cardLanes', () => {
     expect(lane.invoice[11]).toBe(30);
     expect(lane.bestDays).toEqual([9]);
   });
+
+  it('counts the installments of each cycle in the invoice and in its due', () => {
+    const card = {
+      ...nubank,
+      installments: [
+        { label: 'Notebook', remaining: 3, monthly: 200, firstCloseDate: '2026-12-08', installmentCount: 3 },
+      ],
+    };
+    const purchase = event('2026-12-12', -30, { cardId: 'nu' });
+
+    const [december] = cardLanes([card], [purchase], monthRange('2026-12'), today);
+    expect(december.dues.map((due) => [due.closeDate, due.amount])).toEqual([['2026-12-08', 200]]);
+    expect(december.invoice[7]).toBe(200); // fecha dia 8
+    expect(december.invoice[8]).toBe(200); // parcela da fatura de janeiro
+    expect(december.invoice[11]).toBe(230);
+
+    const [january] = cardLanes([card], [purchase], monthRange('2027-01'), today);
+    expect(january.dues.map((due) => [due.closeDate, due.amount])).toEqual([['2027-01-08', 230]]);
+  });
 });

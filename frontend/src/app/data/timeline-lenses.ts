@@ -53,6 +53,22 @@ export function invoiceCycle(card: CycleCard, date: string): { closeDate: string
   return { closeDate, dueDate: dueDateForClose(card, closeDate) };
 }
 
+/** Parcelas de compras parceladas do cartão, somadas (em centavos) por fechamento de fatura. */
+export function installmentCentsByClose(
+  card: Pick<CreditCard, 'closeDay' | 'invoiceDue' | 'installments'>,
+): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const { firstCloseDate, installmentCount = 0, monthly } of card.installments) {
+    if (!firstCloseDate) continue;
+    const [y, m] = firstCloseDate.split('-').map(Number);
+    for (let n = 0; n < installmentCount; n++) {
+      const closeDate = isoInMonth(y, m - 1 + n, card.closeDay);
+      out.set(closeDate, (out.get(closeDate) ?? 0) + cents(monthly));
+    }
+  }
+  return out;
+}
+
 export function invoiceId(cardId: string, closeDate: string): string {
   return `virtual:invoice:${cardId}:${closeDate}`;
 }
@@ -451,7 +467,8 @@ export function cardLanes(cards: CreditCard[], events: CashEvent[], range: Timel
   const length = daysBetween(range.start, range.end) + 1;
   return cards.map((card) => {
     const all = events.filter((event) => event.cardId === card.id && event.amount < 0);
-    const perClose = new Map<string, number>();
+    const installments = installmentCentsByClose(card);
+    const perClose = new Map(installments);
     for (const event of all) {
       const { closeDate } = invoiceCycle(card, event.date);
       perClose.set(closeDate, (perClose.get(closeDate) ?? 0) + cents(-event.amount));
@@ -476,13 +493,13 @@ export function cardLanes(cards: CreditCard[], events: CashEvent[], range: Timel
       dues.push({ date: dueDate, index: indexIn(range, dueDate), closeDate, amount, status });
     }
 
-    // Running open invoice: purchases of the current cycle up to each day.
+    // Running open invoice: the cycle's instalments plus its purchases up to each day.
     const invoice: number[] = [];
     const sorted = [...all].sort((a, b) => a.date.localeCompare(b.date));
     for (let i = 0; i < length; i++) {
       const date = addDays(range.start, i);
       const { closeDate } = invoiceCycle(card, date);
-      let total = 0;
+      let total = installments.get(closeDate) ?? 0;
       for (const event of sorted) {
         if (event.date > date) break;
         if (invoiceCycle(card, event.date).closeDate === closeDate) total += cents(-event.amount);
