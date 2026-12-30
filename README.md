@@ -198,6 +198,8 @@ Consequencias:
   (valores positivos no cartao) nao abatem a fatura.
 - `bill` e a fatura do ultimo ciclo fechado, `nextBill` e a do ciclo em
   acumulacao e `unpaidInvoices` lista todas as faturas fechadas com saldo a pagar.
+- A Visao e a projecao de 30/60/90 dias contam uma compra parcelada em todas as
+  faturas ate a ultima parcela, e nao so na fatura aberta.
 - A baixa registra o valor pago e as parcelas do ciclo selecionado. Repetir a
   baixa do mesmo ciclo nao gera outro lancamento. Fatura zero marca como paga
   sem criar lancamento.

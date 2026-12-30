@@ -307,6 +307,51 @@ class ProjectionCalculatorTest {
         assertThat(result.horizon().payments()).isEqualTo(99.9);
     }
 
+    @Test
+    void installmentPurchaseWeighsOnEveryInvoiceUntilTheLastInstallment() {
+        // 4x de 200 a partir da fatura aberta (fecha 08/01, vence 16/01); a de 08/03 já foi paga.
+        CardDto card = JSON.convertValue(
+                Map.of(
+                        "id",
+                        id(70).toString(),
+                        "name",
+                        "Cartão",
+                        "closeDay",
+                        8,
+                        "invoiceDue",
+                        16,
+                        "paid",
+                        true,
+                        "unpaidInvoices",
+                        List.of(),
+                        "paidCloseDates",
+                        List.of("2027-03-08"),
+                        "openInvoice",
+                        Map.of("closeDate", "2027-01-08", "dueDate", "2027-01-16", "total", 200),
+                        "installments",
+                        List.of(Map.of(
+                                "label",
+                                "Notebook",
+                                "remaining",
+                                4,
+                                "monthly",
+                                200,
+                                "firstCloseDate",
+                                "2027-01-08",
+                                "installmentCount",
+                                4))),
+                CardDto.class);
+        Inputs inputs = new Inputs(TODAY, BASE, List.of(), List.of(card), List.of(), List.of());
+
+        assertThat(ProjectionCalculator.compute(inputs, 40).horizon().payments())
+                .isEqualTo(200.0);
+        assertThat(ProjectionCalculator.compute(inputs, 90).horizon().payments())
+                .isEqualTo(400.0);
+        // Março paga; a última, de 08/04, vence em 16/04.
+        assertThat(ProjectionCalculator.compute(inputs, 150).horizon().payments())
+                .isEqualTo(600.0);
+    }
+
     private static ProjectionDto compute(List<TransactionDto> transactions, int days) {
         return compute(transactions, List.of(), days);
     }

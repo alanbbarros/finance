@@ -1,5 +1,5 @@
 import { CreditCard, Transaction } from './finance.data';
-import { invoiceCycle } from './timeline-lenses';
+import { dueDateForClose, installmentCentsByClose, invoiceCycle } from './timeline-lenses';
 
 /** Vencimento de uma fatura em aberto, calculada a partir das compras registradas. */
 export interface ProjectedTransaction extends Transaction {
@@ -13,8 +13,8 @@ export interface ProjectedTransaction extends Transaction {
  * e da fatura em acumulacao, cada uma no seu vencimento. Pagamentos reais ja
  * registrados zeram a projecao via flag `paid` / valor da fatura.
  *
- * Com `transactions`, projeta tambem as faturas seguintes (parcelas e saldos ja
- * lancados para os proximos ciclos), somando as compras de cada ciclo.
+ * Projeta tambem as faturas seguintes: as parcelas que caem em cada ciclo e,
+ * com `transactions`, as compras ja lancadas para eles.
  */
 export function projectedInvoiceTransactions(
   cards: CreditCard[],
@@ -44,7 +44,7 @@ export function projectedInvoiceTransactions(
       out.push(invoiceTx(card, dueDateFor(nextClose, card.closeDay, card.invoiceDue), card.nextBill));
     }
 
-    // Later cycles: whatever is already on the card for them (installments, carried balances).
+    // Later cycles: whatever is already on the card for them (recorded purchases and installments).
     const openClose = card.openInvoice?.closeDate ?? toISODate(nextClose);
     const paid = new Set(card.paidCloseDates ?? []);
     const later = new Map<string, { dueDate: string; cents: number }>();
@@ -55,6 +55,12 @@ export function projectedInvoiceTransactions(
       const entry = later.get(cycle.closeDate) ?? { dueDate: cycle.dueDate, cents: 0 };
       entry.cents += Math.round(-tx.amount * 100);
       later.set(cycle.closeDate, entry);
+    }
+    for (const [closeDate, cents] of installmentCentsByClose(card)) {
+      if (closeDate <= openClose || paid.has(closeDate)) continue;
+      const entry = later.get(closeDate) ?? { dueDate: dueDateForClose(card, closeDate), cents: 0 };
+      entry.cents += cents;
+      later.set(closeDate, entry);
     }
     for (const [closeDate, { dueDate, cents }] of later) {
       if (cents > 0) out.push(invoiceTx(card, parseISODate(dueDate), cents / 100, closeDate));

@@ -55,6 +55,9 @@ export interface CardInstallment {
   label: string;
   remaining: number;
   monthly: number;
+  /** Fechamento da fatura da primeira parcela; as outras vêm nos meses seguintes. */
+  firstCloseDate?: string;
+  installmentCount?: number;
 }
 
 export type CardBrand = 'VISA' | 'MASTER' | 'ELO' | 'AMEX' | 'HIPER' | 'OUTRO';
