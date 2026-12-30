@@ -1,5 +1,5 @@
 import { Observable, OperatorFunction, catchError, map, of, scan, startWith, switchMap } from 'rxjs';
-import type { HorizonProjection, Projection } from '../../services/api/projection-api.service';
+import type { Projection } from '../../services/api/projection-api.service';
 
 /**
  * Estado da projeção na Visão: a última resposta boa do backend, a janela
@@ -35,13 +35,4 @@ export function trackProjection(
         INITIAL_PROJECTION_STATE,
       ),
     );
-}
-
-/**
- * A conta da janela que o seletor mostra. Enquanto a resposta guardada for
- * de outra janela (acabou de trocar 30 → 60), null: nada de números da
- * janela anterior sob o rótulo da nova.
- */
-export function horizonFor(state: ProjectionState, days: number): HorizonProjection | null {
-  return state.data && state.days === days ? state.data.horizon : null;
 }

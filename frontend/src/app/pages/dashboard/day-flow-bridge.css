@@ -24,7 +24,7 @@
 .dd-step-main,
 .dd-plain-row {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) minmax(104px, auto) minmax(90px, 34%) 16px;
+  grid-template-columns: 30px minmax(0, 1fr) minmax(96px, auto) minmax(44px, 20%) 16px;
   align-items: center;
   gap: 10px;
 }
@@ -177,11 +177,13 @@
   min-width: 0;
 }
 .dd-step-label {
+  display: -webkit-box;
   font-size: 13.5px;
   font-weight: 550;
+  line-height: 1.25;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .dd-step-meta {
   display: flex;

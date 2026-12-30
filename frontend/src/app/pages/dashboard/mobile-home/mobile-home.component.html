@@ -1,5 +1,4 @@
 @let f = free();
-@let proj = projection();
 
 <!-- ─── Saldo e quanto está livre ───────────────────────────────────── -->
 <section class="mh-hero" aria-label="Saldo de hoje">
@@ -175,67 +174,47 @@
   }
 </section>
 
-<!-- ─── Projeção ─────────────────────────────────────────────────────── -->
-<section class="mh-section mh-panel" aria-labelledby="mh-proj-title">
-  <header class="m-sec-head">
-    <h2 id="mh-proj-title">Projeção{{ proj ? ' até ' + ddmm(proj.end) : '' }}</h2>
-    <span class="mh-seg" role="group" aria-label="Horizonte da projeção">
-      @for (d of dayOptions; track d) {
-        <button type="button" [attr.aria-pressed]="days() === d" (click)="daysChange.emit(d)">{{ d }}d</button>
+<!-- ─── Dias 15 e 30 ─────────────────────────────────────────────────── -->
+@if (paydays().length) {
+  <section class="mh-section mh-panel" aria-labelledby="mh-proj-title">
+    <header class="m-sec-head">
+      <h2 id="mh-proj-title">Dias 15 e 30</h2>
+      <span class="m-sec-note">saldo no fim do dia</span>
+    </header>
+    <ol class="mh-pay">
+      @for (p of paydays(); track p.date) {
+        <li>
+          <button type="button" class="mh-pay-row" [attr.data-tone]="p.tone" (click)="openDate.emit(p.date)">
+            <span class="mh-pay-date"
+              ><b class="num">{{ ddmm(p.date) }}</b> {{ countdown(p.daysAway) }}</span
+            >
+            <strong class="mh-pay-bal num" [class.is-neg]="p.balance !== null && p.balance < 0">{{
+              p.balance === null ? '—' : fmtBRL(p.balance)
+            }}</strong>
+            <span class="mh-pay-flow">
+              @if (p.invoiceTotal) {
+                faturas <span class="num">{{ fmtBRL(p.invoiceTotal) }}</span>
+              } @else if (p.incomeTotal) {
+                entra <span class="num">{{ fmtBRL(p.incomeTotal) }}</span>
+              }
+            </span>
+            <span class="mh-pay-tone"><i aria-hidden="true"></i>{{ toneText(p.tone) }}</span>
+          </button>
+        </li>
       }
-    </span>
-  </header>
-  @if (proj) {
-    <dl class="mh-proj">
-      <div>
-        <dt>Saldo hoje</dt>
-        <dd class="num">{{ balance() === null ? '—' : fmtBRL(balance()!) }}</dd>
-      </div>
-      <div class="is-in">
-        <dt>
-          Salários e entradas <small>{{ proj.incomeCount }}</small>
-          @if (proj.overdueIncomeCount) {
-            <small>· {{ fmtBRL(proj.overdueIncomes) }} em atraso</small>
-          }
-        </dt>
-        <dd class="num">+{{ fmtBRL(proj.incomes) }}</dd>
-      </div>
-      <div class="is-out">
-        <dt>
-          Contas e faturas <small>{{ proj.paymentCount }}</small>
-        </dt>
-        <dd class="num">−{{ fmtBRL(proj.payments) }}</dd>
-      </div>
-      <div class="is-out">
-        <dt>Dia a dia</dt>
-        @if (proj.spending !== null) {
-          <dd class="num">−{{ fmtBRL(proj.spending) }}</dd>
-        } @else {
-          <dd><a routerLink="/orcamento" class="mh-link">definir teto →</a></dd>
+    </ol>
+    @if (spendingNote(); as note) {
+      <p class="mh-pay-note">
+        {{ note }}
+        @if (outlook()?.spending?.mode === 'pace') {
+          <a routerLink="/orcamento" class="mh-link">definir teto →</a>
         }
-      </div>
-      @if (proj.leftover !== null) {
-        <div class="mh-proj-result" [class.is-neg]="proj.leftover < 0">
-          <dt>Sobra em {{ ddmm(proj.end) }}</dt>
-          <dd class="num">{{ fmtBRL(proj.leftover) }}</dd>
-        </div>
-      } @else if (proj.leftoverWithoutSpending !== null) {
-        <div class="mh-proj-result is-partial">
-          <dt>Sobra sem o dia a dia</dt>
-          <dd class="num">{{ fmtBRL(proj.leftoverWithoutSpending) }}</dd>
-        </div>
-      }
-    </dl>
-  } @else if (projectionLoading()) {
-    <dl class="mh-proj mh-skel" aria-hidden="true">
-      @for (row of ['Saldo hoje', 'Salários', 'Contas', 'Dia a dia', 'Sobra']; track row) {
-        <div>
-          <dt>{{ row }}</dt>
-          <dd class="num">R$ 0.000,00</dd>
-        </div>
-      }
-    </dl>
-  } @else {
-    <p class="mh-empty">Projeção indisponível no momento.</p>
-  }
-</section>
+      </p>
+    } @else {
+      <p class="mh-pay-note is-warn">
+        Sem estimativa do dia a dia: os saldos saem otimistas.
+        <a routerLink="/orcamento" class="mh-link">definir teto →</a>
+      </p>
+    }
+  </section>
+}

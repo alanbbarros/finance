@@ -1,6 +1,6 @@
 import { Observable, Subscription } from 'rxjs';
 import { fmtBRL } from '../../data/finance.data';
-import type { HorizonProjection, PendingConfirmation } from '../../services/api/projection-api.service';
+import type { PendingConfirmation } from '../../services/api/projection-api.service';
 import { ddmm } from './timeline/timeline-frame';
 
 /**
@@ -62,18 +62,4 @@ export function confirmPending(
   amount?: number,
 ): Subscription {
   return deps.markDone(id, amount).subscribe({ next: () => deps.reload(), error: () => {} });
-}
-
-/** Dica do termo "Salários" da projeção, explicando a parte atrasada quando há. */
-export function incomeTipFor(
-  horizon: Pick<HorizonProjection, 'end' | 'overdueIncomes' | 'overdueIncomeCount'>,
-): string {
-  const base = `Salários e outras entradas agendadas até ${ddmm(horizon.end)}, somados ao saldo de hoje`;
-  const count = horizon.overdueIncomeCount;
-  if (!count) return base;
-  const late =
-    count === 1
-      ? 'de uma entrada atrasada que ainda não foi marcada como recebida'
-      : `de ${count} entradas atrasadas que ainda não foram marcadas como recebidas`;
-  return `${base}. Inclui ${fmtBRL(horizon.overdueIncomes)} ${late}`;
 }

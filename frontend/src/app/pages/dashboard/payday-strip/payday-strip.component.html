@@ -1,0 +1,242 @@
+@let f = free();
+@let c = cycle();
+@let spendingMode = outlook()?.spending?.mode;
+@let ch = chart();
+<section class="pd" aria-label="Saldo de hoje e os próximos dias de pagamento">
+  <!-- ─── Hoje: saldo, ciclo até o próximo pagamento, atrasos ─── -->
+  <div class="pd-now">
+    <div class="pd-today">
+      <span class="pd-eyebrow">Saldo em conta hoje</span>
+      <strong
+        class="pd-balance num"
+        [class.is-neg]="balance() !== null && balance()! < 0"
+        [gfCountUp]="balance()"
+        [gfCountUpDuration]="900"
+      ></strong>
+      @if (dueToday() < 0 && balance() !== null) {
+        <span class="pd-due-today"
+          ><b class="num">{{ fmtBRL(dueToday()) }}</b> vence hoje · fica
+          <b class="num">{{ fmtBRL(balance()! + dueToday()) }}</b></span
+        >
+      }
+    </div>
+
+    @if (c && f && f.free !== null) {
+      <div class="pd-cycle" [class.is-short]="f.free < 0">
+        <div class="pd-cycle-head">
+          <span class="pd-eyebrow">Até {{ ddmm(c.end) }}</span>
+          <span class="pd-cycle-left">{{ c.daysLeft === 0 ? 'é hoje' : when(c.daysLeft) }}</span>
+        </div>
+        <div
+          class="pd-cycle-bar"
+          role="img"
+          [attr.aria-label]="'Ciclo de ' + ddmm(c.start) + ' a ' + ddmm(c.end) + ': ' + c.pct + '% dos dias'"
+        >
+          <span [style.width.%]="c.progress * 100"></span>
+        </div>
+        <div class="pd-cycle-dates num" aria-hidden="true">
+          <span>{{ ddmm(c.start) }}</span><span>{{ ddmm(c.end) }}</span>
+        </div>
+        @if (dueLines().length) {
+          <div class="pd-due">
+            <div class="pd-due-head">
+              <span>Contas até {{ f.incomeDate ? ddmm(f.incomeDate) : 'o fim' }}</span>
+              <b class="num">{{ fmtBRL(f.dueBefore) }}</b>
+            </div>
+            @for (line of shownLines(); track line.key) {
+              <button
+                type="button"
+                class="pd-due-row"
+                [class.is-late]="line.late"
+                [gfTip]="line.tip"
+                (click)="openDate.emit(line.date)"
+              >
+                <span class="pd-due-date num">{{ line.late ? 'atraso' : ddmm(line.date) }}</span>
+                <span class="pd-due-label">{{ line.label }}</span>
+                <span class="pd-due-amount num">{{ fmtBRL(line.amount) }}</span>
+              </button>
+            }
+            @if (hiddenLines(); as rest) {
+              <span class="pd-due-more"
+                >+ {{ rest.count }} {{ rest.count === 1 ? 'outra' : 'outras' }} ·
+                <span class="num">{{ fmtBRL(rest.total) }}</span></span
+              >
+            }
+          </div>
+        }
+        <div
+          class="pd-free"
+          [gfTip]="
+            'Saldo de hoje menos ' +
+            fmtBRL(f.dueBefore) +
+            ' em contas e faturas até ' +
+            (f.incomeDate ? ddmm(f.incomeDate) : 'o fim') +
+            '. O salário desse dia ainda não conta.'
+          "
+        >
+          <span>{{ f.free < 0 ? 'Faltam' : 'Livre' }}</span>
+          <strong class="num">{{ fmtBRL(f.free < 0 ? -f.free : f.free) }}</strong>
+          @if (perDay(); as daily) {
+            <small class="num">≈ {{ fmtBRL(daily) }} por dia</small>
+          }
+          @if (f.incomeDate && f.incomeAmount > 0) {
+            <small class="pd-free-note"
+              >sem contar os <span class="num">{{ fmtBRL(f.incomeAmount) }}</span> que entram em
+              {{ ddmm(f.incomeDate) }}</small
+            >
+          }
+        </div>
+      </div>
+    } @else if (!f && loading()) {
+      <div class="pd-skel pd-skel--cycle" aria-hidden="true"></div>
+    }
+  </div>
+
+  <!-- ─── Dias 15 e 30 ─── -->
+  @if (points().length) {
+    <div class="pd-rail">
+      <header class="pd-head">
+        <div class="pd-title">
+          <h2 class="pd-eyebrow">Dias 15 e 30</h2>
+          <span class="pd-sub">Saldo previsto no fim de cada dia de pagamento</span>
+        </div>
+        @if (verdict(); as v) {
+          <span class="pd-verdict" [attr.data-tone]="v.tone"><i aria-hidden="true"></i>{{ v.text }}</span>
+        }
+        @if (summary(); as s) {
+          <p class="pd-trend" [gfTip]="'Do saldo de hoje até o último dia de pagamento da tabela'">
+            Até {{ ddmm(s.end) }}: <b class="num">{{ fmtBRL(s.from) }}</b> →
+            <b class="num" [class.is-neg]="s.to < 0">{{ fmtBRL(s.to) }}</b>
+            <span class="pd-trend-delta num" [class.is-up]="s.change >= 0" [class.is-down]="s.change < 0">{{
+              fmtBRL(s.change, { sign: true })
+            }}</span>
+          </p>
+        }
+      </header>
+
+      <div class="pd-scroll">
+        <div class="pd-table" [style.--n]="columns()">
+          <div class="pd-labels" aria-hidden="true">
+            <span class="pd-r pd-r--date"></span>
+            <span class="pd-r pd-r--chart"></span>
+            <span class="pd-r pd-r--bal">Saldo no fim do dia</span>
+            <span class="pd-r pd-r--low">Menor saldo do ciclo</span>
+            <span class="pd-r pd-r--flow">Entra</span>
+            <span class="pd-r pd-r--flow">Faturas</span>
+            <span class="pd-r pd-r--flow">Outras contas</span>
+            @if (spendingMode !== 'none') {
+              <span class="pd-r pd-r--flow">Dia a dia <small>estimado</small></span>
+            }
+          </div>
+
+          @for (p of points(); track p.date; let k = $index) {
+            <button
+              type="button"
+              class="pd-col"
+              [class.is-hover]="hovered() === k"
+              [class.is-active]="selectedDate() === p.date"
+              [attr.data-tone]="p.tone"
+              [style.--i]="k"
+              [attr.aria-label]="pointLabel(p)"
+              (mouseenter)="hovered.set(k)"
+              (mouseleave)="hovered.set(null)"
+              (focus)="hovered.set(k)"
+              (blur)="hovered.set(null)"
+              (click)="openDate.emit(p.date)"
+            >
+              <span class="pd-r pd-r--date">
+                <b class="num">{{ ddmm(p.date) }}</b> {{ weekday(p.date) }}
+                <small>{{ when(p.daysAway) }}</small>
+              </span>
+              <span class="pd-r pd-r--chart"></span>
+              <span class="pd-r pd-r--bal" [gfTip]="balanceTip(p)">
+                @if (p.balance !== null) {
+                  <strong class="num" [class.is-neg]="p.balance < 0">{{ fmtBRL(p.balance) }}</strong>
+                } @else {
+                  <strong>—</strong>
+                }
+                @if (p.change !== null) {
+                  <small class="pd-change num" [class.is-up]="p.change >= 0" [gfTip]="changeTip(k)"
+                    >{{ p.change >= 0 ? '▲' : '▼' }} {{ fmtBRL(p.change < 0 ? -p.change : p.change) }}</small
+                  >
+                }
+              </span>
+              <span class="pd-r pd-r--low" [gfTip]="lowTip(p)">
+                @if (p.low) {
+                  <span class="pd-low num"><i aria-hidden="true"></i>{{ fmtBRL(p.low.balance) }}</span>
+                  <small>{{ toneLabel(p) }} · {{ ddmm(p.low.date) }}</small>
+                }
+              </span>
+              <span class="pd-r pd-r--flow is-in num" [gfTip]="listTip('Entra', p.incomes)">
+                {{ p.incomeTotal ? '+' + fmtBRL(p.incomeTotal) : '—' }}
+              </span>
+              <span class="pd-r pd-r--flow num" [gfTip]="listTip('Faturas', p.invoices)">
+                {{ p.invoiceTotal ? '−' + fmtBRL(p.invoiceTotal) : '—' }}
+              </span>
+              <span class="pd-r pd-r--flow num" [gfTip]="listTip('Contas', p.bills)">
+                {{ p.billTotal ? '−' + fmtBRL(p.billTotal) : '—' }}
+              </span>
+              @if (spendingMode !== 'none') {
+                <span class="pd-r pd-r--flow is-est num">{{ p.spending ? '≈ −' + fmtBRL(p.spending) : '—' }}</span>
+              }
+            </button>
+          }
+
+          @if (ch) {
+            <div class="pd-chart" aria-hidden="true">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="pd-fill" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0" stop-color="currentColor" stop-opacity="0.16" />
+                    <stop offset="1" stop-color="currentColor" stop-opacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <path class="pd-area" [attr.d]="ch.area" fill="url(#pd-fill)" />
+                @if (ch.negative) {
+                  <line class="pd-zero" x1="0" x2="100" [attr.y1]="ch.zero" [attr.y2]="ch.zero" />
+                }
+                <path class="pd-line" [attr.d]="ch.line" />
+              </svg>
+              <span class="pd-hoje" [style.top.%]="ch.todayY">hoje</span>
+              <span class="pd-dot pd-dot--today" style="left: 0" [style.top.%]="ch.todayY"></span>
+              @for (d of ch.lows; track $index) {
+                <span
+                  class="pd-dot pd-dot--low"
+                  [attr.data-tone]="d.tone"
+                  [style.left.%]="d.x"
+                  [style.top.%]="d.y"
+                ></span>
+              }
+              @for (d of ch.dots; track $index; let k = $index) {
+                <span
+                  class="pd-dot"
+                  [class.is-hover]="hovered() === k"
+                  [attr.data-tone]="d.tone"
+                  [style.left.%]="d.x"
+                  [style.top.%]="d.y"
+                ></span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <footer class="pd-foot">
+        @if (spendingNote(); as note) {
+          <span>{{ note }}</span>
+          @if (spendingMode === 'pace') {
+            <a routerLink="/orcamento">Definir um teto no Orçamento →</a>
+          }
+        } @else {
+          <span class="is-warn"
+            >Sem estimativa do dia a dia: os saldos só têm o que já está lançado e saem otimistas.</span
+          >
+          <a routerLink="/orcamento">Definir um teto no Orçamento →</a>
+        }
+        <span class="pd-foot-hint">Clique num dia para abrir na linha do tempo</span>
+      </footer>
+    </div>
+  } @else if (!outlook() && loading()) {
+    <div class="pd-skel pd-skel--rail" role="status" aria-label="Carregando os próximos dias de pagamento"></div>
+  }
+</section>
