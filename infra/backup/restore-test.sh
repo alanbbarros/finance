@@ -50,9 +50,10 @@ done
 docker exec "$container" pg_isready -h 127.0.0.1 -U postgres -d finance > /dev/null
 
 echo "3/4 Restaurando..."
-docker cp "$workdir/finance.dump" "$container:/tmp/finance.dump"
-docker exec "$container" pg_restore --exit-on-error --no-owner --no-privileges \
-  -U postgres -d finance /tmp/finance.dump
+# Envie o dump pela entrada padrão para funcionar também no Git Bash,
+# que converte caminhos Linux passados ao executável do Docker no Windows.
+docker exec -i "$container" pg_restore --exit-on-error --no-owner --no-privileges \
+  -U postgres -d finance < "$workdir/finance.dump"
 
 echo "4/4 Conferindo (só contagens)..."
 docker exec "$container" psql -U postgres -d finance -v ON_ERROR_STOP=1 -At -c \

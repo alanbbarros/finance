@@ -93,7 +93,8 @@ for pr in "${QUEUE[@]}"; do
       --jq '[.[] | select(.bucket == "fail") | .name] | join(", ")' 2>/dev/null || true)
     [ -z "$failed" ] || die "#$pr: check obrigatório falhou ($failed). Veja: gh pr checks $pr"
     case "$(field "$pr" mergeStateStatus)" in
-      CLEAN)
+      # UNSTABLE: os obrigatórios passaram e só um check opcional falhou ou ainda roda.
+      CLEAN|UNSTABLE)
         gh pr merge "$pr" --repo "$REPO" --squash --match-head-commit "$head" --subject "$title (#$pr)" || die "Merge de #$pr recusado."
         break ;;
       BEHIND|DIRTY) die "A base mudou. Confira #$pr antes de continuar." ;;
