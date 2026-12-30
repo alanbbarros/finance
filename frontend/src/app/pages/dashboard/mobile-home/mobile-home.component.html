@@ -204,7 +204,12 @@
       }
     </ol>
     @if (spendingNote(); as note) {
-      <p class="mh-pay-note">{{ note }}</p>
+      <p class="mh-pay-note">
+        {{ note }}
+        @if (outlook()?.spending?.mode === 'pace') {
+          <a routerLink="/orcamento" class="mh-link">definir teto →</a>
+        }
+      </p>
     } @else {
       <p class="mh-pay-note is-warn">
         Sem estimativa do dia a dia: os saldos saem otimistas.

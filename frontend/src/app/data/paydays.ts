@@ -133,6 +133,20 @@ export function paydayDates(events: CashEvent[], today: string, count: number): 
 }
 
 /**
+ * Começo do ciclo em andamento: o último dia de pagamento que já passou (15 ou
+ * 30) antes de `next`. No dia 31 é o 30 do próprio mês, não o 15.
+ */
+export function cycleStart(today: string, next: string): string {
+  const month = today.slice(0, 7);
+  const previous = addDays(`${month}-01`, -1).slice(0, 7);
+  const passed = [previous, month]
+    .flatMap((m) => PAYDAYS.map((day) => `${m}-${String(Math.min(day, lastDay(m))).padStart(2, '0')}`))
+    // O próprio `next` pode estar deslocado pelo salário: o nominal dele não abre o ciclo.
+    .filter((date) => date <= today && daysBetween(date, next) > SALARY_SLACK);
+  return passed[passed.length - 1];
+}
+
+/**
  * Estimativa do gasto do dia a dia, por dia, de hoje até `end`.
  * Orçamento (`months`, do backend): no mês corrente, o que resta do teto
  * dividido pelos dias que faltam; nos seguintes, o teto pelos dias do mês.

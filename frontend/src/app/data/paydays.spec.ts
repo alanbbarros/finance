@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CashEvent } from './cash-timeline';
-import { dailySpending, paydayDates, paydayOutlook } from './paydays';
+import { cycleStart, dailySpending, paydayDates, paydayOutlook } from './paydays';
 
 const ev = (id: string, date: string, amount: number, extra: Partial<CashEvent> = {}): CashEvent => ({
   id,
@@ -37,6 +37,23 @@ describe('paydayDates', () => {
 
   it('em dia de pagamento, hoje é o primeiro ponto', () => {
     expect(paydayDates(base, '2026-12-15', 2)).toEqual(['2026-12-15', '2026-12-30']);
+  });
+});
+
+describe('cycleStart', () => {
+  it('abre no último dia de pagamento que já passou', () => {
+    expect(cycleStart('2026-12-10', '2026-12-15')).toBe('2026-11-30');
+    expect(cycleStart('2026-12-20', '2026-12-30')).toBe('2026-12-15');
+    expect(cycleStart('2027-03-01', '2027-03-15')).toBe('2027-02-28');
+  });
+
+  it('no dia 31 o ciclo começou no dia 30, não no dia 15', () => {
+    expect(cycleStart('2026-12-31', '2027-01-15')).toBe('2026-12-30');
+  });
+
+  it('em dia de pagamento, ou com o salário atrasado, ainda é o ciclo anterior', () => {
+    expect(cycleStart('2026-12-15', '2026-12-15')).toBe('2026-11-30');
+    expect(cycleStart('2026-12-16', '2026-12-17')).toBe('2026-11-30');
   });
 });
 

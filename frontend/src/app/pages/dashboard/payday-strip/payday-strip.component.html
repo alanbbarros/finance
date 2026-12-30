@@ -224,6 +224,9 @@
       <footer class="pd-foot">
         @if (spendingNote(); as note) {
           <span>{{ note }}</span>
+          @if (spendingMode === 'pace') {
+            <a routerLink="/orcamento">Definir um teto no Orçamento →</a>
+          }
         } @else {
           <span class="is-warn"
             >Sem estimativa do dia a dia: os saldos só têm o que já está lançado e saem otimistas.</span
