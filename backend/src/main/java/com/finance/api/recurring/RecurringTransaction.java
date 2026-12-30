@@ -1,7 +1,9 @@
 package com.finance.api.recurring;
 
 import com.finance.api.card.Card;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -13,6 +15,8 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -47,6 +51,12 @@ public class RecurringTransaction {
     private Integer totalInstallments;
 
     private boolean active = true;
+
+    /** Meses (YYYY-MM) excluídos pelo dono: a rotina não gera de novo (ADR 0025). */
+    @ElementCollection
+    @CollectionTable(name = "recurring_skips", joinColumns = @JoinColumn(name = "recurring_id"))
+    @Column(name = "competence")
+    private Set<String> skippedCompetences = new HashSet<>();
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -137,6 +147,10 @@ public class RecurringTransaction {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public Set<String> getSkippedCompetences() {
+        return skippedCompetences;
     }
 
     public LocalDateTime getCreatedAt() {

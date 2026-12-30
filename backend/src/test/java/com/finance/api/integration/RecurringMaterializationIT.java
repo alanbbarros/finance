@@ -42,6 +42,26 @@ class RecurringMaterializationIT extends PostgresIntegrationTest {
                 .containsExactly(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 2, 10), LocalDate.of(2026, 3, 10));
     }
 
+    /** Depois de um rollback (ADR 0026): a versão anterior grava a ocorrência sem competência. */
+    @Test
+    void occurrenceWithoutCompetenceStillCountsByItsDate() {
+        RecurringTransaction rule = rule(10, null, null);
+        Transaction legacy = new Transaction();
+        legacy.setDate(LocalDate.of(2026, 2, 12));
+        legacy.setAmount(rule.getAmount());
+        legacy.setCategory(rule.getCategory());
+        legacy.setLabel(rule.getLabel());
+        legacy.setStatus("done");
+        legacy.setRecurring(rule);
+        transactions.saveAndFlush(legacy);
+
+        service.materializeRange(rule, FROM, TO);
+
+        assertThat(occurrences(rule))
+                .extracting(Transaction::getDate)
+                .containsExactly(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 2, 12), LocalDate.of(2026, 3, 10));
+    }
+
     @Test
     void endOfMonthOccurrenceFallingOnWeekendMovesToPreviousBusinessDay() {
         RecurringTransaction rule = rule(31, null, null);

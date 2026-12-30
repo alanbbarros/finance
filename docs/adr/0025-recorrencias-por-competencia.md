@@ -1,6 +1,6 @@
 # 0025. Recorrências identificadas pela competência, com exceções preservadas
 
-- **Status:** Proposto (passa a Aceito no PR que implementa)
+- **Status:** Aceito (implementado na V11; a recuperação de lacuna ficou de fora)
 - **Data:** 2026-12-09
 - **Substitui em parte:** [0022](0022-rotinas-diarias-no-proprio-app.md)
   (a idempotência por `UNIQUE (recurring_id, date)` e a promessa de que a
@@ -36,34 +36,34 @@ um mês: a **competência**.
 - **Mover não libera a competência.** Mudar a data, o valor ou o cartão de uma
   ocorrência a marca como **exceção** (editada pelo usuário); ela continua
   ocupando a competência.
-- **Excluir vira pular.** Excluir um lançamento ligado a uma regra não apaga a
-  linha: ela passa a `skipped`, fica **fora dos totais, saldos e projeções**,
-  e pode ser restaurada.
+- **Excluir vira pular.** Excluir um lançamento ligado a uma regra apaga a
+  linha e registra o mês em `recurring_skips` (regra, competência); a rotina
+  não gera de novo um mês pulado. Ver a revisão de 2026-12-28, no fim.
 - **Editar a regra preserva as exceções.** A regeneração dos futuros apaga e
   recria só os agendados que o usuário nunca tocou. Pulados e editados ficam:
   maio pulado continua pulado mesmo que o vencimento da série mude.
-- **Recuperação a partir do que já foi processado.** Cada regra guarda até
+- **Recuperação a partir do que já foi processado** (não implementada). Cada regra guarda até
   onde a rotina já gerou (`materialized_through`). Cada execução gera do dia
   seguinte a esse marco até hoje + 90 dias. Ocorrências que ficaram no
   passado durante a lacuna entram como agendadas e vencidas, para o dono
   **conferir e confirmar**; nada é dado como pago sozinho.
-- **Marco inicial do legado.** A migration preenche a competência dos
-  lançamentos que já existem e define `materialized_through` = data da
-  migração. O passado não é reconstruído: ausência antes do marco é tratada
-  como decisão do dono.
-- A migration de deduplicação do PR #41 (V9) é reescrita para deduplicar por
-  `(recurring_id, competência)` antes do merge; a constraint por data não
-  chega a existir em produção.
+- **Legado.** A V11 preenche a competência dos lançamentos que já existem.
+  Se a falha antiga deixou dois no mesmo mês, o mais próximo do dia da regra
+  fica com a competência e o outro continua, sem ela; nada é apagado. O
+  passado não é reconstruído.
+- A V9 (unicidade por data) já estava em produção; a V11 troca a constraint.
 
 ## Consequências
-- O "não se perde" do ADR 0022 passa a valer também para as recorrências,
-  inclusive depois de mais de 90 dias parado.
-- Telas e totais precisam ignorar `skipped` (e mostrar como restaurar).
+- Parado por mais de 90 dias, o app ainda deixa ocorrências para trás (ver a
+  errata do ADR 0022).
+- Confirmar uma conta antes do vencimento traz a data para hoje sem que a
+  rotina crie outra no vencimento.
+- Ainda não há tela para desfazer um mês pulado: quem excluiu por engano
+  cadastra um lançamento avulso.
 - Na transição, uma ocorrência futura que já tinha sido excluída de propósito
   dentro da janela de 90 dias pode voltar **uma última vez**, como acontece
   hoje; depois disso, excluir vira pular e não volta mais.
-- Uma coluna e um status a mais em `transactions`, um marco em
-  `recurring_transactions`.
+- Duas colunas a mais em `transactions` e a tabela `recurring_skips`.
 
 ## Alternativas consideradas
 - **Data original da ocorrência (`occurrence_date`) em vez da competência:**
@@ -71,10 +71,21 @@ um mês: a **competência**.
   muda, e o pulo de maio se perderia.
 - **Desvincular da regra ao mover ou excluir:** deixa a data livre e a
   rotina recria o lançamento.
-- **Tabela separada de exceções:** mais uma tabela para consultar em toda
-  tela; manter a linha com status resolve com o que já existe.
+- **Manter a linha com status `skipped`** (a proposta original): toda consulta
+  de saldo, fatura, acerto e projeção teria que lembrar de excluí-la.
 - **Reconstruir automaticamente todo o passado:** não distingue "faltou" de
   "excluído de propósito" no legado.
+
+## Revisão na implementação (2026-12-28)
+Duas mudanças em relação à proposta, com o motivo:
+
+- **Pular numa tabela própria, não num status.** Só a rotina precisa saber do
+  mês pulado, então só ela consulta a tabela; com o status, esquecer o filtro
+  numa consulta somaria dinheiro que não existe. E o rollback (ADR 0026)
+  continua seguro: a versão anterior ignora a tabela, mas somaria uma linha
+  com um status que não conhece.
+- **`materialized_through` ficou de fora.** A lacuna só aparece com o app mais
+  de 90 dias parado, e o Healthchecks avisa no primeiro dia.
 
 ## Como replicar no SaaS
 Igual, por tenant. Regras com outra periodicidade (semanal, anual) usam a

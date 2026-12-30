@@ -52,6 +52,17 @@ public class Transaction {
     @JoinColumn(name = "recurring_id")
     private RecurringTransaction recurring;
 
+    /**
+     * Mês (YYYY-MM) da recorrência que este lançamento ocupa. Não muda quando a
+     * ocorrência é movida para outra data.
+     */
+    @Column(name = "recurring_competence")
+    private String recurringCompetence;
+
+    /** Ocorrência editada à mão: editar a regra não a recria. */
+    @Column(name = "recurring_customized")
+    private boolean recurringCustomized;
+
     public UUID getId() {
         return id;
     }
@@ -142,5 +153,21 @@ public class Transaction {
 
     public void setRecurring(RecurringTransaction recurring) {
         this.recurring = recurring;
+    }
+
+    public String getRecurringCompetence() {
+        return recurringCompetence;
+    }
+
+    public void setRecurringCompetence(String recurringCompetence) {
+        this.recurringCompetence = recurringCompetence;
+    }
+
+    public boolean isRecurringCustomized() {
+        return recurringCustomized;
+    }
+
+    public void setRecurringCustomized(boolean recurringCustomized) {
+        this.recurringCustomized = recurringCustomized;
     }
 }
