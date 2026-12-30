@@ -18,6 +18,8 @@ public class RecurringMaterializationService {
 
     static final String HEALTHCHECK = "finance-recorrencias";
 
+    private static final String SCHEDULED = "scheduled";
+
     private final RecurringTransactionRepository recurringRepository;
     private final TransactionRepository transactionRepository;
     private final Clock clock;
@@ -45,15 +47,74 @@ public class RecurringMaterializationService {
         });
     }
 
+    /**
+     * Refaz os agendados de hoje em diante depois que a regra mudou. O que o
+     * dono editou à mão fica como está; regra pausada não deixa nenhum, e regra
+     * encerrada não deixa nenhum depois do fim nem além da última parcela.
+     */
     @Transactional
     public void refreshFuture(RecurringTransaction rule) {
         LocalDate from = LocalDate.now(clock);
-        transactionRepository.deleteByRecurring_IdAndStatusAndDateGreaterThanEqual(rule.getId(), "scheduled", from);
-        if (rule.isActive()) {
-            materializeRange(rule, from, from.plusDays(90));
+        if (!rule.isActive()) {
+            transactionRepository.deleteByRecurring_IdAndStatusAndDateGreaterThanEqual(rule.getId(), SCHEDULED, from);
+            return;
         }
+        transactionRepository.deleteByRecurring_IdAndStatusAndRecurringCustomizedFalseAndDateGreaterThanEqual(
+                rule.getId(), SCHEDULED, from);
+        if (rule.getEndDate() != null) {
+            LocalDate afterEnd = rule.getEndDate().plusDays(1);
+            transactionRepository.deleteByRecurring_IdAndStatusAndDateGreaterThanEqual(
+                    rule.getId(), SCHEDULED, afterEnd.isAfter(from) ? afterEnd : from);
+        }
+        removeBeyondLastInstallment(rule, from);
+        materializeRange(rule, from, from.plusDays(90));
     }
 
+    /** O total de parcelas diminuiu: a parcela editada à mão que ficou de fora também sai. */
+    private void removeBeyondLastInstallment(RecurringTransaction rule, LocalDate from) {
+        if (rule.getTotalInstallments() == null) return;
+        YearMonth first = firstOccurrenceMonth(rule);
+        transactionRepository.deleteAll(transactionRepository
+                .findByRecurring_IdAndStatusAndRecurringCustomizedTrueAndDateGreaterThanEqual(
+                        rule.getId(), SCHEDULED, from)
+                .stream()
+                .filter(tx -> installmentNumber(rule, first, competenceOf(tx)) > rule.getTotalInstallments())
+                .toList());
+    }
+
+    private static YearMonth competenceOf(Transaction tx) {
+        return tx.getRecurringCompetence() == null
+                ? YearMonth.from(tx.getDate())
+                : YearMonth.parse(tx.getRecurringCompetence());
+    }
+
+    /**
+     * O dia da regra mudou: a ocorrência ajustada só em outro campo (o valor das
+     * férias, por exemplo) acompanha o dia novo. A que o dono mudou de data fica.
+     */
+    @Transactional
+    public void followNewDay(RecurringTransaction rule, int previousDay) {
+        if (rule.getDayOfMonth() == previousDay) return;
+        LocalDate today = LocalDate.now(clock);
+        transactionRepository
+                .findByRecurring_IdAndStatusAndRecurringCustomizedTrueAndDateGreaterThanEqual(
+                        rule.getId(), SCHEDULED, today)
+                .stream()
+                .filter(tx -> tx.getRecurringCompetence() != null)
+                .forEach(tx -> {
+                    YearMonth month = YearMonth.parse(tx.getRecurringCompetence());
+                    LocalDate date = occurrenceDate(month, rule.getDayOfMonth());
+                    if (tx.getDate().equals(occurrenceDate(month, previousDay)) && !date.isBefore(today)) {
+                        tx.setDate(date);
+                    }
+                });
+    }
+
+    /**
+     * Gera uma ocorrência por mês da regra no intervalo. O mês (competência) é a
+     * identidade dela: se já tem lançamento, mesmo movido de data, ou foi
+     * excluído pelo dono, não gera outro (ADR 0025).
+     */
     public void materializeRange(RecurringTransaction rule, LocalDate from, LocalDate to) {
         LocalDate effectiveFrom = from.isBefore(rule.getStartDate()) ? rule.getStartDate() : from;
         LocalDate effectiveTo = rule.getEndDate() != null && rule.getEndDate().isBefore(to) ? rule.getEndDate() : to;
@@ -67,15 +128,18 @@ public class RecurringMaterializationService {
             if (!date.isBefore(effectiveFrom)
                     && !date.isAfter(effectiveTo)
                     && installmentNumber(rule, firstOccurrenceMonth, month) <= effectiveTotalInstallments(rule)
-                    && !transactionRepository.existsByRecurringAndDate(rule, date)) {
+                    && !rule.getSkippedCompetences().contains(month.toString())
+                    && !transactionRepository.existsOccurrence(
+                            rule, month.toString(), month.atDay(1), month.atEndOfMonth())) {
                 Transaction tx = new Transaction();
                 tx.setDate(date);
                 tx.setAmount(rule.getAmount());
                 tx.setCategory(rule.getCategory());
                 tx.setLabel(labelFor(rule, firstOccurrenceMonth, month));
-                tx.setStatus("scheduled");
+                tx.setStatus(SCHEDULED);
                 tx.setCard(rule.getCard());
                 tx.setRecurring(rule);
+                tx.setRecurringCompetence(month.toString());
                 transactionRepository.save(tx);
             }
             month = month.plusMonths(1);

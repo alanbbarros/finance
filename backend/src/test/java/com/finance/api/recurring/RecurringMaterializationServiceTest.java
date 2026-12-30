@@ -34,10 +34,10 @@ class RecurringMaterializationServiceTest {
 
         service.materializeRange(rule, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 4, 30));
 
-        verify(transactionRepository, never()).existsByRecurringAndDate(rule, LocalDate.of(2026, 1, 10));
-        verify(transactionRepository).existsByRecurringAndDate(rule, LocalDate.of(2026, 2, 10));
-        verify(transactionRepository).existsByRecurringAndDate(rule, LocalDate.of(2026, 3, 10));
-        verify(transactionRepository, never()).existsByRecurringAndDate(rule, LocalDate.of(2026, 4, 10));
+        verify(transactionRepository, never()).existsOccurrence(eq(rule), eq("2026-01"), any(), any());
+        verify(transactionRepository).existsOccurrence(eq(rule), eq("2026-02"), any(), any());
+        verify(transactionRepository).existsOccurrence(eq(rule), eq("2026-03"), any(), any());
+        verify(transactionRepository, never()).existsOccurrence(eq(rule), eq("2026-04"), any(), any());
         verify(transactionRepository, org.mockito.Mockito.times(2)).save(captor.capture());
         assertThat(captor.getAllValues())
                 .extracting(Transaction::getDate)
@@ -49,6 +49,23 @@ class RecurringMaterializationServiceTest {
             assertThat(transaction.getStatus()).isEqualTo("scheduled");
             assertThat(transaction.getRecurring()).isSameAs(rule);
         });
+        assertThat(captor.getAllValues())
+                .extracting(Transaction::getRecurringCompetence)
+                .containsExactly("2026-02", "2026-03");
+    }
+
+    @Test
+    void materializeRangeDoesNotGenerateAMonthTheOwnerSkipped() {
+        RecurringTransaction rule = rule(10, LocalDate.of(2026, 1, 1), null);
+        rule.getSkippedCompetences().add("2026-02");
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+
+        service.materializeRange(rule, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 31));
+
+        verify(transactionRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        assertThat(captor.getAllValues())
+                .extracting(Transaction::getDate)
+                .containsExactly(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 3, 10));
     }
 
     @Test
@@ -67,7 +84,8 @@ class RecurringMaterializationServiceTest {
     @Test
     void materializeRangeDoesNotDuplicateExistingOccurrences() {
         RecurringTransaction rule = rule(15, LocalDate.of(2026, 1, 1), null);
-        when(transactionRepository.existsByRecurringAndDate(rule, LocalDate.of(2026, 1, 15)))
+        when(transactionRepository.existsOccurrence(
+                        rule, "2026-01", LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)))
                 .thenReturn(true);
 
         service.materializeRange(rule, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
@@ -117,7 +135,7 @@ class RecurringMaterializationServiceTest {
 
         service.materializeRange(rule, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 7, 31));
 
-        verify(transactionRepository, never()).existsByRecurringAndDate(eq(rule), any(LocalDate.class));
+        verify(transactionRepository, never()).existsOccurrence(eq(rule), any(), any(), any());
         verify(transactionRepository, never()).save(any(Transaction.class));
     }
 

@@ -3,6 +3,7 @@ package com.finance.api.projection;
 import com.finance.api.balance.CashBalanceRepository.BalanceReference;
 import com.finance.api.budget.dto.BudgetPlanDto;
 import com.finance.api.card.dto.CardDto;
+import com.finance.api.card.dto.CardInstallmentDto;
 import com.finance.api.card.dto.CardInvoiceSummaryDto;
 import com.finance.api.debt.dto.DebtDto;
 import com.finance.api.debt.dto.DebtInstallmentDto;
@@ -134,7 +135,7 @@ final class ProjectionCalculator {
                 in.transactions().stream().map(ProjectionCalculator::toEvent).toList();
         List<Event> events = new ArrayList<>(transactions);
         events.addAll(projectedInvoices(in.cards(), in.today(), transactions));
-        Set<String> debtTx = debtTransactionIds(in.debts());
+        Set<String> debtTx = debtTransactionIds(in.debts(), in.transactions());
         LocalDate overdueSince = overdueIncomeSince(in.today(), in.reference());
 
         Double balance = balanceToday(events, in.today(), in.reference());
@@ -205,8 +206,15 @@ final class ProjectionCalculator {
         }
     }
 
-    private static Set<String> debtTransactionIds(List<DebtDto> debts) {
+    /**
+     * Lançamentos que pagaram parcela de dívida. A marca no lançamento cobre a dívida excluída, que não tem mais
+     * parcelas para consultar: o que foi pago continua não sendo gasto do dia a dia.
+     */
+    private static Set<String> debtTransactionIds(List<DebtDto> debts, List<TransactionDto> transactions) {
         Set<String> out = new HashSet<>();
+        for (TransactionDto t : transactions) {
+            if (t.debtPayment() && t.id() != null) out.add(t.id().toString());
+        }
         for (DebtDto debt : debts) {
             for (DebtInstallmentDto inst : installments(debt)) {
                 if (inst.transactionId() != null) out.add(inst.transactionId().toString());
@@ -219,8 +227,8 @@ final class ProjectionCalculator {
 
     /**
      * Para cada cartão, o pagamento da fatura fechada (se ainda não paga), o da
-     * fatura em acumulação e o das faturas seguintes (parcelas e saldos já
-     * lançados para os próximos ciclos), cada um no seu vencimento.
+     * fatura em acumulação e o das faturas seguintes (compras já lançadas e
+     * parcelas que caem nos próximos ciclos), cada um no seu vencimento.
      */
     private static List<Event> projectedInvoices(List<CardDto> cards, LocalDate today, List<Event> transactions) {
         List<Event> out = new ArrayList<>();
@@ -248,7 +256,7 @@ final class ProjectionCalculator {
                 out.add(invoiceEvent(card, due, number(card.nextBill()), due));
             }
 
-            // Ciclos seguintes: o que já está no cartão para eles (parcelas, saldos).
+            // Ciclos seguintes: o que já está no cartão para eles (compras lançadas e parcelas).
             LocalDate openClose = open != null && open.closeDate() != null ? open.closeDate() : nextClose;
             Set<LocalDate> paid = card.paidCloseDates() == null ? Set.of() : new HashSet<>(card.paidCloseDates());
             Map<LocalDate, long[]> later = new LinkedHashMap<>();
@@ -259,6 +267,17 @@ final class ProjectionCalculator {
                 if (!cycleClose.isAfter(openClose) || paid.contains(cycleClose)) continue;
                 later.computeIfAbsent(cycleClose, k -> new long[1])[0] += cents(-tx.amount());
                 laterDue.putIfAbsent(cycleClose, dueDateForClose(card, cycleClose));
+            }
+            List<CardInstallmentDto> installments = card.installments() == null ? List.of() : card.installments();
+            for (CardInstallmentDto installment : installments) {
+                LocalDate first = installment.firstCloseDate();
+                if (first == null) continue;
+                for (int n = 0; n < installment.installmentCount(); n++) {
+                    LocalDate cycleClose = dateInMonth(first.getYear(), first.getMonthValue() - 1 + n, card.closeDay());
+                    if (!cycleClose.isAfter(openClose) || paid.contains(cycleClose)) continue;
+                    later.computeIfAbsent(cycleClose, k -> new long[1])[0] += cents(number(installment.monthly()));
+                    laterDue.putIfAbsent(cycleClose, dueDateForClose(card, cycleClose));
+                }
             }
             for (Map.Entry<LocalDate, long[]> entry : later.entrySet()) {
                 long cents = entry.getValue()[0];
