@@ -5,6 +5,7 @@ import { ToneKey } from '../../data/finance.data';
 import { UiFeedbackService } from '../../services/ui-feedback.service';
 import { ConfirmService } from '../../services/confirm.service';
 import { TipDirective } from '../directives/tip.directive';
+import { HelpTipComponent } from '../help-tip/help-tip.component';
 
 interface FormState {
   slug: string;
@@ -28,7 +29,7 @@ const TONE_OPTIONS: { value: ToneKey; label: string }[] = [
 @Component({
   selector: 'app-category-manager',
   standalone: true,
-  imports: [FormsModule, TipDirective],
+  imports: [FormsModule, TipDirective, HelpTipComponent],
   templateUrl: './category-manager.component.html',
   styleUrl: './category-manager.component.css',
 })

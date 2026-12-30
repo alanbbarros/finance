@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Pagar fatura e um evento de caixa: as compras no cartao nao saem da conta
  * quando acontecem, e sim quando a fatura fechada e quitada. Aqui o pagamento
  * gera o lancamento de caixa (sem card_id, para nao entrar no proprio ciclo)
- * e baixa as parcelas do ciclo escolhido.
+ * e baixa as parcelas e as compras agendadas do ciclo escolhido.
  */
 @Service
 public class CardPaymentService {
@@ -63,6 +63,12 @@ public class CardPaymentService {
                 installment.setRemaining(installment.getRemaining() - 1);
             }
         });
+
+        // Compra agendada que entrou no valor pago aconteceu: depois da baixa ela não pode mais ser confirmada à mão.
+        billingService.invoiceTransactions(card, closed).stream()
+                .filter(purchase -> "scheduled".equals(purchase.getStatus())
+                        && purchase.getAmount().signum() < 0)
+                .forEach(purchase -> purchase.setStatus("done"));
 
         if (bill.signum() > 0) {
             Transaction payment = new Transaction();

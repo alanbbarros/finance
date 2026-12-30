@@ -9,8 +9,6 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,15 +36,7 @@ public class RecurringMaterializationService {
         this.healthchecks = healthchecks;
     }
 
-    // Chamado pelo proxy: sem o @Transactional aqui, a chamada interna a
-    // materializeDaily() não abriria transação.
-    @EventListener(ApplicationReadyEvent.class)
-    @Transactional
-    public void materializeOnStartup() {
-        materializeDaily();
-    }
-
-    // Avisa o Healthchecks.io depois do commit (ADR 0023).
+    // Também roda na subida (StartupJobs). Avisa o Healthchecks.io depois do commit (ADR 0023).
     @Scheduled(cron = "0 5 0 * * *", zone = TimeConfig.ZONE_ID)
     @Transactional
     public void materializeDaily() {

@@ -66,6 +66,21 @@ class CardInvoiceCashIT extends PostgresIntegrationTest {
         assertThat(cashEvents()).hasSize(1);
     }
 
+    @Test
+    void payingTheInvoiceConfirmsItsScheduledPurchasesOnly() {
+        Card card = card();
+        Transaction inside = purchase(card, LocalDate.of(2026, 6, 5), "-100.00", "scheduled");
+        Transaction nextCycle = purchase(card, LocalDate.of(2026, 6, 10), "-50.00", "scheduled");
+
+        payments.payInvoice(card.getId(), TODAY, null);
+        flushAndClear();
+
+        assertThat(transactions.findById(inside.getId()).orElseThrow().getStatus())
+                .isEqualTo("done");
+        assertThat(transactions.findById(nextCycle.getId()).orElseThrow().getStatus())
+                .isEqualTo("scheduled");
+    }
+
     private List<Transaction> cashEvents() {
         return transactions.findAll().stream().filter(t -> t.getCard() == null).toList();
     }
@@ -89,13 +104,17 @@ class CardInvoiceCashIT extends PostgresIntegrationTest {
     }
 
     private void purchase(Card card, LocalDate date, String amount) {
+        purchase(card, date, amount, "done");
+    }
+
+    private Transaction purchase(Card card, LocalDate date, String amount, String status) {
         Transaction tx = new Transaction();
         tx.setCard(card);
         tx.setDate(date);
         tx.setAmount(new BigDecimal(amount));
         tx.setCategory("mercado");
         tx.setLabel("Compra");
-        tx.setStatus("done");
-        transactions.saveAndFlush(tx);
+        tx.setStatus(status);
+        return transactions.saveAndFlush(tx);
     }
 }
