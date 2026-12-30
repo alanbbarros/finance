@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.0](https://github.com/alanbbarros/finance/compare/v0.4.0...v0.5.0) (2026-12-30)
+
+
+### Novidades
+
+* **dashboard:** confirm an overdue entry with the amount actually received or paid ([#96](https://github.com/alanbbarros/finance/issues/96)) ([de7dd1a](https://github.com/alanbbarros/finance/commit/de7dd1af0a0c6a70679ebad4b10465be3f8b38d0))
+
+
+### Correções
+
+* **backend:** survive a failing startup job and lock what must not change ([#103](https://github.com/alanbbarros/finance/issues/103)) ([4fbf845](https://github.com/alanbbarros/finance/commit/4fbf8454f6417fe99185b1ab8760f7c0276f64cb))
+* **debts:** keep debt payments out of paid invoices and of the budget ([#102](https://github.com/alanbbarros/finance/issues/102)) ([e8f1a5b](https://github.com/alanbbarros/finance/commit/e8f1a5bcd74f15a7a6594f970ce655d1ac081fb6))
+* **deps:** bump the minor-patch group across 1 directory with 3 updates ([#94](https://github.com/alanbbarros/finance/issues/94)) ([aa65311](https://github.com/alanbbarros/finance/commit/aa653112cbcf5132deeec47432f229a7bfa2dd36))
+* **projection:** count card installments in every invoice they fall into ([#101](https://github.com/alanbbarros/finance/issues/101)) ([817c86f](https://github.com/alanbbarros/finance/commit/817c86f424077a4a70c72fc1601c8e319eb17e48))
+* **recurring:** keep moved, skipped and adjusted occurrences ([#100](https://github.com/alanbbarros/finance/issues/100)) ([ed031cb](https://github.com/alanbbarros/finance/commit/ed031cbe8546c1614b007ea87753dc4bae329523))
+
 ## [0.4.0](https://github.com/alanbbarros/finance/compare/v0.3.1...v0.4.0) (2026-12-19)
 
 
