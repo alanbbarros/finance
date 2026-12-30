@@ -10,6 +10,7 @@ import com.finance.api.transaction.dto.TransactionDto;
 import com.finance.api.transaction.dto.TransactionRequest;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -37,16 +38,19 @@ public class TransactionController {
     private final CardRepository cardRepository;
     private final SettlementItemRepository settlementItemRepository;
     private final CardBillingService billingService;
+    private final Clock clock;
 
     public TransactionController(
             TransactionRepository repository,
             CardRepository cardRepository,
             SettlementItemRepository settlementItemRepository,
-            CardBillingService billingService) {
+            CardBillingService billingService,
+            Clock clock) {
         this.repository = repository;
         this.cardRepository = cardRepository;
         this.settlementItemRepository = settlementItemRepository;
         this.billingService = billingService;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -71,6 +75,7 @@ public class TransactionController {
         Transaction tx = new Transaction();
         Card card = lockCard(body.cardId());
         ensureInvoiceOpen(card, body.date());
+        ensureNotDoneInTheFuture(body);
         apply(tx, body, card);
         return TransactionDto.from(repository.save(tx));
     }
@@ -89,6 +94,8 @@ public class TransactionController {
         ensureEditable(tx, cards.get(previousCardId));
         Card card = cards.get(body.cardId());
         ensureInvoiceOpen(card, body.date());
+        ensureNotDoneInTheFuture(body);
+        if (tx.getRecurring() != null && changesOccurrence(tx, body)) tx.setRecurringCustomized(true);
         apply(tx, body, card);
         return TransactionDto.from(repository.save(tx));
     }
@@ -99,6 +106,10 @@ public class TransactionController {
     public void delete(@PathVariable UUID id) {
         Transaction tx = findForMutation(id);
         ensureEditable(tx, tx.getCard() == null ? null : lockCard(tx.getCard().getId()));
+        // Excluir uma ocorrência pula o mês; sem isso a rotina diária a recriaria.
+        if (tx.getRecurring() != null && tx.getRecurringCompetence() != null) {
+            tx.getRecurring().getSkippedCompetences().add(tx.getRecurringCompetence());
+        }
         repository.delete(tx);
     }
 
@@ -111,6 +122,11 @@ public class TransactionController {
             ensureSameDirection(tx, body.amount());
             tx.setAmount(body.amount());
         }
+        // Pago ou recebido antes da data: o dinheiro se moveu hoje. Com a data no
+        // futuro, o valor sairia dos previstos sem entrar no saldo. Compra no
+        // cartão mantém a data, que decide a fatura.
+        LocalDate today = LocalDate.now(clock);
+        if (tx.getCard() == null && tx.getDate().isAfter(today)) tx.setDate(today);
         tx.setStatus("done");
         return TransactionDto.from(repository.save(tx));
     }
@@ -147,6 +163,25 @@ public class TransactionController {
         if (amount.signum() == 0 || amount.signum() != tx.getAmount().signum()) {
             throw new IllegalArgumentException("O valor confirmado precisa ter o mesmo sinal do lançamento.");
         }
+    }
+
+    /** Dinheiro que já se moveu não tem data futura: ficaria fora do saldo e dos previstos ao mesmo tempo. */
+    private void ensureNotDoneInTheFuture(TransactionRequest body) {
+        if (body.cardId() == null && "done".equals(body.status()) && body.date().isAfter(LocalDate.now(clock))) {
+            throw new IllegalArgumentException(
+                    "Lançamento realizado não pode ter data futura. Use a data em que o dinheiro se moveu ou deixe como agendado.");
+        }
+    }
+
+    /** Mudar só o status (realizado/agendado) não é uma exceção à regra. */
+    private boolean changesOccurrence(Transaction tx, TransactionRequest body) {
+        UUID cardId = tx.getCard() == null ? null : tx.getCard().getId();
+        return !tx.getDate().equals(body.date())
+                || tx.getAmount().compareTo(body.amount()) != 0
+                || !tx.getCategory().equals(body.category())
+                || !tx.getLabel().equals(body.label())
+                || tx.isThirdParty() != body.thirdPartyFlag()
+                || !Objects.equals(cardId, body.cardId());
     }
 
     private void ensureInvoiceOpen(Card card, LocalDate date) {
