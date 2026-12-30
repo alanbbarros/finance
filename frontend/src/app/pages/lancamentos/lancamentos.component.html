@@ -27,9 +27,9 @@
     <div class="pg-summary-cell">
       <div class="pg-summary-label">
         Despesas
-        @if (invoicePaymentsSkipped()) {
+        @if (onlyInvoiceInstallments()) {
           <app-help-tip
-            text="As compras no cartão já contam no dia da compra. Por isso o pagamento da fatura aparece na lista, mas não entra na soma."
+            text="As compras no cartão já contam no dia da compra. Por isso, do pagamento da fatura, só as parcelas entram na soma."
           />
         }
       </div>

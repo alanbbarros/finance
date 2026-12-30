@@ -125,11 +125,11 @@ export class LancamentosComponent {
     });
   });
 
-  /** Lista com compras no cartão: elas já contam no dia da compra, e a fatura fica fora da soma. */
-  readonly invoicePaymentsSkipped = computed(() => mixesPurchasesAndInvoices(this.filtered()));
+  /** Lista com compras no cartão: elas já contam no dia da compra, e da fatura só entram as parcelas. */
+  readonly onlyInvoiceInstallments = computed(() => mixesPurchasesAndInvoices(this.filtered()));
 
   readonly groups = computed(() => {
-    const skipInvoicePayments = this.invoicePaymentsSkipped();
+    const onlyInstallments = this.onlyInvoiceInstallments();
     const map = new Map<string, StoredTransaction[]>();
     for (const t of this.filtered()) {
       const key = t.date ?? this.calendar.dateForDay(t.day);
@@ -140,7 +140,7 @@ export class LancamentosComponent {
     return [...map.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, txs]) => {
-        const { income, expense } = ledgerTotals(txs, skipInvoicePayments);
+        const { income, expense } = ledgerTotals(txs, onlyInstallments);
         return {
           date,
           day: Number(date.slice(8, 10)),
@@ -155,7 +155,7 @@ export class LancamentosComponent {
 
   readonly summary = computed(() => {
     const txs = this.filtered();
-    const { income, expense } = ledgerTotals(txs, this.invoicePaymentsSkipped());
+    const { income, expense } = ledgerTotals(txs, this.onlyInvoiceInstallments());
     return { income, expense, balance: income + expense, count: txs.length };
   });
 

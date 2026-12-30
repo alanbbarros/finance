@@ -14,6 +14,8 @@ export interface Transaction {
   day: number;
   date?: string;
   amount: number;
+  /** Pagamento de fatura: a parte que eram parcelas, sem lancamento proprio. */
+  invoiceInstallments?: number | null;
   category: CategoryKey;
   label: string;
   status: TransactionStatus;

@@ -18,6 +18,16 @@ describe('ledgerTotals', () => {
     expect(ledgerTotals(list, mixesPurchasesAndInvoices(list))).toEqual({ income: 3000, expense: -200 });
   });
 
+  it('a parcela so existe dentro da fatura, entao continua na soma', () => {
+    const withInstallments = tx(-500, { type: 'invoice_payment', invoiceInstallments: 120 });
+    const onlyInstallments = tx(-80, { type: 'invoice_payment', invoiceInstallments: 80 });
+
+    expect(ledgerTotals([salary, purchase, withInstallments, onlyInstallments], true)).toEqual({
+      income: 3000,
+      expense: -400,
+    });
+  });
+
   it('so com o que passou pela conta, a fatura paga e a despesa', () => {
     const list = [salary, invoice];
 

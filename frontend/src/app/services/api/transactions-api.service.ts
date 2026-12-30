@@ -8,6 +8,7 @@ export interface ApiTransaction {
   id: string;
   date: string;
   amount: number;
+  invoiceInstallments?: number | null;
   category: string;
   label: string;
   status: string;

@@ -54,10 +54,14 @@ public class CardBillingService {
                 .filter(t -> t.getAmount().signum() < 0)
                 .map(t -> t.getAmount().abs())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal installments = installmentsInCycle(card, cycle).stream()
+        return transactions.add(installmentsTotal(card, cycle));
+    }
+
+    /** A parte da fatura que vem de compras parceladas. */
+    public BigDecimal installmentsTotal(Card card, BillingCycle cycle) {
+        return installmentsInCycle(card, cycle).stream()
                 .map(CardInstallment::getMonthly)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return transactions.add(installments);
     }
 
     /** Faturas em que caem as {@code count} parcelas de uma compra, a partir da primeira. */

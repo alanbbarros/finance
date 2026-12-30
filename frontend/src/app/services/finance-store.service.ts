@@ -37,6 +37,7 @@ function toStored(t: ApiTransaction): StoredTransaction {
     date: t.date,
     day: Number(t.date.slice(8, 10)),
     amount: t.amount,
+    invoiceInstallments: t.invoiceInstallments,
     category: t.category as CategoryKey,
     label: t.label,
     status: t.status as TransactionStatus,

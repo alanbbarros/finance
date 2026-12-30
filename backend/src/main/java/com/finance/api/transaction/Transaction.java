@@ -44,6 +44,14 @@ public class Transaction {
     @Column(name = "debt_payment")
     private boolean debtPayment;
 
+    /**
+     * Quanto deste pagamento de fatura eram parcelas. Elas não têm lançamento
+     * próprio, então só aparecem como gasto aqui. Nulo fora de pagamento de
+     * fatura e nos antigos que a V12 não conseguiu identificar.
+     */
+    @Column(name = "invoice_installments")
+    private BigDecimal invoiceInstallments;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "card_id")
     private Card card;
@@ -122,6 +130,14 @@ public class Transaction {
 
     public void setDebtPayment(boolean debtPayment) {
         this.debtPayment = debtPayment;
+    }
+
+    public BigDecimal getInvoiceInstallments() {
+        return invoiceInstallments;
+    }
+
+    public void setInvoiceInstallments(BigDecimal invoiceInstallments) {
+        this.invoiceInstallments = invoiceInstallments;
     }
 
     public boolean isSystemPayment() {
